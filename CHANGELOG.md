@@ -2,6 +2,11 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.22.1
+- Happy jump ⓘ now explains **why this kit**:
+  - The price per focus point of every sweet, counting what its materials would sell for.
+  - The chosen kit side by side with the alternatives: the same focus with each other sweet, spending the freed cooldown on more tonics, tonics only, and sweets only. Each shows focus, extra stats, gold, gold per stat and what any extra stats over the chosen kit cost each, compared with plain energy.
+
 ## 0.22.0
 - **Shops: a "Tracking list" tab** next to Brannoc's Forge, The Iron Mantle, Willowmere Apothecary and The Honeycomb. It shows the real shop card of every tracked item in one place, with the quantity box set to your tracked amount, so you can buy straight from there. A purchase goes through that item's own shop.
 - **"In tracking list" badge** on tracked items everywhere: shop cards, Inventory rows, Marketplace rows and item pages, and in the NullTools window (Inventory tab, Shopping & crafting).

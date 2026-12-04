@@ -1302,7 +1302,10 @@
   .nfo-b .ni{width:16px;height:16px} .nfo-b:hover,.nfo.open .nfo-b{color:var(--cc);background:color-mix(in srgb,var(--cc) 14%,transparent)} .nfo-b:focus-visible{outline:2px solid var(--cc);outline-offset:1px}
   .nfo-pop{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:6;width:262px;max-width:calc(100vw - 40px);background:#1e1712;border:1px solid color-mix(in srgb,var(--cc) 45%,#3d3020);border-radius:9px;padding:10px 12px;box-shadow:0 10px 28px rgba(0,0,0,.55);font-size:11.5px;line-height:1.5;color:#c9b894;text-align:left;font-weight:400;white-space:normal}
   .nfo:hover .nfo-pop,.nfo:focus-within .nfo-pop,.nfo.open .nfo-pop{display:block}
-  .nfo-pop>b{display:block;font-size:12.5px;color:#e9dcc4;margin-bottom:4px} .nfo-pop p{margin:6px 0 0} .nfo-pop ol{margin:4px 0 0;padding-left:17px} .nfo-pop li{margin:2px 0} .nfo-pop a{color:#e3c17a}
+  .nfo-pop{max-height:70vh;overflow:auto} ul.why-s,ul.why-k{list-style:none;margin:4px 0 0;padding:0} ul.why-s li{margin:2px 0} ul.why-s b{color:#e9dcc4}
+  ul.why-k li{padding:4px 0;border-top:1px solid #3d3020} ul.why-k li span{display:block;font-size:10.5px;color:#9c8b6c} ul.why-k li b{color:#e9dcc4;font-weight:600} ul.why-k li small{display:block;font-size:10.5px;color:#b9a888}
+  ul.why-k li.chosen span{color:var(--cc);font-weight:600}
+    .nfo-pop>b{display:block;font-size:12.5px;color:#e9dcc4;margin-bottom:4px} .nfo-pop p{margin:6px 0 0} .nfo-pop ol{margin:4px 0 0;padding-left:17px} .nfo-pop li{margin:2px 0} .nfo-pop a{color:#e3c17a}
   .tp-p{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:12px;margin:0 0 6px} .tp-p span{color:#9c8b6c;font-size:11px} .tp-p b{color:#e9dcc4} .tp-p small{flex-basis:100%;color:#b9a888;font-size:11px}
   ul.tpl{list-style:none;margin:4px 0 0;padding:0} ul.tpl li{padding:4px 0;border-bottom:1px solid #3d3020;font-size:12px;color:#e9dcc4} ul.tpl li span{color:#9c8b6c}
   ul.tpl li small{display:block;font-size:11px;color:#b9a888} ul.tpl li.best b::before{content:"★ ";color:var(--cc)}

@@ -249,11 +249,51 @@
     const now = Math.floor((ctx.now || Date.now()) / 1000);
     const cdLeftMin = Math.max(0, ((ctx.snap?.cds?.booster?.end || 0) - now) / 60);
     const best = spell(cheapest);
+    // ---- why this kit: the numbers behind the choice, for the (i) guide ----
+    const why = { sweets: [], kits: [] };
+    for (const x of sweets) {
+      const pm = priced(x.r);
+      why.sweets.push({ name: x.name, focus: x.focus, gold: x.gold, matV: pm.matV, mats: mats(x.r), perFocus: (x.gold + pm.matV) / x.focus, slots: x.units, own: x.own });
+    }
+    why.sweets.sort((a, b) => a.perFocus - b.perFocus);
+    const evalKit = (t, n, picks, label) => {
+      const slots = n * (t ? t.units : 0) + picks.reduce((a, p) => a + p.n * p.s.units, 0);
+      if (slots > SLOTS + 0) return null;
+      const E = Math.min(1000, Emax + n * (t ? t.energy : 0)), F = Fmax + picks.reduce((a, p) => a + p.n * p.s.focus, 0);
+      const extra = trainGain(E, F).g - base; if (extra <= 0) return null;
+      const cost = (t ? n * t.cost : 0) + picks.reduce((a, p) => a + p.n * p.s.cost, 0);
+      const gold = (t ? n * t.gold : 0) + picks.reduce((a, p) => a + p.n * p.s.gold, 0);
+      return { label, kit: [n && t ? `${n}× ${t.name}` : '', ...picks.filter((p) => p.n).map((p) => `${p.n}× ${p.s.name}`)].filter(Boolean).join(' + ') || '–', E, F, extra, cost, gold, per: cost / extra, slots };
+    };
+    if (best) {
+      const bt = best.t, bn = best.n, addF = best.F - Fmax;
+      why.kits.push({ ...evalKit(bt, bn, best.picks.map((p) => ({ s: sweets.find((x) => x.name === p.name) || p, n: p.n })), 'Chosen'), chosen: true });
+      // the same focus with each other sweet
+      for (const sw of sweets) {
+        if (best.picks.length === 1 && best.picks[0].name === sw.name) continue;
+        const n = Math.ceil(addF / sw.focus); if (!n) continue;
+        const k = evalKit(bt, bn, [{ s: sw, n }], `Same focus with ${sw.name}`); if (k) why.kits.push(k);
+        // …and if that frees cooldown, spend it on more tonics + more of that sweet
+        if (bt && n * sw.units < best.slotsUsed - bn * bt.units) {
+          let bestK = null;
+          for (let tn = bn; tn <= Math.min(Math.floor(SLOTS / bt.units), Math.floor((1000 - Emax) / bt.energy)); tn++) {
+            const left = SLOTS - tn * bt.units, sn = Math.min(Math.floor(left / sw.units), sw.max || 48);
+            for (let m = n; m <= sn; m++) { const kk = evalKit(bt, tn, [{ s: sw, n: m }], `All 48 slots with ${sw.name}`); if (kk && (!bestK || kk.extra - kk.cost / (bench || Infinity) > bestK.extra - bestK.cost / (bench || Infinity))) bestK = kk; }
+          }
+          if (bestK && bestK.kit !== k?.kit) why.kits.push(bestK);
+        }
+      }
+      if (bt) { const tm = Math.min(Math.floor(SLOTS / bt.units), Math.floor((1000 - Emax) / bt.energy)); const k = evalKit(bt, tm, [], 'Tonics only'); if (k) why.kits.push(k); }
+      const so = pickBest(cands.filter((c) => !c.n));
+      if (so) { const sp = spell(so); const k = evalKit(null, 0, sp.picks.map((p) => ({ s: sweets.find((x) => x.name === p.name) || p, n: p.n })), 'Sweets only'); if (k) why.kits.push(k); }
+    }
+    const chosenK = why.kits[0];
+    for (const k of why.kits.slice(1)) { k.dExtra = k.extra - chosenK.extra; k.dCost = k.cost - chosenK.cost; k.marg = k.dExtra > 0 ? k.dCost / k.dExtra : null; }
     // ready? everything in your inventory, booster cooldown has room for it all, bars full
     const ownsAll = best && (!best.t || (have[best.t.name] || 0) >= best.n) && best.picks.every((p) => (have[p.name] || 0) >= p.n);
     const roomOk = best && cdLeftMin + (best.slotsUsed - 1) * SLOT < 1440;
     const barsFull = en.cur >= Emax && (!fo || fo.cur >= Fmax);
-    return { Emax, Fmax, base, bench, best, biggest: spell(biggest), affordable: affordable && affordable !== cheapest ? spell(affordable) : null,
+    return { why, Emax, Fmax, base, bench, best, biggest: spell(biggest), affordable: affordable && affordable !== cheapest ? spell(affordable) : null,
              gold, cdLeftMin, ownsAll, roomOk, barsFull, ready: !!(ownsAll && roomOk && barsFull), statPer: ctx.cal?.base ? ctx.cal.base * (ctx.train?.prog || ctx.cal.prog || 1) : null, prog: ctx.train?.prog || null };
   }
 
@@ -284,6 +324,18 @@
     if (J.affordable) alt.push(['With your gold now', J.affordable]);
     if (J.biggest && J.biggest.cost > B.cost) alt.push(['Biggest jump', J.biggest]);
     if (alt.length) h += `<ul class="hj-alt">${alt.map(([l, c]) => `<li><span>${l}</span><b>${kit(c)}</b><small>${fmt(c.toBuyGold)}g · +${st(c.extra)} · ${per(c)}</small></li>`).join('')}</ul>`;
+    const whyHtml = () => {
+      const W = J.why; if (!W?.kits?.length) return '';
+      const unit = J.statPer ? 'stat' : "session's worth", sp = J.statPer || 1;
+      const n = (u) => fmt(Math.round(u * sp)), g = (c) => fmt(Math.round(c / sp));
+      const sw = W.sweets.slice(0, 4).map((x, i) => `<li><b>${esc(x.name)}</b>: ${fmt(x.gold)}g${x.mats.length ? ` + ${x.mats.map((m) => `${m.qty}× ${esc(m.name)}`).join(', ')}${x.matV ? ` (~${fmt(Math.round(x.matV))}g if sold)` : ''}` : ''} for +${x.focus} focus = <b>${x.perFocus.toFixed(1)}g per focus</b>${i === 0 ? ' – the cheapest' : ''}${x.slots > 1 ? ` · ${x.slots} slots` : ''}</li>`).join('');
+      const C = W.kits[0];
+      const rows = W.kits.map((k) => `<li class="${k.chosen ? 'chosen' : ''}"><span>${esc(k.label)}</span><b>${esc(k.kit)}</b><small>${fmt(Math.round(k.F))} focus · +${n(k.extra)} · ${fmt(k.gold)}g · ${g(k.per)}g per ${unit}${k.marg ? ` · the extra +${n(k.dExtra)} cost ${g(k.marg)}g each` : k.dExtra != null && k.dExtra <= 0 ? ` · ${k.dCost > 0 ? fmt(Math.round(k.dCost)) + 'g more' : fmt(Math.round(-k.dCost)) + 'g less'} for ${k.dExtra < 0 ? n(-k.dExtra) + ' fewer' : 'the same'}` : ''}</small></li>`).join('');
+      const plain = J.bench ? g(J.bench) : null;
+      return `<p><b>Why this kit</b></p><ul class="why-s">${sw}</ul>
+        <p>Every sweet costs half an hour of booster cooldown whatever its size, so bigger sweets only win when cooldown is the limit. Each kit below is checked against a normal day; "plain energy" (more tonics at your normal focus) costs ${plain ? plain + 'g per ' + unit : '–'}. The chosen kit beats spending its gold on plain energy by the most – anything beyond it costs more per extra ${unit} than plain energy would.</p>
+        <ul class="why-k">${rows}</ul>`;
+    };
     const info = `<b>A happy jump, Nullvald style</b>
       <ol>
         <li>Buy the kit: ${[B.n ? 'tonics at Willowmere Apothecary' : '', B.picks.length ? 'sweets at The Honeycomb' : ''].filter(Boolean).join(', ')}. It keeps until you use it.</li>
@@ -292,7 +344,8 @@
         <li>Just after :00, :15, :30 or :45, use the kit in bulk from your Inventory: ${B.n ? 'tonics first, then the sweets' : 'the sweets'}. Not in the Temple.</li>
         <li>Train max straight away, before the next quarter hour fades the extra focus.</li>
       </ol>
-      <p><b>Extra</b> is on top of a normal day: ${fmt(J.Emax)} energy at ${fmt(J.Fmax)} focus. The kit shown beats spending the same gold on plain energy by the most${J.bench ? ` (plain energy: ${J.statPer ? fmt(Math.round(J.bench / J.statPer)) + 'g per stat' : fmt(Math.round(J.bench)) + "g per session's worth"})` : ''}. It's worked out again whenever your bars, programme, prices or the shops change.</p>
+      ${whyHtml()}
+      <p><b>Extra</b> is on top of a normal day: ${fmt(J.Emax)} energy at ${fmt(J.Fmax)} focus. It's worked out again whenever your bars, programme, prices or the shops change.</p>
       <p>${J.statPer ? 'Stats come from your calibration in the training calculator.' : `<a href="#" ${calcAttr}>Calibrate in the training calculator</a> to see stats instead of sessions' worth.`} Every jump adds tolerance, so cleanse at the Temple now and then (free below level 10).</p>`;
     return { html: h, info };
   }
