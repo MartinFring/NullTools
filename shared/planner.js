@@ -351,8 +351,8 @@
 
   function jumpHtml(J, { esc, fmt, calcAttr = 'data-tl="calc"' }) {
     if (!J?.best) return { html: '<div class="tp-n">Open the Apothecary and The Honeycomb once so NullTools knows the tonics and sweets.</div>', info: '' };
-    const B = J.best, st = (u) => (J.statPer ? `${fmt(Math.round(u * J.statPer))} stats` : `${fmt(Math.round(u))} sessions' worth`);
-    const per = (c) => (J.statPer ? `${fmt(Math.round(c.per / J.statPer))}g per stat` : `${fmt(Math.round(c.per))}g per session's worth`);
+    const B = J.best, st = (u) => (J.statPer ? `${fmt(Math.round(u * J.statPer))} stats` : `${fmt(Math.round(u))} extra sessions`);
+    const per = (c) => (J.statPer ? `${fmt(Math.round(c.per / J.statPer))}g per stat` : `${fmt(Math.round(c.per))}g per extra session`);
     const kit = (c) => c.items.map((p) => `${p.n}× ${esc(p.name)}`).join(' + ') || '–';
     const have = J.gold != null ? Math.min(100, Math.round((J.gold / Math.max(1, B.toBuyGold)) * 100)) : null;
     // "Track kit": puts every item of the kit on your tracking list (Tracker tab / Items hub)
@@ -362,7 +362,7 @@
       const star = NT.ICONS ? NT.ICONS.span('xp') : '';
       return `<button type="button" class="hj-trk ${done ? 'on' : ''}" data-trkkit='${esc(JSON.stringify(list))}' aria-pressed="${done}" title="${done ? 'Every item of this kit is on your tracking list' : 'Add every item of this kit to your tracking list'}">${star}${done ? 'Kit is on your tracking list' : 'Add kit to tracking list'}</button>`;
     };
-    let h = `<div class="hj-kit"><b class="hj-k">${kit(B)}</b><div class="hj-gain"><b>+${fmt(Math.round(J.statPer ? B.extra * J.statPer : B.extra))}</b><span>${J.statPer ? 'stats' : "sessions' worth"} · ${J.statPer ? fmt(Math.round(B.per / J.statPer)) : fmt(Math.round(B.per))}g each</span></div>
+    let h = `<div class="hj-kit"><b class="hj-k">${kit(B)}</b><div class="hj-gain"><b>+${fmt(Math.round(J.statPer ? B.extra * J.statPer : B.extra))}</b><span>${J.statPer ? 'stats' : "extra sessions"} · ${J.statPer ? fmt(Math.round(B.per / J.statPer)) : fmt(Math.round(B.per))}g each</span></div>
       <small>${fmt(B.E)} energy and ${fmt(B.F)} focus, then Train max: ${B.sessions} sessions${B.tol ? ` · adds ${fmt(B.tol)} tolerance` : ''}</small>${trackBtn(B)}</div>`;
     if (J.ready) h += `<div class="tp-v">Ready: it's all in your inventory, your bars are full and the cooldown has room. Use it right after a quarter hour, then <b>Train max</b>.</div>`;
     else h += `<div class="hj-gold"><span>${B.toBuyGold ? `Kit costs <b>${fmt(B.toBuyGold)}g</b>` : 'Kit is in your inventory'}${B.matNeeds.length ? ` + ${B.matNeeds.map((m) => `${m.qty}× ${esc(m.name)}`).join(', ')}` : ''}</span>${have != null && B.toBuyGold ? `<span class="nt-pb"><i style="width:${have}%"></i></span><span>${fmt(J.gold)}g on hand</span>` : ''}</div>`;
@@ -372,7 +372,7 @@
     if (alt.length) h += `<ul class="hj-alt">${alt.map(([l, c]) => `<li><span>${l}</span><b>${kit(c)}</b><small>${fmt(c.toBuyGold)}g · +${st(c.extra)} · ${per(c)}</small></li>`).join('')}</ul>`;
     const whyHtml = () => {
       const W = J.why; if (!W?.kits?.length) return '';
-      const unit = J.statPer ? 'stat' : "session's worth", sp = J.statPer || 1;
+      const unit = J.statPer ? 'stat' : 'extra session', sp = J.statPer || 1;
       const n = (u) => fmt(Math.round(u * sp)), g = (c) => fmt(Math.round(c / sp));
       const sw = W.sweets.slice(0, 4).map((x, i) => `<li><b>${esc(x.name)}</b>: ${fmt(x.gold)}g${x.mats.length ? ` + ${x.mats.map((m) => `${m.qty}× ${esc(m.name)}`).join(', ')}${x.matV ? ` (~${fmt(Math.round(x.matV))}g if sold)` : ''}` : ''} for +${x.focus} focus = <b>${x.perFocus.toFixed(1)}g per focus</b>${i === 0 ? ' – the cheapest' : ''}${x.slots > 1 ? ` · ${x.slots} slots` : ''}</li>`).join('');
       const C = W.kits[0];
@@ -394,7 +394,7 @@
       ${whyHtml()}
       <p><b>Extra</b> is on top of a normal day: ${fmt(J.Emax)} energy at ${fmt(J.Fmax)} focus. It's worked out again whenever your bars, programme, prices or the shops change.</p>
       <p><b>Boons:</b> ${J.boonsKnown ? `Iron stomach rank ${J.iron} (${J.slots} slots instead of 48), Discipline rank ${J.disc} (+${(J.disc * 0.5).toFixed(1)}% gains) are counted.` : 'open your Boons page once so Iron stomach and Discipline are counted.'} Tolerance: this kit adds ${fmt(B.tol || 0)}; boosters stop working at ${fmt(J.tolLimit)} (more with Constitution) until you cleanse at the Temple – about ${B.tol ? fmt(Math.max(1, Math.floor(J.tolLimit / B.tol))) : '–'} jumps from zero.</p>
-      <p>${J.statPer ? 'Stats come from your calibration in the training calculator.' : `<a href="#" ${calcAttr}>Calibrate in the training calculator</a> to see stats instead of sessions' worth.`} Cleansing is free below level 10.</p>`;
+      <p>${J.statPer ? 'Stats come from your calibration in the training calculator.' : `<a href="#" ${calcAttr}>Calibrate in the training calculator</a> to see stats instead of extra sessions.`} Cleansing is free below level 10.</p>`;
     return { html: h, info };
   }
 
@@ -491,10 +491,10 @@
     }
     if (T.prog) h += `<div class="tp-p"><span>Next programme</span><b>${esc(T.prog.name)}</b><small>+${Math.round(T.prog.gain * 100)}% on every session · ${fmt(T.prog.price)}g${T.prog.canBuy ? ' · you can afford it' : ''}</small></div>`;
     const rows = T.now.opts.slice(0, 6);
-    if (rows.length) h += `<details class="tpd"><summary>Sweets for the energy you have now</summary><ul class="tpl">${rows.map((o) => `<li class="${o === T.now.best ? 'best' : ''}"><b>${fmt(o.T)} focus</b> <span>×${r2(o.mult)}</span><small>${sw(o)} · ${fmt(o.gold)}g · +${Math.round(o.pct * 100)}% · ${fmt(Math.round(o.perExtra))}g per extra session's worth</small></li>`).join('')}</ul></details>`;
+    if (rows.length) h += `<details class="tpd"><summary>Sweets for the energy you have now</summary><ul class="tpl">${rows.map((o) => `<li class="${o === T.now.best ? 'best' : ''}"><b>${fmt(o.T)} focus</b> <span>×${r2(o.mult)}</span><small>${sw(o)} · ${fmt(o.gold)}g · +${Math.round(o.pct * 100)}% · ${fmt(Math.round(o.perExtra))}g per extra session</small></li>`).join('')}</ul></details>`;
     const info = `<b>Training with focus</b>
       <p>Each session costs 5 energy and 2–3 focus, and your focus multiplies the gain (wiki: 100 focus ×1.35, 1,000 ×2.20, 3,000 ×2.72). Sweets push focus over your max, but the extra fades at the next quarter hour, so eat them right before you train.</p>
-      <p>Sweets are only suggested when the extra stats cost less than plain energy: ${T.tonic ? esc(T.tonic.r.name) + 's work out at' : 'tonics work out at'} about ${fmt(Math.round(T.bench))}g per session's worth.${T.now.cheapest && T.verdict !== 'jump' ? ` Right now sweets would cost ${fmt(Math.round(T.now.cheapest.perExtra))}g.` : ''}</p>
+      <p>Sweets are only suggested when the extra stats cost less than plain energy: ${T.tonic ? esc(T.tonic.r.name) + 's work out at' : 'tonics work out at'} about ${fmt(Math.round(T.bench))}g per extra session.${T.now.cheapest && T.verdict !== 'jump' ? ` Right now sweets would cost ${fmt(Math.round(T.now.cheapest.perExtra))}g.` : ''}</p>
       <p>${T.prog ? `A new programme multiplies every session for good, so it beats any one jump.` : `Open the <a href="${esc(href)}">Training Hall</a> once so NullTools knows your programme and stats.`} <a href="#" ${calcAttr}>Check the numbers in the training calculator</a>.</p>`;
     return { html: h, info };
   }
@@ -701,6 +701,16 @@
 
     if (tp?.prog && tp.prog.canBuy) add({ cat: 'upgrade', icon: '🏋', title: `Learn ${tp.prog.name} (${NT.fmtNum(tp.prog.price)}g)`, why: `+${Math.round(tp.prog.gain * 100)}% on every training session from now on – worth more than any one focus jump. Uses gold you carry first, then your bank.`, link: 'training-hall', score: 74 });
 
+    // one-line versions for the lists (the full reason stays in the hover text)
+    for (const r of recs) {
+      if (r.short) continue;
+      if (r.icon === '💰' && r.data) r.short = `${r.data.gpc.toFixed(1)}g per courage · ${Math.round(r.data.win * 100)}% win`;
+      else if (r.icon === '⭐' && r.data) r.short = `${r.data.xpc.toFixed(2)} XP per courage · ${Math.round(r.data.win * 100)}% win`;
+      else if (r.icon === '⛏' && r.data) r.short = `${r.data.vpc.toFixed(1)}g per courage · ${r.data.skill} ${r.data.level}`;
+      else if (r.icon === '🏋' && /^Train/.test(r.title)) r.short = `${Math.floor((en?.cur || 0) / 5)} sessions ready`;
+      else if (r.icon === '🔥') r.short = 'A full bar wastes regen – it refills every 5 minutes';
+      else if (r.icon === '🪙') r.short = 'Spare items nothing you track or craft needs';
+    }
     recs.sort((a, b) => b.score - a.score);
     const nextHunt = recs.find((r) => r.icon === '🧭') || null;
     return { recs, hunts, gathers, crafts, train: tp, jump: hj, level, region: curRegion, nextRegion, nextHunt };
@@ -715,9 +725,18 @@
   // gold amounts in the explanation read as numbers, not as prose
   const whyHtml = (why) => esc(why).replace(/(~|≈ ?)?\d[\d,.]*g\b/g, '<b class="nt-gd">$&</b>');
   // icon chip + title (+ progress bar) + "Category · why" – shared by the window, popup and hub
+  // first clause of a long reason: up to the first sentence, dash or dot after 20 characters, never past `max`
+  function clipWhy(t, max = 90) {
+    t = String(t || '');
+    let cut = -1;
+    for (const sep of ['. ', ' – ', ' · ', '; ']) { const i = t.indexOf(sep, 20); if (i > 0 && (cut < 0 || i < cut)) cut = i; }
+    let x = cut > 0 ? t.slice(0, cut).replace(/[.:]$/, '') : t;
+    if (x.length > max) x = x.slice(0, x.lastIndexOf(' ', max - 1)) + '…';
+    return x;
+  }
   function recParts(r, opt = {}) {
     const { t, pct } = splitPct(r.title);
-    const why = opt.max && r.why.length > opt.max ? r.why.slice(0, opt.max - 2) + '…' : r.why;
+    const why = opt.full ? r.why : (r.short || clipWhy(r.why, opt.max || 90));
     return {
       icon: `<span class="nt-ci">${r.icon}</span>`,
       title: `<b class="nt-tt">${esc(t)}${pct != null ? ` <span class="nt-pc">${pct}%</span>` : ''}</b>` + (pct != null ? `<span class="nt-pb"><i style="width:${pct}%"></i></span>` : ''),

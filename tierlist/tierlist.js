@@ -608,7 +608,7 @@ function renderCalc() {
     <label>Programme</label><div class="cr"><select data-c="prog">${NT.planner.PROGRAMMES.map(([n, x]) => `<option value="${x}" ${+C.prog === x ? 'selected' : ''}>${esc(n)} · ${x}×${m.prog === x ? ' (yours)' : ''}</option>`).join('')}</select></div>
     <label>Discipline Boon rank <small>(+0.5% per rank)</small></label><div class="cr">${num('disc', C.disc, 'min="0" max="10"')}</div>
     <label>Sweets right before training</label><div class="csw">${sw.length ? sw.map((x) => `<div class="cs"><span><b>${esc(x.r.name)}</b> <small>+${x.focus} focus · ${fmtNum(x.gold)}g${(x.r.needs || []).length ? ' + ' + x.r.needs.map((n) => `${n.qty}× ${esc(n.name)}`).join(', ') : ''}</small></span>${num('sw:' + x.r.name, C.sweets[x.r.name] || 0, 'min="0" max="48"')}</div>`).join('') : '<div class="muted small">Open The Honeycomb once so NullTools knows the sweets.</div>'}</div>
-    <label>Calibrate with a real session <small>(optional – turns "sessions' worth" into stats)</small></label>
+    <label>Calibrate with a real session <small>(optional – turns sessions into real stats)</small></label>
     <div class="cr cal">One session gave + ${num('calGain', C.calGain, 'min="0" step="1" placeholder="e.g. 3"')} at focus ${num('calFocus', C.calFocus, 'min="0"')}</div>
     <div class="muted small">Train 1 session at the Training Hall and note the gain and your focus. Uses the programme above.</div>
     <div class="cr" style="margin-top:8px"><button data-cmine>Use my numbers</button><button data-creset>Clear sweets</button></div>
@@ -622,7 +622,7 @@ function calcOut() {
   const base = C.calGain ? P.calibrate(+C.calGain, +C.calFocus || 0, +C.prog, +C.disc) : null;
   const args = { energy: +C.energy, perSession: +C.per, prog: +C.prog, discipline: +C.disc, base };
   const A = P.calcTraining({ ...args, focus: +C.focus }), B = P.calcTraining({ ...args, focus: +C.focus + add });
-  const val = (R) => (base ? R.stats : R.units), unit = base ? 'stats' : "sessions' worth";
+  const val = (R) => (base ? R.stats : R.units), unit = base ? 'stats' : 'sessions at ×1';
   const extra = val(B) - val(A), pct = val(A) ? extra / val(A) : 0;
   const r1 = (x) => (Math.round(x * 10) / 10).toLocaleString(), r2 = (x) => x.toFixed(2);
   // benchmark: plain energy from the cheapest tonic
@@ -632,13 +632,13 @@ function calcOut() {
   const tile = (l, a, b) => `<tr><td>${l}</td><td>${a}</td><td>${b}</td></tr>`;
   let h = `<div class="cres"><div class="cbig"><i>${add ? 'With sweets' : 'Total'}</i><b>${r1(val(B))}</b><span>${unit}</span></div>`;
   if (add) h += `<div class="cbig g"><i>Extra from the sweets</i><b>+${r1(extra)}</b><span>+${Math.round(pct * 100)}% · ${fmtNum(gold)}g</span></div>
-    <div class="cbig ${bench && perExtraUnits <= bench ? 'g' : 'b'}"><i>Gold per extra session's worth</i><b>${perExtraUnits ? fmtNum(Math.round(perExtraUnits)) + 'g' : '–'}</b><span>${bench ? `plain energy: ~${fmtNum(Math.round(bench))}g · ${perExtraUnits <= bench ? 'worth it' : 'not worth it'}` : ''}</span></div>`;
+    <div class="cbig ${bench && perExtraUnits <= bench ? 'g' : 'b'}"><i>Gold per extra session</i><b>${perExtraUnits ? fmtNum(Math.round(perExtraUnits)) + 'g' : '–'}</b><span>${bench ? `plain energy: ~${fmtNum(Math.round(bench))}g · ${perExtraUnits <= bench ? 'worth it' : 'not worth it'}` : ''}</span></div>`;
   h += '</div>';
   h += `<table class="ct2"><tr><th></th><th>Without sweets</th><th>With sweets</th></tr>
     ${tile('Sessions', A.n, B.n)}${tile('Focus at start → end', `${fmtNum(Math.round(+C.focus))} → ${fmtNum(Math.round(A.endFocus))}`, `${fmtNum(Math.round(+C.focus + add))} → ${fmtNum(Math.round(B.endFocus))}`)}
     ${tile('Focus multiplier, first → average', `×${r2(A.rows[0]?.mult || 1)} → ×${r2(A.avgMult)}`, `×${r2(B.rows[0]?.mult || 1)} → ×${r2(B.avgMult)}`)}
     ${tile('Programme × Boon', `×${r2(A.k)}`, `×${r2(B.k)}`)}
-    ${tile(base ? 'Stats gained' : "Sessions' worth", r1(val(A)), r1(val(B)))}
+    ${tile(base ? 'Stats gained' : 'Sessions at ×1', r1(val(A)), r1(val(B)))}
     ${base ? tile('Per session at ×1', r2(base), r2(base)) : ''}</table>`;
   if (add) h += `<div class="cnote">Sweets: +${fmtNum(add)} focus · ${fmtNum(gold)}g · ${Math.floor(cd / 60)}h ${cd % 60}m of booster cooldown (max 24 h; the last one may go over).${cd > 1440 + 30 ? ' <b class="b">That\'s more than the cooldown allows in one go.</b>' : ''} Focus above your max fades at the next quarter hour – eat, then train straight away.</div>`;
   // chart: multiplier per session
@@ -653,7 +653,7 @@ function calcOut() {
   h += `<details class="cdet"><summary>How it's calculated</summary><div class="cnote">
     Each session costs 5 energy and uses ${C.per} focus (the wiki says 2–3). Its gain is multiplied by your focus at that moment – wiki table:
     ${NT.planner.FOCUS_PTS.map(([f, x]) => `${fmtNum(f)} → ×${x.toFixed(2)}`).join(' · ')}. Between these points the calculator draws a straight line (the wiki gives no values in between; the game's own “×1.31” at 88 focus matches).
-    Programme and Discipline Boon (0.5% per rank) multiply on top. The wiki doesn't publish the base gain, so without calibration results are in “sessions' worth” (one session at ×1.00). With calibration each session's gain is rounded up to a whole stat, like the game does – at low stats that rounding makes every session count for at least 1.</div></details>`;
+    Programme and Discipline Boon (0.5% per rank) multiply on top. The wiki doesn't publish the base gain, so without calibration results are in “sessions at ×1” (one session at ×1.00 focus). With calibration each session's gain is rounded up to a whole stat, like the game does – at low stats that rounding makes every session count for at least 1.</div></details>`;
   return h;
 }
 

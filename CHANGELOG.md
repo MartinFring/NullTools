@@ -2,6 +2,23 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.24.0 – Readability pass
+Changes from the design review:
+- **Type scale:** the window uses four sizes (11 / 12.5 / 14 / 18px, plus big numbers) instead of 17, and nothing is smaller than 11px except the count badges. Most supporting text went up a step.
+- **Headings:** section headings are plain Inter semibold with a coloured category bar, instead of small-caps Cinzel in category colours. Small labels are sentence case instead of all caps.
+- **Contrast:** the dim text colour is lighter (5.1:1 in Brass and Midnight, up from 4.36:1).
+- **One-line reasons:** planner rows show one short line, number first ("6.3g per courage · 90% win"). The full reason is in the hover text. The Next-up card still shows it all.
+- **Planner:**
+  - Training and Happy jump are one **Training** section. Today's advice comes first, then the planned jump, which folds to one line once its kit is on your tracking list.
+  - Gathering and Upgrades & gold start folded, showing a one-line summary.
+- **Plain units:** "sessions' worth" is now "extra sessions", and "g per session's worth" is now "g per extra session".
+- **Side rail:** hovering or tabbing to an icon shows the tab's name beside it.
+- **Settings menu:** split into Look and Window & tabs, with larger buttons (28px).
+- **Inventory:** the pack amount is a labelled "to pack [n] Pack" control, and long names no longer squeeze the buttons.
+- **Tracker:** Clear shows "Cleared N items · Undo" for 10 seconds.
+- **Shopping & crafting:** status is one pill style: Buy, Ready or %.
+- **Item pictures** that fail to load show a neutral icon. In Parchment, selected options get a stronger outline.
+
 ## 0.23.2
 - Fix: the planner suggested eating sweets you'd bought for your happy jump ("Focus jump: 6× Honey Cake"). It now works like this:
   - Sweets on your tracking list are reserved and never offered for a quick jump.

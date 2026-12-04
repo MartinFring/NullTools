@@ -105,7 +105,7 @@ function render() {
         const r = P.recs[0];
         const link = r.link === 'tool' || r.link === 'tierlist' ? null : r.link;
         const dest = { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[r.link] || 'it';
-        const rp = NT.planner.recParts(r, { noCat: true, max: 120 });
+        const rp = NT.planner.recParts(r, { noCat: true, max: 140 });
         top += `<div class="nextup" data-cat="${esc(r.cat)}">${rp.icon}<div class="pm"><small class="up">Next up · ${esc(NT.planner.CAT[r.cat] || '')}</small>${rp.title}${rp.why}
           ${link ? `<a href="#" class="go" data-open="${esc(link)}">Go to ${esc(dest)} →</a>` : `<a href="#" class="go" data-hub="${r.link === 'tool' ? 'tools' : 'materials'}">Open in NullTools →</a>`}</div></div>`;
         const more = P.recs.slice(1, 3);
