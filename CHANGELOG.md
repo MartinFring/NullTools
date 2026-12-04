@@ -2,6 +2,13 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.25.0 – More ways to make it yours
+- **Four new themes:** Modern dark (neutral graphite with an indigo accent), Modern light (clean white), Forest and Crimson. That makes eight, and every text colour in them meets 4.5:1 contrast.
+- **Accent colour:** keep the theme's own, or lay Gold, Amber, Rose, Violet, Blue, Teal or Green over any theme. Light themes automatically get a darker shade so text stays readable.
+- **Icon styles that really differ:** iOS outline, iOS filled, and three full-colour Icons8 sets: **Colour** (flat), **Glossy** (Fluency) and **Pixel** (Arcade, pixel art). Fluent and Material are gone, since they looked the same as iOS outline. In colour sets, window controls (close, minimise, menu, info) stay plain.
+- **Fonts:** headings in Cinzel, Serif, Inter or System; body text in Inter, System, Wide & readable (Verdana), Serif or Mono. Each button shows its own typeface. The font fallbacks now go to a real sans-serif, so "System" no longer turns monospace on some Linux setups.
+- The same choices are in Settings, and all of them sync across the window, popup and Items hub.
+
 ## 0.24.0 – Readability pass
 Changes from the design review:
 - **Type scale:** the window uses four sizes (11 / 12.5 / 14 / 18px, plus big numbers) instead of 17, and nothing is smaller than 11px except the count badges. Most supporting text went up a step.

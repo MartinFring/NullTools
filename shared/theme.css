@@ -25,4 +25,4 @@ input[type=checkbox] { accent-color: #d9a441; width: 16px; height: 16px; }
 img.ic { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; vertical-align: -4px; margin-right: 6px; }
 
 /* Icons8 icons (masks coloured with currentColor) */
-.ni{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.ni{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}.ni.nc{background:var(--m) center/contain no-repeat;-webkit-mask:none;mask:none}

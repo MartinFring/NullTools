@@ -50,13 +50,13 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
   </tr>
 </table>
 
-### Four themes
+### Themes, accents and icon styles
 <p align="center">
   <img src="docs/images/themes-loop.webp" alt="Themes cycling" width="280">
   &nbsp;&nbsp;
-  <img src="docs/images/themes.webp" alt="Brass, Midnight, Parchment and High contrast" width="640">
+  <img src="docs/images/themes.webp" alt="Modern dark with Colour icons, Modern light with Glossy, Forest with Pixel, Crimson with serif fonts, Brass with a teal accent" width="100%">
 </p>
-<p align="center"><sub>Brass · Midnight · Parchment · High contrast. Switch them in the window's ⋯ menu, the hub sidebar or Settings.</sub></p>
+<p align="center"><sub>Modern dark + Colour icons · Modern light + Glossy · Forest + Pixel · Crimson + Serif · Brass + Teal accent. Switch them in the window's ⋯ menu, the hub sidebar or Settings.</sub></p>
 
 > Screenshots use sample data. Game artwork is left out.
 
@@ -74,7 +74,7 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
   - **Tools:** gathering tool upgrade tracker.
   - **Market:** fair prices, trends, and flags for odd trades.
   - **Tracked:** recipes you're farming for.
-- **Look settings:** four themes (Brass, Midnight, Parchment, High contrast), four Icons8 icon packs (iOS outline, iOS filled, Fluent, Material), heading and body fonts, density, corners, opacity and an Alt+N hotkey.
+- **Look settings:** eight themes (Brass, Midnight, Parchment, Modern dark, Modern light, Forest, Crimson, High contrast), accent colours, five Icons8 icon styles (iOS outline, iOS filled, Colour, Glossy, Pixel), heading and body fonts, density, corners, opacity and an Alt+N hotkey.
 - **Alerts and toolbar badge** for full bars, bosses, missions and cooldowns.
 
 ## Install (Chrome / Edge / Brave)
@@ -99,7 +99,7 @@ If you used the "Nullvald – Toolkit" userscript, turn it off in Tampermonkey: 
 
 ## Credits & licence
 
-**Interface icons: [Icons by Icons8](https://icons8.com)** (iOS outline, iOS filled, Fluent and Material sets; free licence with attribution).
+**Interface icons: [Icons by Icons8](https://icons8.com)** (iOS outline, iOS filled, Color, Fluency and Arcade sets; free licence with attribution).
 - Used under the [Icons8 Universal Multimedia License Agreement](https://intercom.help/icons8-7fb7577e8170/en/articles/5534926-universal-multimedia-license-agreement-for-icons8). **By installing or using NullTools you agree to those terms for the icons.**
 - Do not extract the icons from NullTools or reuse them as separate files, and do not remove the Icons8 credit links. If you pass NullTools on, keep this section and the credits.
 - The icons are embedded in `shared/icons.js` and coloured by the theme at display time. The icon files themselves are not modified.

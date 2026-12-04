@@ -161,37 +161,41 @@
         "label": "iOS filled",
         "slug": "ios-filled"
       },
-      "fluent": {
-        "label": "Fluent",
-        "slug": "fluency-systems-regular"
-      },
-      "material": {
-        "label": "Material",
-        "slug": "material-outlined",
+      "color": {
+        "label": "Colour",
+        "slug": "color",
         "overrides": {
-          "missions": {
-            "id": "112685",
-            "commonName": "scroll"
-          },
           "loot": {
-            "id": "88885",
+            "id": "22467",
             "commonName": "treasure-chest"
           },
-          "hunt": {
-            "id": "hR7Cd5PLkyAX",
-            "commonName": "saber-weapon"
-          },
           "gather": {
-            "id": "104779",
-            "commonName": "mining-gems"
-          },
-          "potion": {
-            "id": "86724",
-            "commonName": "test-tube"
+            "id": "bWxBNh7b1Am5",
+            "commonName": "pickaxe"
+          }
+        }
+      },
+      "fluency": {
+        "label": "Glossy",
+        "slug": "fluency",
+        "overrides": {
+          "loot": {
+            "id": "h8Exi5QQ7Eqr",
+            "commonName": "treasure-chest"
+          }
+        }
+      },
+      "arcade": {
+        "label": "Pixel",
+        "slug": "arcade",
+        "overrides": {
+          "bag": {
+            "id": "4JNU9E1rZqRs",
+            "commonName": "rucksack"
           }
         }
       }
     },
-    "note": "Default pack is ios7; the user can switch packs in Look settings. Other packs use the same commonName as items[] unless listed in overrides. Add any new icon to all four packs."
+    "note": "Default pack is ios7; the user can switch packs in Look settings. Colour packs (color, fluency, arcade) are drawn as images, mono packs as masks; window controls always use ios7 in colour packs. Other packs use the same commonName as items[] unless listed in overrides. Add any new icon to all five packs."
   }
 }

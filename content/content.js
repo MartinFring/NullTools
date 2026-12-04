@@ -47,7 +47,7 @@
     }
     if (ch[KEYS.ui] && typeof applyLook === 'function') safe(() => {   // look changed in the hub / settings / another tab
       const n = ch[KEYS.ui].newValue || {}; let changed = false;
-      for (const k of ['theme', 'hfont', 'bfont', 'density', 'corners', 'icons']) if (n[k] && n[k] !== ui[k]) { ui[k] = n[k]; changed = true; }
+      for (const k of ['theme', 'accent', 'hfont', 'bfont', 'density', 'corners', 'icons']) if (n[k] && n[k] !== ui[k]) { ui[k] = n[k]; changed = true; }
       if (changed && win) { applyLook(); if (!win.querySelector('.menu').hidden) renderMenu(); }
     });
     if (ch[KEYS.tracked]) { self.NT.items.setTracked(cache[KEYS.tracked]); planCache = null; if (/^\/shops\//.test(location.pathname) && typeof shopTrackButtons === 'function') safe(shopTrackButtons); if (typeof markTracked === 'function' && /^\/(shops|inventory|market)/.test(location.pathname)) safe(() => markTracked()); const nt = document.querySelector('.tab.nt-tab'); if (nt) { const n = Object.keys(cache[KEYS.tracked] || {}).length; nt.innerHTML = `${self.NT.ICONS ? self.NT.ICONS.span('xp') : ''}Tracking list${n ? ` (${n})` : ''}`; } }
@@ -1403,7 +1403,11 @@
   .seg button,.packs .pk,.themes .th,.mrow button{min-height:28px}
   .seg{display:flex;gap:3px} .seg button{flex:1;background:#2a2017;border:1px solid #4a3a25;color:#cdb991;border-radius:5px;padding:3px 0;cursor:pointer;font:inherit;font-size:12.5px}
   .seg button.on,.packs .pk.on,.themes .th.on{background:color-mix(in srgb,#d9a441 24%,#2a2017);border-color:#d9a441;color:#f0d08a;font-weight:600;box-shadow:inset 0 0 0 1px #d9a441} .seg button:hover{border-color:#8a6a2a}
-  .packs{display:grid;grid-template-columns:1fr 1fr;gap:4px} .packs .pk{display:flex;flex-direction:column;align-items:center;gap:4px;background:#2a2017;border:1px solid #4a3a25;color:#cdb991;border-radius:6px;padding:6px 4px 5px;cursor:pointer;font:inherit;font-size:12.5px}
+  .accents{display:grid;grid-template-columns:repeat(4,1fr);gap:4px} .accents .ac{display:flex;align-items:center;gap:6px;min-height:28px;background:#2a2017;border:1px solid #4a3a25;color:#cdb991;border-radius:6px;padding:3px 7px;cursor:pointer;font:inherit;font-size:11px}
+  .accents .ac i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)} .accents .ac.on{border-color:#d9a441;color:#f0d08a;box-shadow:inset 0 0 0 1px #d9a441;font-weight:600} .accents .ac:hover{border-color:#8a6a2a}
+  .seg.fonts{flex-wrap:wrap} .seg.fonts button{flex:1 1 30%}
+  .themes{grid-template-columns:1fr 1fr}
+  .packs{display:grid;grid-template-columns:1fr 1fr;gap:4px} .packs .pk:last-child:nth-child(odd){grid-column:1/-1} .packs .pk{display:flex;flex-direction:column;align-items:center;gap:4px;background:#2a2017;border:1px solid #4a3a25;color:#cdb991;border-radius:6px;padding:6px 4px 5px;cursor:pointer;font:inherit;font-size:12.5px}
   .packs .pk:hover{border-color:#8a6a2a} .packs .pv{display:flex;gap:7px;color:#e9dcc4} .packs .pk.on .pv{color:#f0d08a} .packs .pv .ni{width:16px;height:16px}
   .packs .pk:focus-visible{outline:2px solid #d9a441;outline-offset:1px}
   .menu .mpane>label.hk{text-transform:none;letter-spacing:0;font-size:12.5px;color:#e9dcc4;display:flex}
@@ -1456,7 +1460,7 @@
   .w.compact .nextup{padding:6px 8px} .w.compact .tabs button{padding:5px 0;font-size:14px} .w.compact .sect{padding:5px 9px 0}
   .w.sharp,.w.sharp *{border-radius:2px!important} .w.sharp .tabs .bd{border-radius:3px!important}
   .w.light{box-shadow:0 8px 28px rgba(0,0,0,.35)} .w.light .tile,.w.light .note,.w.light .stat,.w.light .trainline{background:rgba(255,255,255,.45)}
-  .ni{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+  .ni{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}.ni.nc{background:var(--m) center/contain no-repeat;-webkit-mask:none;mask:none}
   .ib:focus-visible,.tabs button:focus-visible,.seg button:focus-visible,.row-btns button:focus-visible,a:focus-visible{outline:2px solid #d9a441;outline-offset:1px}
   .ib .ni{width:14px;height:14px;vertical-align:-2px} .tabs button .ni{width:19px;height:19px} .l .ni{width:22px;height:22px;vertical-align:-4px}
   .tile .tl1 .ni{width:14px;height:14px;vertical-align:-2px} .nextup .pi .ni{width:20px;height:20px} .chip .ni{width:14px;height:14px}
@@ -1466,7 +1470,7 @@
   `;
 
   const ui = Object.assign({ x: 20, y: 120, min: false, closed: false, tab: 'meters', w: 360, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], hotkey: true,
-    theme: 'brass', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'ios7' }, load(KEYS.ui, {}));
+    theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'ios7' }, load(KEYS.ui, {}));
   if (ui.w < 300) ui.w = 300;   // the side rail needs a little more room than the old tab strip
   const { THEMES, themed } = self.NT.THEME;
   const themeVars = () => self.NT.THEME.themeVars(ui);
@@ -1591,7 +1595,7 @@
     if (!win) return;
     const tv = themeVars(); win.style.cssText = win.style.cssText.replace(/--[\w-]+:[^;]+;?/g, '') + ';' + tv; launcher.style.cssText = launcher.style.cssText.replace(/--[\w-]+:[^;]+;?/g, '') + ';' + tv;
     win.classList.toggle('compact', ui.density === 'compact'); win.classList.toggle('sharp', ui.corners === 'sharp');
-    win.classList.toggle('light', ui.theme === 'parchment');
+    win.classList.toggle('light', self.NT.THEME.LIGHT.has(ui.theme));
     self.NT.ICONS?.setPack(ui.icons, win, launcher);
     win.style.width = ui.w + 'px';
     win.style.height = ui.h && !ui.min && ui.dock === 'free' ? ui.h + 'px' : '';
@@ -1622,6 +1626,8 @@
   }
   /* ⋯ view menu: size, text, opacity, docking, which tabs, hotkey */
   let menuTab = 'look';
+  // font buttons show their own typeface
+  const fontSeg = (key, list) => `<div class="seg fonts">${list.map((k) => `<button data-set="${key}" data-v="${k}" class="${ui[key] === k ? 'on' : ''}" aria-pressed="${ui[key] === k}" style="font-family:${self.NT.THEME.FONTS[k]}${k === 'cinzel' ? ';font-variant:small-caps' : ''}">${self.NT.THEME.FONT_LABEL[k]}</button>`).join('')}</div>`;
   function renderMenu() {
     const m = win.querySelector('.menu');
     const seg = (key, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-set="${key}" data-v="${v}" class="${String(ui[key]) === String(v) ? 'on' : ''}" aria-pressed="${String(ui[key]) === String(v)}">${l}</button>`).join('')}</div>`;
@@ -1629,9 +1635,10 @@
     m.innerHTML = `<div class="mtabs" role="tablist"><button role="tab" data-mtab="look" aria-selected="${look}" class="${look ? 'on' : ''}">Look</button><button role="tab" data-mtab="window" aria-selected="${!look}" class="${look ? '' : 'on'}">Window &amp; tabs</button></div>
       <div class="mpane" ${look ? '' : 'hidden'}><div class="mh">Look</div>
       <label>Theme</label><div class="themes">${Object.entries(THEMES).map(([k, th]) => `<button data-set="theme" data-v="${k}" class="th ${ui.theme === k ? 'on' : ''}"><span class="sw">${th.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${th.label}</button>`).join('')}</div>
+      <label>Accent colour</label><div class="accents">${Object.entries(self.NT.THEME.ACCENTS).map(([k, [l, c]]) => `<button data-set="accent" data-v="${k}" class="ac ${(ui.accent || 'theme') === k ? 'on' : ''}" aria-pressed="${(ui.accent || 'theme') === k}" title="${l}"><i style="background:${c || 'conic-gradient(' + THEMES[ui.theme]?.sw.join(',') + ')'}"></i><span>${l}</span></button>`).join('')}</div>
       <label>Icons</label><div class="packs">${Object.entries(self.NT.ICONS?.PACKS || {}).map(([k, pk]) => `<button data-set="icons" data-v="${k}" class="pk ${ui.icons === k ? 'on' : ''}" aria-pressed="${ui.icons === k}"><span class="pv">${['planner', 'hunt', 'gather', 'gold', 'deeds'].map((n) => self.NT.ICONS.span(n, '', k)).join('')}</span>${esc(pk.label)}</button>`).join('')}</div>
-      <label>Heading font</label>${seg('hfont', [['cinzel', 'Cinzel'], ['inter', 'Inter'], ['system', 'System']])}
-      <label>Body font</label>${seg('bfont', [['inter', 'Inter'], ['system', 'System']])}
+      <label>Heading font</label>${fontSeg('hfont', ['cinzel', 'serif', 'inter', 'system'])}
+      <label>Body font</label>${fontSeg('bfont', ['inter', 'system', 'readable', 'serif', 'mono'])}
       <label>Density</label>${seg('density', [['comfort', 'Comfortable'], ['compact', 'Compact']])}
       <label>Corners</label>${seg('corners', [['round', 'Rounded'], ['sharp', 'Sharp']])}
       </div><div class="mpane" ${look ? 'hidden' : ''}><div class="mh">Window</div>
@@ -1656,7 +1663,7 @@
     if (t.dataset.set) { const v = t.dataset.v; ui[t.dataset.set] = isNaN(+v) ? v : +v; }
     else if (t.dataset.tabshow) { const k = t.dataset.tabshow; ui.hidden = t.checked ? ui.hidden.filter((x) => x !== k) : [...new Set([...ui.hidden, k])]; }
     else if (t.hasAttribute?.('data-hotkey')) ui.hotkey = t.checked;
-    else if (t.hasAttribute?.('data-reset')) Object.assign(ui, { x: 20, y: 120, w: 360, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], theme: 'brass', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'ios7' });
+    else if (t.hasAttribute?.('data-reset')) Object.assign(ui, { x: 20, y: 120, w: 360, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'ios7' });
     else if (t.hasAttribute?.('data-opts')) { msg({ type: 'options' }); return; }
     else if (t.hasAttribute?.('data-closemenu')) { win.querySelector('.menu').hidden = true; return; }
     else return;

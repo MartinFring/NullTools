@@ -470,10 +470,25 @@
     brass: { label: 'Brass', sw: ['#2c231b', '#7a5f36', '#e3b65c'], v: { dim: '#a3927a' } },
     midnight: { label: 'Midnight', sw: ['#1b2230', '#4f6585', '#9cc3ff'], v: { bg1: '#1f2735', bg2: '#161c27', frame: '#4f6585', line: '#2a3446', line2: '#344158', line3: '#3c4a63', dotted: '#263043', text: '#dfe6f0', soft: '#b9c4d4', muted: '#8f9bb0', dim: '#8b97ac', soft2: '#a3aec0', soft3: '#96a2b5', title: '#9cc3ff', head: '#8fb4ea', act: '#cfe1ff', act2: '#a9c8f5', hover: '#7fb0ff', btnbg: '#263247', btnbd: '#42577a', input: '#121822', inputbd: '#3a4a66', menubg: '#171e2a', panel2: '#202a3a', on: '#2b3f60', onbd: '#5a7cb0', ib: '#b4c3da' } },
     parchment: { label: 'Parchment', sw: ['#efe4cc', '#a8885a', '#5a3d1a'], v: { bg1: '#f3ead6', bg2: '#e9dcc0', frame: '#a8885a', line: '#d6c4a0', line2: '#cbb58c', line3: '#bda57a', dotted: '#d9c9a8', text: '#3a2c1c', soft: '#5a4630', muted: '#6b5a42', dim: '#74624a', soft2: '#6b5840', soft3: '#6f5c44', title: '#8a5a12', head: '#8a5f1c', act: '#6a3f00', act2: '#7a4c10', hover: '#b07a2a', btnbg: '#e6d5b0', btnbd: '#b89a68', input: '#fbf5e8', inputbd: '#c4ab80', menubg: '#f6eedd', panel2: '#eadcbe', on: '#e2c98e', onbd: '#a8792e', ib: '#6b5840', good: '#3f7f22', warn: '#8a5508', bad: '#b3402c', cnow: '#9a4a00', chunt: '#b2382a', cgath: '#33701a', cupg: '#2a63a8', cdeed: '#7a3fa8', cmis: '#17706a', cmon: '#7d5a00' } },
+    graphite: { label: 'Modern dark', sw: ['#16171b', '#34363d', '#a5b4fc'], v: { bg1: '#1b1c20', bg2: '#141518', frame: '#34363d', line: '#2a2c32', line2: '#33363d', line3: '#3d4048', dotted: '#26282d', text: '#ececf1', soft: '#cdcfd8', muted: '#a0a3b1', dim: '#9396a5', soft2: '#b8bac6', soft3: '#acaebb', title: '#c7d2fe', head: '#a5b4fc', act: '#e0e7ff', act2: '#c7d2fe', hover: '#8b95f9', btnbg: '#25262c', btnbd: '#41444d', input: '#111215', inputbd: '#3a3c44', menubg: '#18191d', panel2: '#222328', on: '#2c2f4d', onbd: '#7c83f3', ib: '#cdcfd8' } },
+    daylight: { label: 'Modern light', sw: ['#ffffff', '#d5d8de', '#4f46e5'], v: { bg1: '#ffffff', bg2: '#f3f4f7', frame: '#cfd3da', line: '#e3e5ea', line2: '#d8dbe1', line3: '#cbcfd6', dotted: '#e6e8ec', text: '#1d2127', soft: '#353b43', muted: '#5a616b', dim: '#626973', soft2: '#454c55', soft3: '#4e555f', title: '#4338ca', head: '#4f46e5', act: '#312e81', act2: '#4338ca', hover: '#6366f1', btnbg: '#f1f2f5', btnbd: '#c9cdd5', input: '#ffffff', inputbd: '#c9cdd5', menubg: '#ffffff', panel2: '#f6f7f9', on: '#e3e7ff', onbd: '#6366f1', ib: '#353b43', good: '#15803d', warn: '#a35207', bad: '#b91c1c', cnow: '#b45309', chunt: '#b91c1c', cgath: '#15803d', cupg: '#1d4ed8', cdeed: '#7e22ce', cmis: '#0f766e', cmon: '#8a6100' } },
+    forest: { label: 'Forest', sw: ['#1a221c', '#4b6b52', '#9fd49a'], v: { bg1: '#1c241e', bg2: '#141a15', frame: '#4b6b52', line: '#2b382e', line2: '#334337', line3: '#3d5042', dotted: '#283429', text: '#e4ede0', soft: '#c3d1bd', muted: '#97a891', dim: '#8fa189', soft2: '#afbfa8', soft3: '#a3b49c', title: '#a9dba3', head: '#94cc8d', act: '#d6f2cf', act2: '#b7e3ae', hover: '#7fc477', btnbg: '#243028', btnbd: '#456149', input: '#111712', inputbd: '#3e5643', menubg: '#171e18', panel2: '#212b23', on: '#2c4630', onbd: '#6fae67', ib: '#c3d1bd' } },
+    crimson: { label: 'Crimson', sw: ['#221617', '#7a3a3c', '#f2a07b'], v: { bg1: '#241718', bg2: '#1a1011', frame: '#7a3a3c', line: '#3a2425', line2: '#472c2d', line3: '#563537', dotted: '#331f20', text: '#f1e2df', soft: '#d6bfba', muted: '#ad918c', dim: '#a68a85', soft2: '#c4aaa5', soft3: '#b89d98', title: '#f4b190', head: '#ec9c78', act: '#ffd9c6', act2: '#f6bea1', hover: '#e8865f', btnbg: '#321e1f', btnbd: '#6a3739', input: '#140c0d', inputbd: '#5a3133', menubg: '#1d1213', panel2: '#2c1b1c', on: '#4d2526', onbd: '#d06f4d', ib: '#d6bfba' } },
     contrast: { label: 'High contrast', sw: ['#000000', '#444444', '#ffd400'], v: { bg1: '#0b0b0b', bg2: '#000000', frame: '#ffd400', line: '#444444', line2: '#555555', line3: '#666666', dotted: '#333333', text: '#ffffff', soft: '#eeeeee', muted: '#cccccc', dim: '#aaaaaa', soft2: '#dddddd', soft3: '#d0d0d0', title: '#ffd400', head: '#ffd400', act: '#ffe866', act2: '#ffd400', hover: '#ffd400', btnbg: '#1a1a1a', btnbd: '#ffd400', input: '#000000', inputbd: '#888888', menubg: '#0e0e0e', panel2: '#1a1a1a', on: '#3a3000', onbd: '#ffd400', ib: '#ffffff', good: '#6dff6d', warn: '#ffb000', bad: '#ff6b6b', cnow: '#ffa040', chunt: '#ff7a6b', cgath: '#7dff7d', cupg: '#66c2ff', cdeed: '#e6a8ff', cmis: '#4ff0e0', cmon: '#ffe066' } },
   };
-  const FONTS = { cinzel: 'Cinzel,Georgia,serif', inter: 'Inter,system-ui,sans-serif', system: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif' };
-  const LOOK_DEFAULT = { theme: 'brass', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'ios7' };
+  // font stacks name real sans/serif fallbacks before the generic family – on some Linux setups system-ui resolves
+  // to a monospace face
+  const SANS = '"Segoe UI",Roboto,Ubuntu,Cantarell,"Noto Sans","DejaVu Sans","Helvetica Neue",Arial,sans-serif';
+  const FONTS = { cinzel: 'Cinzel,Georgia,serif', inter: 'Inter,' + SANS, system: '-apple-system,BlinkMacSystemFont,' + SANS,
+    serif: 'Georgia,"Iowan Old Style","Palatino Linotype","Book Antiqua","Noto Serif","DejaVu Serif",serif',
+    readable: 'Verdana,"DejaVu Sans","Bitstream Vera Sans",Tahoma,sans-serif',
+    mono: '"JetBrains Mono","Cascadia Mono","Fira Code","DejaVu Sans Mono",Consolas,monospace' };
+  const FONT_LABEL = { cinzel: 'Cinzel', inter: 'Inter', system: 'System', serif: 'Serif', readable: 'Wide & readable', mono: 'Mono' };
+  // accent colours you can lay over any theme
+  const ACCENTS = { theme: ['Theme', null], gold: ['Gold', '#e3b65c'], amber: ['Amber', '#ff9d4d'], rose: ['Rose', '#f07fa0'], violet: ['Violet', '#a78bfa'],
+    blue: ['Blue', '#7fb0ff'], teal: ['Teal', '#4fc9bf'], green: ['Green', '#7fcf6a'] };
+  const LIGHT = new Set(['parchment', 'daylight']);
+  const LOOK_DEFAULT = { theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'ios7' };
   const HEX2VAR = Object.fromEntries(Object.entries(PAL).map(([k, v]) => [v.toLowerCase(), k]));
   const themed = (css) => css.replace(/#[0-9a-fA-F]{6}\b/g, (h) => (HEX2VAR[h.toLowerCase()] ? `var(--${HEX2VAR[h.toLowerCase()]})` : h))
     .replace(/Cinzel,\s*Georgia,\s*serif/g, 'var(--hfont)').replace(/Inter,\s*system-ui,\s*sans-serif/g, 'var(--bfont)').replace(/font-variant:\s*small-caps/g, 'font-variant:var(--hvar)');
@@ -483,6 +498,16 @@
     const v = { ...PAL };
     Object.assign(v, th.v);
     if (L.theme !== 'brass' && THEMES[L.theme]) for (const [k, base] of Object.entries(ALIAS)) v[k] = v[base];
+    const ac = ACCENTS[L.accent]?.[1];
+    if (ac) {
+      // lay the accent over the theme: headings, highlights, selected states. Light themes get a darker shade.
+      const mix = (a, b, t) => '#' + [0, 2, 4].map((i) => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - t) + parseInt(b.slice(1 + i, 3 + i), 16) * t).toString(16).padStart(2, '0')).join('');
+      const light = LIGHT.has(L.theme), base = light ? mix(ac, '#000000', 0.42) : ac;
+      Object.assign(v, { title: base, head: base, hover: light ? mix(ac, '#000000', 0.3) : ac, onbd: light ? mix(ac, '#000000', 0.3) : ac,
+        act: light ? mix(ac, '#000000', 0.6) : mix(ac, '#ffffff', 0.45), act2: light ? mix(ac, '#000000', 0.5) : mix(ac, '#ffffff', 0.25),
+        on: mix(v.bg1, ac, light ? 0.18 : 0.22), frame: light ? v.frame : mix(v.bg1, ac, 0.45) });
+      v.prim1 = v.hover; v.primbd = v.hover; v.bvbg = v.on; v.btnhov = v.on;
+    }
     return Object.entries(v).map(([k, c]) => `--${k}:${c}`).join(';') +
       `;--hfont:${FONTS[L.hfont] || FONTS.cinzel};--bfont:${FONTS[L.bfont] || FONTS.inter};--hvar:${L.hfont === 'cinzel' ? 'small-caps' : 'normal'}`;
   }
@@ -492,7 +517,7 @@
   function setLookVars(L) {
     document.documentElement.style.cssText = themeVars(L);
     const b = document.documentElement.classList;
-    b.toggle('nt-compact', L.density === 'compact'); b.toggle('nt-sharp', L.corners === 'sharp'); b.toggle('nt-light', L.theme === 'parchment');
+    b.toggle('nt-compact', L.density === 'compact'); b.toggle('nt-sharp', L.corners === 'sharp'); b.toggle('nt-light', LIGHT.has(L.theme));
   }
   async function applyLookToDocument(look) {
     const L = Object.assign({}, LOOK_DEFAULT, look || {});
@@ -589,7 +614,7 @@
   g.NT = {
     ORIGIN, DEFAULT_CFG, KEYS, MED_CAP, MED_ITEMS, BOSS_CLAIM_CD,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
-    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice,
+    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice,
     fmtDur, clock, esc, fmtNum, abs, slug, num, decode, stripTags, now,
   };
 })(typeof self !== 'undefined' ? self : this);
