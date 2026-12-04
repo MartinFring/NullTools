@@ -269,8 +269,15 @@
     const per = (c) => (J.statPer ? `${fmt(Math.round(c.per / J.statPer))}g per stat` : `${fmt(Math.round(c.per))}g per session's worth`);
     const kit = (c) => [c.n ? `${c.n}× ${esc(c.t.name)}` : '', ...c.picks.map((p) => `${p.n}× ${esc(p.name)}`)].filter(Boolean).join(' + ') || '–';
     const have = J.gold != null ? Math.min(100, Math.round((J.gold / Math.max(1, B.toBuyGold)) * 100)) : null;
+    // "Track kit": puts every item of the kit on your tracking list (Tracker tab / Items hub)
+    const trackBtn = (c) => {
+      const list = [c.n ? { name: c.t.name, qty: c.n } : null, ...c.picks.map((p) => ({ name: p.name, qty: p.n }))].filter(Boolean);
+      const done = list.every((x) => NT.items.trackedQty(NT.items.TRACKED, x.name) >= x.qty);
+      const star = NT.ICONS ? NT.ICONS.span('xp') : '';
+      return `<button type="button" class="hj-trk ${done ? 'on' : ''}" data-trkkit='${esc(JSON.stringify(list))}' aria-pressed="${done}" title="${done ? 'Every item of this kit is on your tracking list' : 'Add every item of this kit to your tracking list'}">${star}${done ? 'Kit is on your tracking list' : 'Add kit to tracking list'}</button>`;
+    };
     let h = `<div class="hj-kit"><b class="hj-k">${kit(B)}</b><div class="hj-gain"><b>+${fmt(Math.round(J.statPer ? B.extra * J.statPer : B.extra))}</b><span>${J.statPer ? 'stats' : "sessions' worth"} · ${J.statPer ? fmt(Math.round(B.per / J.statPer)) : fmt(Math.round(B.per))}g each</span></div>
-      <small>${fmt(B.E)} energy and ${fmt(B.F)} focus, then Train max: ${B.sessions} sessions</small></div>`;
+      <small>${fmt(B.E)} energy and ${fmt(B.F)} focus, then Train max: ${B.sessions} sessions</small>${trackBtn(B)}</div>`;
     if (J.ready) h += `<div class="tp-v">Ready: it's all in your inventory, your bars are full and the cooldown has room. Use it right after a quarter hour, then <b>Train max</b>.</div>`;
     else h += `<div class="hj-gold"><span>${B.toBuyGold ? `Kit costs <b>${fmt(B.toBuyGold)}g</b>` : 'Kit is in your inventory'}${B.matNeeds.length ? ` + ${B.matNeeds.map((m) => `${m.qty}× ${esc(m.name)}`).join(', ')}` : ''}</span>${have != null && B.toBuyGold ? `<span class="nt-pb"><i style="width:${have}%"></i></span><span>${fmt(J.gold)}g on hand</span>` : ''}</div>`;
     const alt = [];

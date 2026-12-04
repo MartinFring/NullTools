@@ -25,7 +25,13 @@ async function setTrack(key, rec, delta) {
   else if (t[key]) { t[key] = { ...t[key], qty: Math.max(0, (t[key].qty || 1) + delta) }; if (!t[key].qty) delete t[key]; }
   await chrome.storage.local.set({ [KEYS.tracked]: t });
 }
-const trackRec = (r) => ({ name: r.name, qty: 1, path: r.path, id: r.id || null, icon: r.icon || null, price: r.price || '', needs: (r.needs || []).filter((n) => !/^(Worn|Journeyman's|Artisan's|Master's) /.test(n.name)).map((n) => ({ name: n.name, qty: n.qty })) });
+const trackRec = (r) => NT.items.trackRec(r, 1);
+// track a whole kit (happy jump): each item at least at the kit's amount
+async function trackKit(list) {
+  let t = { ...tracked() };
+  for (const { name, qty } of list) { const r = recipeList().find((x) => x.name === name); if (r) t = NT.items.trackSet(t, r, Math.max(qty, NT.items.trackedQty(t, name))); }
+  await chrome.storage.local.set({ [KEYS.tracked]: t });
+}
 const keyOf = (r) => String(r.id || r.name);
 
 /* quick theme switch – same setting as the in-game window (stored in nt_ui) */
@@ -65,6 +71,7 @@ document.addEventListener('input', (e) => {
   calcSave(); $('#cout').innerHTML = calcOut();
 });
 document.addEventListener('click', (e) => {
+  const tk = e.target.closest('[data-trkkit]'); if (tk) { e.preventDefault(); try { trackKit(JSON.parse(tk.dataset.trkkit)); } catch (er) {} return; }
   const nb = e.target.closest('.nfo-b'); if (nb) { const w = nb.parentElement, open = !w.classList.contains('open'); document.querySelectorAll('.nfo.open').forEach((x) => x.classList.remove('open')); w.classList.toggle('open', open); nb.setAttribute('aria-expanded', open); return; }
   if (!e.target.closest('.nfo-pop')) document.querySelectorAll('.nfo.open').forEach((x) => x.classList.remove('open'));
 });

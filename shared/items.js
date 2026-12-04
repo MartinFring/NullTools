@@ -416,5 +416,17 @@
     }).sort((a, b) => (!!b.miss - !!a.miss) || b.miss - a.miss);
   }
 
-  NT.items = { STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, setTracked, trackedNeeds, farmList, get TRACKED() { return TRACKED; }, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, TIERS, useCatalog, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial, get USES() { return USES; } };
+  // one entry of the tracking list (kept in chrome.storage nt_tracked, keyed by item id or name)
+  const trackKey = (r) => String(r.id || r.name);
+  const trackRec = (r, qty = 1) => ({ name: r.name, qty, path: r.path || null, id: r.id || null, icon: r.icon || null, price: r.price || '',
+    needs: (r.needs || []).filter((n) => !/^(Worn|Journeyman's|Artisan's|Master's) /.test(n.name)).map((n) => ({ name: n.name, qty: n.qty })) });
+  // returns a new list with `r` set to `qty` (0 removes it)
+  function trackSet(list, r, qty) {
+    const t = { ...(list || {}) }, k = trackKey(r);
+    for (const [kk, v] of Object.entries(t)) if (kk !== k && v.name === r.name) delete t[kk];   // one entry per item
+    if (qty > 0) t[k] = { ...trackRec(r, qty), ...(t[k] ? { icon: t[k].icon || r.icon || null } : {}) }; else delete t[k];
+    return t;
+  }
+  const trackedQty = (list, name) => Object.values(list || {}).find((v) => v.name === name)?.qty || 0;
+  NT.items = { trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, setTracked, trackedNeeds, farmList, get TRACKED() { return TRACKED; }, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, TIERS, useCatalog, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial, get USES() { return USES; } };
 })(typeof self !== 'undefined' ? self : this);

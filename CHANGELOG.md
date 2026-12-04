@@ -2,6 +2,14 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.21.0 – Tracking list
+- New **Tracker** tab in the in-game window: your tracking / shopping list.
+  - For each item: how many you have, how many are still to get, and the price. You can change amounts with − / + or by typing, and remove items.
+  - It shows the total gold still to buy against your gold on hand, every material needed with where to get it, and an "Add an item from the shops…" box.
+  - It's the same list as Tracked in the Items hub.
+- **"Add to tracking list"** button next to Buy on every shop item. It adds the amount in the shop's quantity box, shows "On tracking list ×N" once added, and a second click removes it.
+- **"Add kit to tracking list"** button in the planner's Happy jump (window and hub). It puts the whole kit on your list, e.g. 9× Stamina Tonic + 12× Honey Cake.
+
 ## 0.20.1
 - Planner: guide text now sits behind an ⓘ button in the header of Training, Happy jump and Best monsters. Hover, focus or click it to read; Esc or a click outside closes it. The button uses the Icons8 "info" icon in all four packs.
 - Happy jump: a tidier kit card (kit, gain, energy and focus on separate lines), and the alternatives are a stacked list instead of a table that overflowed the narrow window.

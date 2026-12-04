@@ -64,7 +64,7 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
 - **In-game window** (draggable, resizable, dockable):
   - side rail with badges
   - an Overview dashboard: a Next-up card, bar tiles and status chips
-  - tabs: Planner, Inventory & travel pack (pack, unpack, pin, loadouts), Guild missions, Items keep/sell, Bosses, Deeds, Medical, Loot log
+  - tabs: Planner, Tracker (your shopping / tracking list), Inventory & travel pack (pack, unpack, pin, loadouts), Guild missions, Items keep/sell, Bosses, Deeds, Medical, Loot log
 - **Toolbar popup:** the same dashboard, quick links and foldable detail sections.
 - **Items hub:**
   - **Planner:** what to do now, a happy-jump planner (the best tonic + sweet kit for one full booster cooldown, Torn-style), the best monsters for gold and XP, a shopping list with where every material comes from, gathering and upgrades.

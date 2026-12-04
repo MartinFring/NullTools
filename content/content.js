@@ -50,6 +50,7 @@
       for (const k of ['theme', 'hfont', 'bfont', 'density', 'corners', 'icons']) if (n[k] && n[k] !== ui[k]) { ui[k] = n[k]; changed = true; }
       if (changed && win) { applyLook(); if (!win.querySelector('.menu').hidden) renderMenu(); }
     });
+    if (ch[KEYS.tracked]) { self.NT.items.setTracked(cache[KEYS.tracked]); planCache = null; if (/^\/shops\//.test(location.pathname) && typeof shopTrackButtons === 'function') safe(shopTrackButtons); }
     if (ch[KEYS.fights]) fights = cache[KEYS.fights] || {};
     if (ch[KEYS.icons]) icons = normIcons(cache[KEYS.icons]);
     if (ch[KEYS.prices] || ch[KEYS.inventory]) safe(marketEnhance);
@@ -638,6 +639,7 @@
         save(KEYS.shops, cat);
       }
     }
+    shopTrackButtons();
     const m = location.hash.match(/^#nt-item-(\d+)/);
     if (m) {
       const form = document.querySelector(`form.shop-item input[name="item"][value="${m[1]}"]`)?.closest('form');
@@ -648,6 +650,39 @@
           setTimeout(() => (form.style.boxShadow = ''), 3000);
         }, 250);
       }
+    }
+  }
+
+  // "Track" next to every Buy button: puts the item (at the amount in the quantity box) on your tracking list
+  function shopTrackButtons() {
+    if (!document.getElementById('nt-trk-css')) {
+      const st = document.createElement('style'); st.id = 'nt-trk-css';
+      st.textContent = (self.NT.ICONS?.CSS || '') + `.nt-trkb{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-basis:100%;margin-top:6px;white-space:nowrap}
+        form.shop-item .row{flex-wrap:wrap}
+        .nt-trkb .ni{width:15px;height:15px} .nt-trkb.on{border-color:#e0b45a;color:#f0d08a;box-shadow:inset 0 0 0 1px #e0b45a}`;
+      document.head.appendChild(st);
+    }
+    const T = load(KEYS.tracked, {}) || {}, cat = load(KEYS.shops)?.items || {};
+    for (const form of document.querySelectorAll('form.shop-item')) {
+      const id = form.querySelector('input[name="item"]')?.value, name = form.querySelector('h3')?.textContent.trim();
+      if (!id || !name) continue;
+      const row = form.querySelector('.row') || form;
+      let b = row.querySelector('.nt-trkb');
+      if (!b) {
+        b = document.createElement('button'); b.type = 'button'; b.className = 'btn nt-trkb';
+        b.addEventListener('click', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          const cur = self.NT.items.trackedQty(load(KEYS.tracked, {}), name);
+          const r = cat[id] || { id, name, path: path.slice(1) + location.search };
+          trackSet(r, cur ? 0 : Math.max(1, +form.querySelector('input[name="qty"]')?.value || 1));
+          shopTrackButtons();
+        });
+        row.appendChild(b);
+      }
+      const q = self.NT.items.trackedQty(T, name);
+      b.classList.toggle('on', !!q); b.setAttribute('aria-pressed', !!q);
+      b.title = q ? `On your tracking list (×${q}). Click to remove it.` : 'Add to your tracking list, at the amount in the box';
+      b.innerHTML = `${self.NT.ICONS ? self.NT.ICONS.span('xp') : ''}${q ? `On tracking list ×${q}` : 'Add to tracking list'}`;
     }
   }
 
@@ -922,6 +957,46 @@
   }
 
   /* =====================================================================
+   *  ⭐ Tracker – your tracking / shopping list (shared with the Items hub's Tracked view)
+   * =================================================================== */
+  const catalogItems = () => Object.values(load(KEYS.shops)?.items || {});
+  const recipeNamed = (n) => catalogItems().find((x) => x.name === n) || Object.values(load(KEYS.tracked, {}) || {}).find((x) => x.name === n) || null;
+  function trackSet(r, qty) {
+    const t = self.NT.items.trackSet(load(KEYS.tracked, {}), r, Math.max(0, Math.min(9999, qty | 0)));
+    save(KEYS.tracked, t); self.NT.items.setTracked(t); planCache = null;
+  }
+  function trackKit(list) {
+    let t = load(KEYS.tracked, {}) || {};
+    for (const { name, qty } of list) { const r = recipeNamed(name); if (r) t = self.NT.items.trackSet(t, r, Math.max(qty, self.NT.items.trackedQty(t, name))); }
+    save(KEYS.tracked, t); self.NT.items.setTracked(t); planCache = null;
+  }
+  function renderTrackTab() {
+    const T = load(KEYS.tracked, {}) || {}, list = Object.values(T);
+    const have = {}; for (const it of load(KEYS.inventory)?.items || []) have[it.name] = (have[it.name] || 0) + (it.qty || 0);
+    const goldOf = self.NT.items.goldOf, gold = load(KEYS.gold)?.g ?? snap?.gold ?? null;
+    const star = self.NT.ICONS ? self.NT.ICONS.span('xp') : '';
+    let h = `<section class="pls" data-cat="craft"><h6><span>Tracking list</span>${self.NT.planner.infoHtml(`<b>Your tracking list</b><p>Things you want to buy or craft. Add items with <b>Add to tracking list</b> next to Buy on any shop page, or <b>Add kit to tracking list</b> in the planner's Happy jump.</p><p>"Still to get" subtracts what's already in your inventory. Materials for everything on the list show up below and in the planner's Shopping &amp; crafting and gathering suggestions. The same list is in the Items hub under Tracked.</p>`)}</h6>`;
+    if (!list.length) h += `<div class="empty">Nothing tracked yet. Press ${star} <b>Add to tracking list</b> next to Buy on a shop page, or <b>Add kit to tracking list</b> in the Planner's Happy jump.</div>`;
+    let total = 0;
+    for (const t of list) {
+      const key = self.NT.items.trackKey(t), own = have[t.name] || 0, need = Math.max(0, (t.qty || 1) - own), g = goldOf(t.price) || 0;
+      total += need * g;
+      const href = abs((t.path || 'shops') + (t.id ? '#nt-item-' + t.id : ''));
+      h += `<div class="trk" data-key="${esc(key)}"><a class="trk-n" href="${esc(href)}">${ic('item', t.name, t.icon) || '<span class="nt-ci">🧪</span>'}<span><b>${esc(t.name)}</b><small>${own ? `you have ${fmtNum(own)} · ` : ''}${need ? `still to get <b>${fmtNum(need)}</b>` : '<span class="good">all in your inventory</span>'}${g ? ` · ${fmtNum(g)}g each` : ''}</small></span></a>
+        <span class="trk-q"><button data-trkq="-1" aria-label="One fewer">−</button><input type="number" min="0" value="${t.qty || 1}" data-trkset aria-label="How many of ${esc(t.name)}"><button data-trkq="1" aria-label="One more">+</button><button data-trkdel class="x" aria-label="Remove ${esc(t.name)}" title="Remove from the list">×</button></span></div>`;
+    }
+    if (list.length) h += `<div class="trk-tot"><span>Still to buy: <b>${fmtNum(total)}g</b></span>${gold != null ? `<span>${fmtNum(gold)}g on hand</span>` : ''}</div>`;
+    // materials for everything on the list
+    const farm = self.NT.items.farmList({ have, skills: load(KEYS.skills)?.skills, level: snap?.level }).filter((m) => m.miss > 0);
+    if (farm.length) h += `<h6><span>Materials to get</span></h6><ul class="trk-m">${farm.map((m) => `<li>${ic('item', m.name)}<span><b>${fmtNum(m.miss)}× ${esc(m.name)}</b>${m.have ? ` <span class="sub">(have ${fmtNum(m.have)})</span>` : ''}<small>${esc(m.src?.text || 'Marketplace')}${m.canGather === false ? ' – skill too low for now' : ''}</small></span></li>`).join('')}</ul>`;
+    // add anything the shops sell
+    const names = catalogItems().map((x) => x.name).sort();
+    h += `<div class="trk-add"><input list="nt-trk-names" placeholder="Add an item from the shops…" data-trkname aria-label="Item to track"><input type="number" min="1" value="1" data-trkn aria-label="How many"><button data-trkadd>Add</button>
+      <datalist id="nt-trk-names">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist></div>${names.length ? '' : '<div class="sub">Open the shops once so NullTools knows what they sell.</div>'}`;
+    return h + `</section><div class="row-btns" style="margin-top:8px"><button data-act="tracked">Open in the Items hub</button></div>`;
+  }
+
+  /* =====================================================================
    *  🎒 Inventory & travel pack tab – uses the Inventory page's own forms
    * =================================================================== */
   const PACK_PER_SLOT = { consumable: 10, weapon: 1, armor: 1, armour: 1 };   // wiki: 10 consumables, 25 others, 1 gear per slot
@@ -1056,7 +1131,7 @@
     body.querySelectorAll('input[data-sel]').forEach((i) => (out[i.dataset.sel] = Math.max(0, Math.min(+i.max || 9999, +i.value || 0))));
     return out;
   }
-  const TABS = [['meters', '⏱', 'Overview'], ['planner', '🧭', 'Planner'], ['bag', '🎒', 'Inventory'], ['missions', '📋', 'Missions'], ['items', '📦', 'Items'], ['boss', '👑', 'Bosses'], ['deeds', '🏅', 'Deeds'], ['medical', '🩹', 'Medical'], ['loot', '📜', 'Loot']];
+  const TABS = [['meters', '⏱', 'Overview'], ['planner', '🧭', 'Planner'], ['bag', '🎒', 'Inventory'], ['track', '⭐', 'Tracker'], ['missions', '📋', 'Missions'], ['items', '📦', 'Items'], ['boss', '👑', 'Bosses'], ['deeds', '🏅', 'Deeds'], ['medical', '🩹', 'Medical'], ['loot', '📜', 'Loot']];
   function renderDeedsTab() {
     const groups = deedGroups();
     if (!groups) return '<div class="empty">Open the Deeds page once (or wait for the hourly check) so NullTools can read your deeds.</div>';
@@ -1151,6 +1226,19 @@
   ul.tpl{list-style:none;margin:4px 0 0;padding:0} ul.tpl li{padding:4px 0;border-bottom:1px solid #3d3020;font-size:12px;color:#e9dcc4} ul.tpl li span{color:#9c8b6c}
   ul.tpl li small{display:block;font-size:11px;color:#b9a888} ul.tpl li.best b::before{content:"★ ";color:var(--cc)}
   details.tpd{margin:2px 0 4px} details.tpd summary{cursor:pointer;font-size:11.5px;color:#c9b894}
+  .hj-trk{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:5px;margin-top:5px;background:#2a2017;border:1px solid #6b5432;color:#e3c17a;border-radius:6px;padding:3px 9px;font:inherit;font-size:11.5px;cursor:pointer}
+  .hj-trk .ni{width:14px;height:14px} .hj-trk:hover{border-color:var(--cc);color:#f0d08a} .hj-trk.on{border-color:var(--cc);color:var(--cc);background:color-mix(in srgb,var(--cc) 12%,transparent)}
+  .hj-trk:focus-visible{outline:2px solid var(--cc);outline-offset:1px}
+  .trk{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #3d3020} .trk-n{flex:1;display:flex;gap:8px;align-items:center;min-width:0;color:#e9dcc4;text-decoration:none}
+  .trk-n img.ic{width:26px;height:26px} .trk-n>span{display:flex;flex-direction:column;min-width:0} .trk-n b{font-size:12.5px} .trk-n small{font-size:11px;color:#b9a888} .trk-n small b{color:#e9dcc4;font-size:11px} .trk-n:hover>span>b{color:#f0d08a}
+  .trk-q{display:flex;align-items:center;gap:2px} .trk-q button{width:22px;height:22px;padding:0;background:#2a2017;border:1px solid #4a3a25;color:#e3c17a;border-radius:5px;cursor:pointer;font:inherit;font-size:13px;line-height:1}
+  .trk-q button:hover{border-color:#d9a441} .trk-q button.x{margin-left:3px;color:#9c8b6c} .trk-q button.x:hover{color:#e07560;border-color:#e07560}
+  .trk-q input{width:42px;background:#1a140f;color:#e9dcc4;border:1px solid #5e4a2c;border-radius:5px;padding:2px 4px;font:inherit;font-size:12px;text-align:center}
+  ul.trk-m{list-style:none;margin:0;padding:0} ul.trk-m li{display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px solid #3d3020;font-size:12px} ul.trk-m li img.ic{width:20px;height:20px}
+  ul.trk-m li>span{display:flex;flex-direction:column} ul.trk-m b{color:#e9dcc4;font-weight:600} ul.trk-m small{font-size:11px;color:#b9a888}
+  .trk-tot{display:flex;justify-content:space-between;font-size:12px;color:#b9a888;padding:6px 0} .trk-tot b{color:#e9dcc4}
+  .trk-add{display:flex;gap:4px;margin-top:8px} .trk-add input{background:#1a140f;color:#e9dcc4;border:1px solid #5e4a2c;border-radius:5px;padding:3px 6px;font:inherit;font-size:12px;min-width:0}
+  .trk-add input[data-trkname]{flex:1} .trk-add input[data-trkn]{width:46px} .trk-add button{background:#3a2c1c;border:1px solid #6b5432;color:#e3c17a;border-radius:5px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer}
   .hj-kit{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;border-left:3px solid var(--cc);background:color-mix(in srgb,var(--cc) 9%,transparent);border-radius:0 8px 8px 0;padding:7px 9px;margin-bottom:6px}
   .hj-k{font-size:12.5px;color:#e9dcc4;line-height:1.35;grid-column:1/-1} .hj-gain{display:flex;align-items:baseline;gap:6px;grid-column:1/-1} .hj-gain b{font-size:16px;color:var(--cc);font-variant-numeric:tabular-nums} .hj-gain span{font-size:11px;color:#b9a888}
   .hj-kit small{grid-column:1/-1;font-size:11px;color:#b9a888}
@@ -1314,11 +1402,21 @@
     win.querySelector('[data-a="close"]').addEventListener('click', () => { ui.closed = true; saveUi(); applyVis(); });
     win.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { ui.tab = b.dataset.tab; saveUi(); redraw(true); }));
 
+    body.addEventListener('change', (e) => {
+      const inp = e.target.closest('[data-trkset]'); if (!inp) return;
+      const t = (load(KEYS.tracked, {}) || {})[inp.closest('.trk').dataset.key]; if (t) { trackSet(t, +inp.value || 0); redraw(true); }
+    });
+    body.addEventListener('input', (e) => { if (e.target.matches?.('[data-trkname]')) e.target.setCustomValidity(''); });
     body.addEventListener('click', (e) => {
       const tl = e.target.closest('a[data-tl]'); if (tl) { e.preventDefault(); msg({ type: 'tierlist', view: tl.dataset.tl }); return; }
       const gt = e.target.closest('[data-gotab]'); if (gt) { e.preventDefault(); ui.tab = gt.dataset.gotab; saveUi(); redraw(true); return; }
       const dr = e.target.closest('a.dl-row');
       if (dr && /^\/deeds/.test(path)) { e.preventDefault(); focusDeed(dr.dataset.deed); return; }
+      const tk = e.target.closest('[data-trkkit]'); if (tk) { e.preventDefault(); try { trackKit(JSON.parse(tk.dataset.trkkit)); } catch (er) {} redraw(true); return; }
+      const tq = e.target.closest('[data-trkq],[data-trkdel]');
+      if (tq) { const row = tq.closest('.trk'), t = (load(KEYS.tracked, {}) || {})[row.dataset.key]; if (t) trackSet(t, tq.hasAttribute('data-trkdel') ? 0 : (t.qty || 1) + +tq.dataset.trkq); redraw(true); return; }
+      if (e.target.closest('[data-trkadd]')) { const box = e.target.closest('.trk-add'), n = box.querySelector('[data-trkname]').value.trim(), q = +box.querySelector('[data-trkn]').value || 1, r = recipeNamed(n);
+        if (r) { trackSet(r, self.NT.items.trackedQty(load(KEYS.tracked, {}), r.name) + q); redraw(true); } else box.querySelector('[data-trkname]').setCustomValidity('Pick an item from the list'), box.querySelector('[data-trkname]').reportValidity(); return; }
       const nb = e.target.closest('.nfo-b'); if (nb) { const w = nb.parentElement; const open = !w.classList.contains('open'); body.querySelectorAll('.nfo.open').forEach((x) => x.classList.remove('open')); w.classList.toggle('open', open); nb.setAttribute('aria-expanded', open); return; }
       if (!e.target.closest('.nfo-pop')) body.querySelectorAll('.nfo.open').forEach((x) => x.classList.remove('open'));
       const ps = e.target.closest('[data-plsort]'); if (ps) { plSort = ps.dataset.plsort; redraw(true); return; }
@@ -1328,6 +1426,7 @@
       else if (t.dataset.act === 'csv') exportCsv();
       else if (t.dataset.act === 'tierlist') msg({ type: 'tierlist' });
       else if (t.dataset.act === 'planner') msg({ type: 'tierlist', view: 'planner' });
+      else if (t.dataset.act === 'tracked') msg({ type: 'tierlist', view: 'tracked' });
       else if (t.dataset.bag) bagClick(t);
       else if (t.dataset.unclaim) { const c = load(KEYS.bossClaims, {}); delete c[t.dataset.unclaim]; save(KEYS.bossClaims, c); redraw(true); }
     });
@@ -1458,7 +1557,7 @@
   function redraw(force) {
     if (win && ui.min && !ui.closed) { chromeAt = 0; updateChrome(); }
     if (!win || ui.closed || ui.min) return;
-    const enabled = { meters: cfg.mods.meters || cfg.mods.focus, planner: cfg.mods.planner !== false, bag: cfg.mods.bag !== false, missions: cfg.mods.missions !== false, items: cfg.mods.items !== false, boss: cfg.mods.boss, deeds: cfg.mods.deeds !== false, medical: cfg.mods.medical, loot: cfg.mods.loot };
+    const enabled = { meters: cfg.mods.meters || cfg.mods.focus, planner: cfg.mods.planner !== false, track: cfg.mods.track !== false, bag: cfg.mods.bag !== false, missions: cfg.mods.missions !== false, items: cfg.mods.items !== false, boss: cfg.mods.boss, deeds: cfg.mods.deeds !== false, medical: cfg.mods.medical, loot: cfg.mods.loot };
     for (const k of ui.hidden || []) enabled[k] = false;
     if (!enabled[ui.tab]) ui.tab = Object.keys(enabled).find((k) => enabled[k]) || 'meters';
     updateChrome();
@@ -1468,7 +1567,7 @@
       b.classList.toggle('on', b.dataset.tab === ui.tab);
     });
     if (!force && (ui.tab === 'loot' || ui.tab === 'bag') && root.activeElement) return; // don't interrupt the dropdown / typing
-    const html = { planner: renderPlannerTab, bag: renderBagTab, meters: renderMeters, missions: renderMissionsTab, items: renderItemsTab, boss: renderBosses, deeds: renderDeedsTab, medical: renderMedical, loot: renderLoot }[ui.tab]();
+    const html = { planner: renderPlannerTab, track: renderTrackTab, bag: renderBagTab, meters: renderMeters, missions: renderMissionsTab, items: renderItemsTab, boss: renderBosses, deeds: renderDeedsTab, medical: renderMedical, loot: renderLoot }[ui.tab]();
     if (html !== lastHtml || force) {
       const open = $$('details[open] summary a.lnk', body).map((a) => a.textContent);
       body.innerHTML = html; lastHtml = html; self.NT.ICONS?.iconize(body);
