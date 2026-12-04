@@ -1,0 +1,182 @@
+# Changelog
+
+All notable changes to NullTools, newest first.
+
+## 0.16.0 – credits & licence
+- "Icons by Icons8" credit links in Settings → About & credits, the popup footer, the Items page sidebar and the in-game window's ⋯ menu.
+- The interface icons now live only inside the code (`shared/icons.js`). No separate icon image files are shipped.
+- Added "Credits & licence" to this README.
+
+## 0.15.0 – Icons8 icons + design review fixes
+- **Real icons instead of emoji.** One Icons8 set (iOS outline, `ios7`, locked in `icons8.json`) for the window's side rail and title-bar buttons, the popup's quick links and header buttons, the hub sidebar, the bar tiles, status chips and every planner suggestion. Icons are built into the extension (no network loading while you play) and take the theme's text colour, so they follow all four themes.
+- **Readability:** the faintest text colours now meet the 4.5:1 contrast minimum in every theme (Brass dim 3.4 → 4.7, Parchment muted 4.1 → 5.3, Parchment dim 2.8 → 4.6, Midnight dim 3.3 → 4.7, Parchment warning 3.9 → 5.4).
+- **Keyboard:** a visible gold focus ring on buttons, tabs and links in the window, popup and hub.
+- Smaller fixes: the alert bell on bar tiles no longer takes the bar's colour, and the planner heading in the hub is aligned properly.
+
+## 0.14.0 – one design everywhere
+- **Shared look:** the themes (Brass, Midnight, Parchment, High contrast), heading and body fonts, density and corners now apply to every surface: the in-game window, the toolbar popup, the Items hub and the Settings page. Change them in any of these places (the ⋯ menu in the window, theme swatches in the hub sidebar, or Settings → Look) and the others follow straight away.
+- **Popup:**
+  - Same dashboard as the window: a Next-up card with a "Go to … →" button and two more suggestions.
+  - Energy, Courage, Health and Focus as tiles in their own colours.
+  - Status chips: missions, an awake boss, pack, medical and booster cooldowns, then a training line.
+  - The detail sections below still fold.
+- **Items hub:**
+  - A labelled sidebar on the left: each view with its icon, name and a one-line description, and the Tracked count.
+  - At the bottom of the sidebar: game links and quick theme swatches.
+  - A big title for the current view.
+- **Settings:** a new Look section.
+
+## 0.13.0 – Superdesign redesign of the in-game window
+Designed on the Superdesign canvas: the "glanceable dashboard" direction combined with the "power-user sidebar".
+- **Side rail navigation:** all sections are icons in a slim column on the left, with badges and a gold marker on the active one. The section name is shown above the content.
+- **New Overview:**
+  - A "Next up" card with a "Go to … →" button.
+  - Energy, Courage, Health and Focus as a 2×2 grid of tiles, each with a big number and a bar in its own colour. Full bars glow, and you can click a tile.
+  - Status chips: missions ready, an awake boss, pack slots, medical and booster cooldowns.
+  - Training summed up in one line.
+- **Look settings** in the ⋯ menu:
+  - Theme: Brass, Midnight, Parchment (light) or High contrast.
+  - Heading font: Cinzel, Inter or System. Body font: Inter or System.
+  - Density: Comfortable or Compact. Corners: Rounded or Sharp.
+  - All of these sit next to the existing width, height, text size, opacity, docking, tabs and Alt+N options.
+
+## 0.12.0 – design pass
+- **In-game window:**
+  - **Resize** it by dragging the ◢ corner. Size and position are remembered.
+  - **⋯ view menu:** width (S, M, L, XL), height (Auto, Short, Tall), text size (A− to A++), opacity (65–100%, full when you hover), and position: floating or docked to the left or right edge at full height.
+  - **Show or hide tabs** to suit you, and **Reset window**.
+  - **Alt+N** shows or hides the window from any game page (not while you're typing). Double-click the title bar to minimise.
+  - **When minimised**, the title bar shows ⚡ energy, 🔥 courage and ❤ health, with full bars highlighted. When open, it shows your level and gold.
+  - **Tabs** have text labels (icons only on narrow windows) and **badges**: things to do now (Planner), missions ready, bosses awake, pack slots used.
+  - **Overview** (formerly Meters) opens with a "Next up" card from the planner.
+- **Popup:**
+  - **Quick links:** Planner, Hunt, Gather, Train, Pack, Items.
+  - "Next best" comes first, with the top suggestion highlighted.
+  - Every section folds and remembers whether it's open.
+- **Hub page** is now titled NullTools, with a one-line description of the current view.
+
+## 0.11.0
+- **In-game window, new 🧭 Planner tab:** the best next things to do (same engine as the Items page), with your best hunt and best gathering spot, and a button that opens the full planner.
+- **In-game window, new 🎒 Inventory tab** (uses the Inventory page's own buttons, so the game applies all its rules):
+  - **Travel pack:** slots used/total and what's packed, with Unpack, 📍 Pin and Unpin. Pinned items that aren't packed are listed too.
+  - **Consumables:** amount and effect, Use, and a how-many box with Pack.
+  - **🎒 Pack selected** packs everything you picked in one go and shows the slots it needs against the free ones.
+  - **💾 Save as loadout** pre-fills your usual trip next time.
+  - **Tools** with Pack. **Weapons & armour** shows what's equipped, with Equip/Unequip (unequip asks first).
+  - The Inventory page reloads itself after changes made from the window.
+- Options: an "Inventory & travel pack in the window" toggle.
+
+## 0.10.0
+- **Fair market prices.** The game's 7-day average is skewed by odd trades in this young market: 1g sales, 10,600g "sales" (gold moved between players), and early-game materials going for many times their shop value. NullTools now reads each item's daily sold-price history and latest individual sales, then:
+  - ignores trades below the merchant price or above 10× the shop value (setting), and anything more than 4× away from the median;
+  - counts several rows bought in the same minute as one trade;
+  - takes the fair price as the quantity-weighted median of real trades in the last 7 days;
+  - sets the trend by comparing the newest third of units sold against the rest;
+  - gives a confidence level from volume, number of trades, days traded and price spread;
+  - gives a verdict: ✓ Steady, 📈 Rising, 📉 Falling, ⚠ Inflated (2.5× or more the shop value) or ❔ Too few sales.
+- **The value used everywhere** (inventory totals, keep/sell advice, popup, planner, best value) is the lower of the fair price and the cheapest offer. With too few sales it is at most 1.5× the shop value, and never above 3× the shop value (setting, 0 = no cap).
+- **New 📈 Market tab:** shop value vs the game's average vs fair price, cheapest offer, × shop value, trend, sparkline, volume, verdict and what you'd get after tax. Sortable, for your items or all of them.
+- **Item pages on the Marketplace** show the verdict, fair price, trend and confidence. Latest sales and offers are compared with the fair price, and trades NullTools ignores are marked "ignored".
+- Material cards in the tier list get a verdict chip.
+
+## 0.9.1
+- **Auto-update for the unpacked install:** when new files are copied into the extension folder, NullTools sees the new version within seconds (or within a minute if no game tab is open). It then reloads itself, refreshes open Nullvald and NullTools tabs, and shows a small "NullTools updated" notification. No more Remove, unzip, Load unpacked.
+
+## 0.9.0
+- **🧭 Planner** (new first tab on the Items page; the popup's "Next best" shows the top 3):
+  - Ranks the best next things to do from your level, bars, gold, inventory, fight log, monster cards, gathering skills and tools, deeds, guild missions, bosses, shop recipes and tracked recipes.
+  - **Do now:** train when energy is full, spend courage before it caps, heal first, hand in ready missions, claim an awake boss, repair a nearly broken tool.
+  - **Hunting:** best gold per courage (gold plus loot sale value, from your own fights after 5 or more), best XP per courage, a stronger monster worth training for, which monster drops your tracked loot, and when to move to the next hunting ground.
+  - **Gathering:** best open spot per courage compared with your best hunt, tracked materials you can gather now, and skills close to opening the next zone (and what those materials make).
+  - **Upgrades:** tools ready to forge or due soon, tracked recipes ready to make, and the best booster buy for the bar you're low on.
+  - **Deeds** closest to a Boon, **money** (safe-to-sell total, bank your gold from level 10).
+  - Tables of every monster you've seen (sortable by gold, XP or win chance) and every gathering spot, with value per courage.
+- Options: a Planner toggle.
+
+## 0.8.0
+- **Sorting:**
+  - Materials can be sorted by tier, most valuable, cheapest, progression or name.
+  - Recipes can be sorted by shop, progression, cheapest, most expensive, best value or most per cooldown hour, or with ready-to-make recipes first.
+  - Value sorting ranks within each effect, since focus and health points can't be compared.
+- **Stage filter** (Starter / Early / Mid / Late / Endgame) on every item and recipe:
+  - The wiki has no official beginner or late-game labels, so the stage comes from where the materials are found: the zone's skill level or the monster's level.
+  - A 🔒 marks recipes whose materials are above your current skill or level.
+- **📖 Recommended order** panel in Recipes:
+  - Lists recipes by stage and marks the stage you're at.
+  - Adds wiki facts: the Well Supplied deed, the tool-tier chain, armour and weapon material sources, and bonus finds.
+  - Recipe cards show a 💡 tip from Odessa's advice on the wiki.
+- **🎯 Tracking:**
+  - Press ☆ Track on any recipe or tool upgrade, then set how many with −/+.
+  - The new Tracked tab shows a combined farming list: have/need, where to gather each material, whether your skill allows it, the cost to buy the rest, total gold and how short you are.
+  - Tracked materials are reserved in the tier list and in the inventory "keep" advice.
+- Monster loot used in recipes now has the wiki's levels (Silverleaf Lv 14–17, Shark Tooth Lv 25–28, Sunstone Lv 62–65 and more).
+
+## 0.7.0
+- **🛠 Tools view** (Items & recipes → Tools): one card per gathering skill showing your current tool and condition, the next tier on Brannoc's Forge, every material with have/need, gold on hand vs. price, a progress bar, where to gather each missing material (and whether your skill level allows it yet), the market cost of buying the rest, and how many levels until the new zones open.
+- Gathering page: each skill tile gets a "🛠 Next: …" line with the upgrade progress; click it to open the Tools view.
+- **💰 Best value for the buck** at the top of Recipes, for each effect (focus, courage, energy, healing, Temple time):
+  - It weighs the shop price plus your materials at what they'd sell for.
+  - It picks the best item you can make right now with your gold and materials, the cheapest per point, and the most per cooldown hour.
+  - Matching recipe cards get badges.
+- Gold on hand is read from the Marketplace and shop pages. Gathering skills are read hourly and whenever you open Gathering.
+- Tool materials count as "tool upgrade" keeps in the tier list. Previous tools are no longer listed as materials.
+
+## 0.6 – Items & recipes, redesigned
+- **Read from the shops themselves:** NullTools reads all 15 shop pages once a day (Willowmere Apothecary, The Honeycomb, The Iron Mantle light/medium/heavy, every Brannoc's Forge tab). Every recipe comes with the game's own icons, effects, prices and material IDs. Visiting a shop also updates it.
+- **Materials view:** every material shows its icon and what it **makes**, as clickable chips with the product's icon and effect (e.g. Sugared Plums +50 focus ×1). A chip opens the shop with that item highlighted. Click the material's icon or name to open it in your inventory (or on the Marketplace if you don't own it), and click where it comes from to open Gathering or the Hunting Grounds.
+- **Recipes view:** everything the shops sell, grouped by shop, with each material's icon and how many you have / need. Recipes you have the materials for are marked "✓ ready ×N". Filter by shop or search.
+- **Booster ingredients are kept in full:** materials for sweets, ales and tonics are no longer partly "sell". Following the wiki: build energy with tonics, drink ales before long hunts, eat sweets right before a big training session (focus above max fades at the quarter hour). Healing-recipe materials keep a set number of crafts (Settings).
+- Tier filters (S/A/B/C), "Only what I own", and a sticky header with links to Inventory and Shops.
+
+## 0.5 – Item tier list (keep or sell)
+- **Full tier list page** (popup → "Safe to sell", the 📦 tab, or Settings): every gathered material and monster loot item, built from the wiki's shop recipes, weapon/armour material lists and Guild mission rules:
+  - **S – Always keep:** ingredients in several recipes or in gear upgrades (e.g. Wheat Sheaf, Wild Honeycomb, Copper/Tin Ore, Goat Hide/Horn, Silverleaf, Heartwood, Hydra Scale).
+  - **A – Keep for recipes:** needed for one consumable.
+  - **B – Keep a few for missions:** no recipe, but Guild gathering orders ask for 10 and collections for a few pieces of loot.
+  - **C – Safe to sell:** no known use (e.g. Ash Burl, Millpond Pearl, Lucky Rabbit's Foot, Flint Nodule).
+
+  Each card shows what the item is used for, where to get it, how many you own, how many to keep vs. sell, and market/merchant prices. Search it, or tick "Only items I own".
+- **On your Inventory:** every material/loot row gets a tier badge and "Keep 10, sell 6 (~24g)". The summary at the top shows how much is safe to sell and what it's worth.
+- **📦 Items tab:** in the in-page window, a sell list sorted by value (with the place that pays most) and a keep list.
+- **Settings:** how many crafts' worth of recipe materials to keep (default 5).
+
+## 0.4 – Adventurers' Guild mission tracker
+- **On the Guild page:** a planner panel shows your rank progress, handed in / ready counts, the weekly goal (5 of 7 days), and a countdown to the reset at midnight UTC.
+- **Each mission shows what it needs:**
+  - *Hunts:* monsters left, level and hunting ground, your win chance, and expected courage. Hunts under 50% win are flagged as risky.
+  - *Gathering orders:* which skill and spot (from the wiki's gathering table) and the courage per gather.
+  - *Collections:* which monster drops the item.
+  - *Training:* energy left.
+- **Live progress between guild visits:** hunts update from your fight log, collections and gathering from your inventory, and the mission lines on the battle page update immediately.
+- **Totals:** gold, XP and rank points left today, courage needed, and days to the next rank.
+- **Alerts:**
+  - When everything left is ready to hand in.
+  - A reminder before missions expire (default 2 h before; adjustable). It tells you how many more hand-ins make today count for the weekly goal.
+- **Also in:** the 📋 Missions tab in the in-page window, a Guild missions section in the popup, and 📜 mission tags (with how many are left) on the Hunting Grounds cards.
+- **Background refresh:** the Guild page is read hourly, and again shortly after each daily reset.
+
+## 0.3 – Deed planner
+- **On the Deeds page:** a planner panel at the top sorts every deed into ⭐ Almost done, ⚡ Quick wins, 🎯 Suited for you now, 🧗 A stretch, and 🔒 Later / ⛔ Outgrown. Click a deed to jump to it; its folded category opens automatically.
+- **Badge on every deed card:** its group, a time estimate at your pace (⏱ ~3d), and the reason.
+- **How it judges suitability:** your real win chance from the Hunting Grounds cards first, then your own fight record against that monster, then the monster's level from the wiki bestiary (all 9 hunting grounds and bosses are built in). Bosses you're more than 15 levels above count as outgrown. PvP deeds are held back below level 10.
+- **Time estimates:** NullTools records each deed's progress over time (hourly in the background, and whenever you open the Deeds page) and works out your pace.
+- **Also in:** the 🏅 Deeds tab in the in-page window, and a Deeds section in the toolbar popup.
+
+## 0.2
+- **Automatic fight-log import:** your whole history is imported once by itself, then new fights are picked up in the background every few minutes, with Nullvald open or not.
+- **Market values:**
+  - *Inventory:* every tradable item shows its market value, what you'd receive after tax, the merchant price, which one pays more, and the total for your stack. A summary at the top shows your whole inventory's value.
+  - *Marketplace:* each item shows its 7-day average. Offers at least 20% below it (configurable) are flagged 🔥 and highlighted. It also marks items cheaper than what merchants pay and how many you own.
+  - *Item page:* a NullTools box with after-tax value, an undercut price, merchants vs. market, and what your stack is worth. Every offer is tagged with its distance from the 7-day average.
+  - *Popup:* inventory value (Marketplace vs. merchants) and your most valuable items.
+- **Background price updates:** the Marketplace list every 30 min, and the 7-day average for each item you own every 6 h. Requests go one at a time, spaced out.
+- **Settings:** Haggler Boon rank (market tax), deal threshold, price sync on/off, manual refresh/re-import buttons.
+
+## 0.1
+- **Toolbar popup dashboard:** bars with live countdowns, cooldowns, bosses, missions, today's fights and loot, unread messages/events/boons. Click anything to open that page.
+- **Toolbar badge:** your courage (or another bar), red when the bar is full.
+- **Alerts** (extras on top of the game's own push notifications): almost full, custom "at ≥" thresholds, new boss, bonus focus fading, medical/booster cooldown cleared.
+- **Background check:** keeps the dashboard and alerts fresh when no Nullvald tab is open (default every 5 min, configurable).
+- **On the site:** hunting efficiency on monster cards, the loot & drop log from your Fight log, boss claim cooldowns, medical planner, and the draggable 🧰 in-page window.
+- **Settings page:** per-feature toggles, alert setup, CSV export, JSON backup and restore.
+

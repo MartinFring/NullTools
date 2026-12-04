@@ -1,0 +1,7 @@
+# local / generated
+.superdesign/
+icons8/
+*.zip
+.nt-update.zip
+.DS_Store
+node_modules/

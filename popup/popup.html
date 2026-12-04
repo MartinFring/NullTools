@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>NullTools</title>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="../icons/icon32.png" alt="" width="22" height="22">
+    <div class="who">
+      <b id="name">NullTools</b> <span id="lvl" class="muted"></span>
+      <div class="xp"><div id="xpbar"></div></div>
+    </div>
+    <button id="refresh" class="ib" title="Refresh now">⟳</button>
+    <button id="bell" class="ib" title="Turn alerts on/off">🔔</button>
+    <button id="settings" class="ib" title="Settings">⚙</button>
+  </header>
+  <nav class="quick" id="quick">
+    <a href="#" data-hub="planner" title="What to do next">🧭<span>Planner</span></a>
+    <a href="#" data-open="hunting-grounds" title="Hunting Grounds">⚔<span>Hunt</span></a>
+    <a href="#" data-open="gathering" title="Gathering">⛏<span>Gather</span></a>
+    <a href="#" data-open="training-hall" title="Training Hall">🏋<span>Train</span></a>
+    <a href="#" data-open="inventory" title="Inventory &amp; travel pack">🎒<span>Pack</span></a>
+    <a href="#" data-hub="materials" title="Items, recipes, tools, market">📦<span>Items</span></a>
+  </nav>
+  <main id="main"><div class="empty">Loading…</div></main>
+  <footer>
+    <span id="updated" class="muted"></span>
+    <a href="#" data-open="home" class="btn">Open Nullvald</a>
+  </footer>
+  <div class="credit"><a href="https://icons8.com" target="_blank" rel="noopener">Icons by Icons8</a></div>
+  <script src="../shared/core.js"></script>
+  <script src="../shared/bestiary.js"></script>
+  <script src="../shared/deeds.js"></script>
+  <script src="../shared/missions.js"></script>
+  <script src="../shared/items.js"></script>
+  <script src="../shared/planner.js"></script>
+  <script src="../shared/icons.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>NullTools – Settings</title>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <style>
+    body { padding: 0 0 60px; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+    .top { display: flex; align-items: center; gap: 12px; padding: 22px 0 8px; }
+    .top h2 { margin: 0; font-size: 26px; }
+    section { background: linear-gradient(#2a211a, #221a14); border: 1px solid #4a3a25; border-radius: 10px; padding: 6px 18px 14px; margin: 16px 0; }
+    section h3 { font-size: 16px; }
+    .opt { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 7px 0; border-bottom: 1px dotted #3a2e20; }
+    .opt:last-child { border-bottom: 0; }
+    .opt label { flex: 1; cursor: pointer; }
+    .opt small { display: block; color: var(--muted); font-size: 11.5px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 6px 0; }
+    .grid4 div { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+    .grid4 b { display: block; font-size: 12px; margin-bottom: 4px; }
+    .grid4 label { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 2px 0; }
+    .grid4 input[type=number] { width: 64px; }
+    #saved { position: fixed; bottom: 18px; right: 18px; background: #2f5a2a; color: #dff5d5; padding: 6px 12px; border-radius: 6px; opacity: 0; transition: opacity .3s; }
+    #saved.on { opacity: 1; }
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 8px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="../icons/icon48.png" width="40" height="40" alt=""><h2>NullTools</h2><span class="muted" id="ver"></span></div>
+  <p class="muted">Tools for Nullvald. NullTools only reads game pages – it never clicks or plays for you.</p>
+
+  <section>
+    <h3>Look <small>Applies to the in-game window, the popup, the Items hub and this page</small></h3>
+    <div class="opt"><label for="lk-theme">Theme</label><select id="lk-theme" data-ui="theme"><option value="brass">Brass</option><option value="midnight">Midnight</option><option value="parchment">Parchment (light)</option><option value="contrast">High contrast</option></select></div>
+    <div class="opt"><label for="lk-hfont">Heading font</label><select id="lk-hfont" data-ui="hfont"><option value="cinzel">Cinzel</option><option value="inter">Inter</option><option value="system">System</option></select></div>
+    <div class="opt"><label for="lk-bfont">Body font</label><select id="lk-bfont" data-ui="bfont"><option value="inter">Inter</option><option value="system">System</option></select></div>
+    <div class="opt"><label for="lk-density">Density</label><select id="lk-density" data-ui="density"><option value="comfort">Comfortable</option><option value="compact">Compact</option></select></div>
+    <div class="opt"><label for="lk-corners">Corners</label><select id="lk-corners" data-ui="corners"><option value="round">Rounded</option><option value="sharp">Sharp</option></select></div>
+  </section>
+  <section>
+    <h3>Features</h3>
+    <div class="opt"><label for="m-meters">Meters <small>Live bar countdowns in the in-page window</small></label><input type="checkbox" id="m-meters" data-k="mods.meters"></div>
+    <div class="opt"><label for="m-focus">Training timer <small>Sessions available, next energy tick, bonus focus fading</small></label><input type="checkbox" id="m-focus" data-k="mods.focus"></div>
+    <div class="opt"><label for="m-hunt">Hunting efficiency <small>Gold &amp; XP per courage on monster cards, ★ best picks, mission outlines, sorting</small></label><input type="checkbox" id="m-hunt" data-k="mods.hunt"></div>
+    <div class="opt"><label for="m-boss">Boss tracker <small>Awake bosses, 4h claim cooldowns</small></label><input type="checkbox" id="m-boss" data-k="mods.boss"></div>
+    <div class="opt"><label for="m-medical">Medical planner <small>How many draughts/salves you can still use before the 6h cap</small></label><input type="checkbox" id="m-medical" data-k="mods.medical"></div>
+    <div class="opt"><label for="m-deeds">Deed planner <small>Sorts your deeds into almost done, quick wins, suited for you, stretch and later – with time estimates</small></label><input type="checkbox" id="m-deeds" data-k="mods.deeds"></div>
+    <div class="opt"><label for="m-bag">Inventory &amp; travel pack in the window <small>🎒 tab: consumables, tools and gear at a glance – use, pack, unpack, pin and save a loadout without opening the Inventory page</small></label><input type="checkbox" id="m-bag" data-k="mods.bag"></div>
+    <div class="opt"><label for="m-planner">Planner <small>“Next best” in the popup and the 🧭 Planner tab: best monster, gathering spot, upgrades, deeds and missions for your character</small></label><input type="checkbox" id="m-planner" data-k="mods.planner"></div>
+    <div class="opt"><label for="m-missions">Mission tracker <small>Adventurers' Guild missions with live progress, what each one needs, and reminders</small></label><input type="checkbox" id="m-missions" data-k="mods.missions"></div>
+    <div class="opt"><label for="m-loot">Loot &amp; drop log <small>Win rate, gold, XP and drop rates from your Fight log, CSV export</small></label><input type="checkbox" id="m-loot" data-k="mods.loot"></div>
+    <div class="opt"><label for="showWindow">Show the in-page window on Nullvald <small>The draggable 🧰 window. Everything is also in the toolbar popup.</small></label><input type="checkbox" id="showWindow" data-k="showWindow"></div>
+  </section>
+
+  <section>
+    <h3>Toolbar &amp; background</h3>
+    <div class="opt"><label for="badge">Number on the toolbar icon</label>
+      <select id="badge" data-k="badge"><option value="courage">Courage</option><option value="energy">Energy</option><option value="health">Health</option><option value="focus">Focus</option><option value="none">Nothing</option></select></div>
+    <div class="opt"><label for="poll">Check the game in the background <small>When no Nullvald tab has updated recently, NullTools loads your home page quietly to keep the dashboard and alerts fresh.</small></label><input type="checkbox" id="poll" data-k="poll"></div>
+    <div class="opt"><label for="pollMinutes">Background check every (minutes)</label><input type="number" id="pollMinutes" min="2" max="60" data-k="pollMinutes"></div>
+  </section>
+
+  <section>
+    <h3>Alerts <small>The game already notifies when a bar is full – these are extras</small></h3>
+    <div class="opt"><label for="alerts">Desktop alerts on <small>Master switch (also the 🔔 in the popup)</small></label><input type="checkbox" id="alerts" data-k="alerts"></div>
+    <div class="opt"><label for="alertMinutes">"Almost full" warning, minutes before full</label><input type="number" id="alertMinutes" min="0" max="240" data-k="alertMinutes"></div>
+    <div class="grid4">
+      <div><b>Energy</b><label>Almost full<input type="checkbox" data-k="alertBars.energy"></label><label>At ≥<input type="number" min="0" data-k="thresholds.energy"></label></div>
+      <div><b>Courage</b><label>Almost full<input type="checkbox" data-k="alertBars.courage"></label><label>At ≥<input type="number" min="0" data-k="thresholds.courage"></label></div>
+      <div><b>Health</b><label>Almost full<input type="checkbox" data-k="alertBars.health"></label><label>At ≥<input type="number" min="0" data-k="thresholds.health"></label></div>
+      <div><b>Focus</b><label>Almost full<input type="checkbox" data-k="alertBars.focus"></label><label>At ≥<input type="number" min="0" data-k="thresholds.focus"></label></div>
+    </div>
+    <p class="muted" style="font-size:12px;margin:2px 0 6px">"At ≥" sends one alert each time the bar climbs to that value (0 = off), e.g. courage at 20 for a hunting session.</p>
+    <div class="opt"><label for="bossAlerts">New boss awake <small>Skips bosses you've outgrown or are still on claim cooldown for</small></label><input type="checkbox" id="bossAlerts" data-k="bossAlerts"></div>
+    <div class="opt"><label for="missionReadyAlert">All missions ready to hand in</label><input type="checkbox" id="missionReadyAlert" data-k="missionReadyAlert"></div>
+    <div class="opt"><label for="missionReminderHours">Remind me this many hours before missions expire <small>Midnight UTC · 0 = off</small></label><input type="number" id="missionReminderHours" min="0" max="12" data-k="missionReminderHours"></div>
+    <div class="opt"><label for="focusAlert">Bonus focus about to fade <small>3 minutes before the quarter hour</small></label><input type="checkbox" id="focusAlert" data-k="focusAlert"></div>
+    <div class="opt"><label for="medicalClearAlert">Medical cooldown cleared</label><input type="checkbox" id="medicalClearAlert" data-k="medicalClearAlert"></div>
+    <div class="opt"><label for="boosterClearAlert">Booster cooldown cleared</label><input type="checkbox" id="boosterClearAlert" data-k="boosterClearAlert"></div>
+    <div class="opt"><label for="sound">Play sound with alerts</label><input type="checkbox" id="sound" data-k="sound"></div>
+    <div class="btns"><button class="btn" id="test">Send test alert</button></div>
+  </section>
+
+  <section>
+    <h3>Market values</h3>
+    <div class="opt"><label for="market">Market values on Inventory &amp; Marketplace <small>Market value, after-tax price, merchants vs. market, deals, inventory total</small></label><input type="checkbox" id="market" data-k="market"></div>
+    <div class="opt"><label for="priceSync">Keep prices fresh in the background <small>Marketplace list every 30 min, 7-day averages for items you own every 6 h (one request at a time)</small></label><input type="checkbox" id="priceSync" data-k="priceSync"></div>
+    <div class="opt"><label for="priceCap">Never value an item above this × its shop value <small>The market is young and early materials sell for many times their shop value. Totals, keep/sell advice and the planner use at most this. 0 = no cap.</small></label><input type="number" id="priceCap" min="0" max="50" step="0.5" data-k="priceCap"></div>
+    <div class="opt"><label for="priceOutlier">Ignore single trades above this × shop value <small>Trades like 1g or 10,600g are usually gold moved between players, not real prices. Trades below the merchant price are always ignored.</small></label><input type="number" id="priceOutlier" min="2" max="100" data-k="priceOutlier"></div>
+    <div class="opt"><label for="dealPct">Highlight offers at least this % below the 7-day average</label><input type="number" id="dealPct" min="1" max="90" data-k="dealPct"></div>
+    <div class="opt"><label for="haggler">Haggler Boon rank <small>Market tax is 5% − 0.5% per rank</small></label><input type="number" id="haggler" min="0" max="10" data-k="haggler"></div>
+    <div class="opt"><label>Status <small id="priceStatus"></small></label><button class="btn" id="syncPrices">Refresh prices now</button></div>
+    <div class="opt"><label>Fight log <small id="fightStatus"></small></label><span class="btns"><button class="btn" id="syncFights">Check now</button><button class="btn" id="reimport">Re-import all</button></span></div>
+  </section>
+
+  <section>
+    <h3>Item tier list</h3>
+    <div class="opt"><label for="m-items">Keep-or-sell advice <small>Tier badges on your Inventory (keep N / sell M), the 📦 Items tab and the full tier list</small></label><input type="checkbox" id="m-items" data-k="mods.items"></div>
+    <div class="opt"><label for="keepBoosters">Keep every booster ingredient <small>Sweets, ales and tonics: the wiki suggests stacking them (energy over a day or two, sweets right before a big training session)</small></label><input type="checkbox" id="keepBoosters" data-k="keepBoosters"></div>
+    <div class="opt"><label for="keepCrafts">Keep healing-recipe materials for this many crafts <small>e.g. 5 → keep 5 Nettle Bundle for Greater Healing Draughts (1 each)</small></label><input type="number" id="keepCrafts" min="1" max="50" data-k="keepCrafts"></div>
+    <div class="opt"><label>Full tier list of every material &amp; loot item</label><button class="btn" id="openTier">Open tier list</button></div>
+  </section>
+
+  <section>
+    <h3>Your character</h3>
+    <div class="opt"><label for="ironStomach">Iron stomach Boon rank <small>Medical items add 3% less cooldown per rank</small></label><input type="number" id="ironStomach" min="0" max="10" data-k="ironStomach"></div>
+  </section>
+
+  <section>
+    <h3>Data</h3>
+    <div class="opt"><label>Stored fights <small id="fightCount"></small></label>
+      <span class="btns"><button class="btn" id="csv">Export CSV</button><button class="btn" id="backup">Backup (JSON)</button></span></div>
+    <div class="opt"><label>Restore a backup</label><input type="file" id="restore" accept="application/json"></div>
+    <div class="opt"><label>Clear all NullTools data <small>Settings, fight log, icons, boss claims</small></label><button class="btn" id="clear">Clear…</button></div>
+  </section>
+
+  <section id="about">
+    <h3>About &amp; credits</h3>
+    <div class="opt"><label>Interface icons <small>The icons in the window, popup and Items page come from Icons8 (iOS outline set), used under their free licence with this credit.</small></label><a class="btn" href="https://icons8.com" target="_blank" rel="noopener">Icons by Icons8</a></div>
+    <div class="opt"><label>Icons8 licence <small>By using NullTools you agree to Icons8's licence terms for these icons. The icons may not be extracted or reused as separate files.</small></label><a class="btn" href="https://intercom.help/icons8-7fb7577e8170/en/articles/5534926-universal-multimedia-license-agreement-for-icons8" target="_blank" rel="noopener">Read the licence</a></div>
+    <div class="opt"><label>Game data <small>Item icons, monster pictures and all game information belong to Nullvald and are shown from the game's own pages.</small></label><a class="btn" href="https://www.nullvald.com/wiki" target="_blank" rel="noopener">Nullvald wiki</a></div>
+  </section>
+</div>
+<div id="saved">Saved</div>
+<script src="../shared/core.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

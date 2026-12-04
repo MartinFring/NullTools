@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>NullTools</title>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="tierlist.css">
+</head>
+<body class="hub">
+<aside class="side">
+  <div class="brandrow"><img src="../icons/icon48.png" width="34" height="34" alt=""><div class="brand"><h2>NullTools</h2><small>for Nullvald</small></div></div>
+  <nav class="views">
+      <button data-view="planner"><span class="vi">🧭</span><span class="vt"><b>Planner</b><small>What to do next</small></span></button>
+      <button data-view="materials" class="on"><span class="vi">🧺</span><span class="vt"><b>Materials</b><small>Keep or sell</small></span></button>
+      <button data-view="recipes"><span class="vi">📜</span><span class="vt"><b>Recipes</b><small>What shops can make</small></span></button>
+      <button data-view="tools"><span class="vi">🛠</span><span class="vt"><b>Tools</b><small>Gathering tool upgrades</small></span></button>
+      <button data-view="market"><span class="vi">📈</span><span class="vt"><b>Market</b><small>Is the price legit?</small></span></button>
+      <button data-view="tracked"><span class="vi">🎯</span><span class="vt"><b>Tracked <span id="tcount"></span></b><small>Your farming list</small></span></button>
+  </nav>
+  <div class="sidefoot">
+    <div class="sl">Game</div>
+    <a href="#" data-open="inventory">🎒 Inventory</a>
+    <a href="#" data-open="shops">🏪 Shops</a>
+    <a href="#" data-open="market">⚖ Marketplace</a>
+    <div class="sl">Theme</div>
+    <div class="qtheme" id="qtheme"></div>
+    <a href="#" id="opts">⚙ All settings</a>
+    <a class="credit" href="https://icons8.com" target="_blank" rel="noopener">Icons by Icons8</a>
+  </div>
+</aside>
+<div class="content">
+<header class="hdr">
+  <div class="wrap hrow"><div class="vhead"><h1 id="vtitle">NullTools</h1><small id="vdesc"></small></div></div>
+</header>
+<div class="wrap">
+  <div class="sum" id="sum"></div>
+  <div class="bar">
+    <input type="text" id="q" placeholder="Search items, effects, places…">
+    <label><input type="checkbox" id="own"> Only what I own</label>
+    <label class="sortl">Sort <select id="sort"></select></label>
+    <span class="chips" id="filters"></span>
+    <span class="grow"></span>
+    <span class="muted small" id="srcinfo"></span>
+  </div>
+  <div class="chips stages" id="stages"></div>
+  <div id="list"><div class="empty">Loading…</div></div>
+</div>
+</div>
+<script src="../shared/core.js"></script>
+<script src="../shared/bestiary.js"></script>
+<script src="../shared/items.js"></script>
+<script src="../shared/deeds.js"></script>
+<script src="../shared/missions.js"></script>
+<script src="../shared/planner.js"></script>
+<script src="../shared/icons.js"></script>
+<script src="tierlist.js"></script>
+</body>
+</html>

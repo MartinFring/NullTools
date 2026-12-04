@@ -1,0 +1,420 @@
+/* NullTools – item tier list: what materials & loot are for, what to keep and what is safe to sell.
+ * Sources: wiki/consumables (shop recipes), wiki/weapons-and-armour (gear materials),
+ * wiki/adventurers-guild (gathering orders ×10, collections of monster loot), wiki/shops (merchants pay 20%). */
+(function (g) {
+  'use strict';
+  const NT = g.NT, B = g.NT_BESTIARY;
+
+  // [use, kind, materials "Name:qty,…", extra]
+  const RECIPES = [
+    // consumables – bought at Willowmere Apothecary / The Honeycomb; the shop takes the materials from storage
+    ['Greater Healing Draught', 'consumable', 'Nettle Bundle:1', '400g · +150 health'],
+    ['Superior Healing Draught', 'consumable', 'Sea Salt:2', '3,000g · +500 health'],
+    ['Elixir of Life', 'consumable', 'Heather:2', '15k · +1,500 health'],
+    ['Nettle Poultice', 'consumable', 'Nettle Bundle:2,Wild Garlic:1', '2,500g · salve'],
+    ["Healer's Balm", 'consumable', 'Dates:2,Medicinal Leech:1', '10k · salve'],
+    ['Ashlily Unguent', 'consumable', 'Ash Lily:2,Salamander Skin:1', '30k · salve'],
+    ['Liquid Courage', 'consumable', 'Wheat Sheaf:2', '360g · +5 courage'],
+    ['Bramble Ale', 'consumable', 'Wheat Sheaf:2,Wild Blueberries:1', '1,200g · ale'],
+    ['Sunscorch Grog', 'consumable', 'Dates:2,Cranberries:1', '4,800g · ale'],
+    ['Stormbrew Mead', 'consumable', 'Highland Tea:2,Static Shard:1', '6,500g · ale'],
+    ['Heartwood Tonic', 'consumable', 'Forest Mushrooms:2,Heartwood:1', '2,000g · tonic'],
+    ['Hydrablood Tonic', 'consumable', 'Mire Eel:2,Hydra Scale:1', '8,000g · tonic'],
+    ['Phoenixfire Tonic', 'consumable', 'Firepepper:2,Phoenix Ash:1', '12k · tonic'],
+    ['Sugared Plums', 'consumable', 'Wild Honeycomb:1', '480g · focus sweet'],
+    ['Candied Figs', 'consumable', 'Wild Honeycomb:2', '1,000g · focus sweet'],
+    ['Spiced Marzipan', 'consumable', 'Wild Honeycomb:2,Wild Blueberries:1', '2,400g · focus sweet'],
+    ['Starfall Sugarwork', 'consumable', 'Snowberries:2,Wild Honeycomb:2', '3,600g · focus sweet'],
+    ['Festival Ticket', 'consumable', 'Black Pearl:2', '140k'],
+    ["Founders' Feast Invitation", 'consumable', 'Scarab Amulet:1', '600k'],
+    // weapons (rank 2+) and hand wraps
+    ['Rank 2 bow', 'weapon', 'Birch Log:6,Goat Horn:2,Silverleaf:1', '90k'],
+    ['Rank 2 weapon', 'weapon', 'Copper Ore:8,Tin Ore:4,Silverleaf:1', '90k'],
+    ['Rank 3 bow', 'weapon', 'Oak Log:8,Goat Horn:4,Heartwood:1', '500k'],
+    ['Rank 3 weapon', 'weapon', 'Copper Ore:15,Tin Ore:8,Oak Log:2,Heartwood:1', '500k'],
+    ['Rank 5 bow', 'weapon', 'Alder Log:10,Goat Horn:6,Hydra Scale:1', '1.2m'],
+    ['Rank 5 weapon', 'weapon', 'Bog Iron:12,Alder Log:4,Hydra Scale:1', '1.2m'],
+    ['Rank 8 bow', 'weapon', 'Ironwood Log:8,Elk Antler:2,Mammoth Ivory:1', '2.2m'],
+    ['Rank 8 weapon', 'weapon', 'Cobalt Ore:10,Ironwood Log:4,Mammoth Ivory:1', '2.2m'],
+    ['Leather Hand Wraps', 'weapon', 'Goat Hide:6,Silverleaf:1', '90k'],
+    ['Iron Knuckles', 'weapon', 'Deer Hide:8,Heartwood:1', '500k'],
+    ['Studded Cestus', 'weapon', 'Bog Iron:8,Seal Pelt:4,Hydra Scale:1', '1.2m'],
+    ['Steel Gauntlets', 'weapon', 'Cobalt Ore:8,Drake Hide:4,Mammoth Ivory:1', '2.2m'],
+  ];
+  // armour: per piece (chest needs twice the gathered materials) + 1 monster loot per piece; a set = 5 pieces
+  const ARMOUR = [
+    [2, 'Mill Spider Thread', 'Goat Hide:3', 'Goat Hide:2,Copper Ore:2', 'Copper Ore:4,Tin Ore:2'],
+    [3, 'Shark Tooth', 'Deer Hide:3', 'Deer Hide:2,Tin Ore:3', 'Copper Ore:6,Tin Ore:3'],
+    [4, 'Hydra Scale', 'Seal Pelt:3', 'Seal Pelt:2,Bog Iron:3', 'Bog Iron:6,Peat Brick:1'],
+    [5, 'Sunstone', 'Moor Wolf Pelt:3', 'Moor Wolf Pelt:2,Iron Ore:3', 'Iron Ore:6,Coal:1'],
+    [6, 'Thunderstone', 'Drake Hide:3', 'Drake Hide:2,Cobalt Ore:3', 'Cobalt Ore:6,Gold Ore:2'],
+  ];
+  const ARMOUR_PIECES = 5, ARMOUR_GATHER_MULT = 6;   // 4 pieces ×1 + chest ×2
+
+  const norm = B.norm;
+  // "+50 focus" / "Restores 5 courage" / "Cuts 45 min off a Temple stay" / gear stats → short effect label
+  function shortEffect(it) {
+    const d = it.desc || '';
+    let m;
+    if ((m = d.match(/([+−-])\s?([\d,]+) (focus|courage|energy|health)/i))) return `${m[1] === '+' ? '+' : '−'}${m[2]} ${m[3].toLowerCase()}`;
+    if ((m = d.match(/Restores ([\d,]+) (health|courage|energy|focus)/i))) return `+${m[1]} ${m[2].toLowerCase()}`;
+    if ((m = d.match(/(?:Cuts|Takes) ([\d,]+)\s*(min(?:ute)?s?|h(?:ours?)?)\b[^.]*?off/i))) return `−${m[1]} ${/^h/i.test(m[2]) ? 'h' : 'min'} Temple`;
+    const st = (it.stats || []).filter((x) => !/cooldown|tolerance/i.test(x)).slice(0, 3).join(' · ');
+    return st || d.slice(0, 40);
+  }
+  const EFFECTS = {   // wiki: consumables page
+    'Greater Healing Draught': '+150 health', 'Superior Healing Draught': '+500 health', 'Elixir of Life': '+1,500 health',
+    'Nettle Poultice': '−45 min Temple', "Healer's Balm": '−90 min Temple', 'Ashlily Unguent': '−180 min Temple',
+    'Liquid Courage': '+5 courage', 'Bramble Ale': '+10 courage', 'Sunscorch Grog': '+20 courage', 'Stormbrew Mead': '+30 courage',
+    'Heartwood Tonic': '+50 energy', 'Hydrablood Tonic': '+100 energy', 'Phoenixfire Tonic': '+150 energy',
+    'Sugared Plums': '+50 focus', 'Candied Figs': '+75 focus', 'Spiced Marzipan': '+150 focus', 'Starfall Sugarwork': '+300 focus',
+    'Festival Ticket': '+2,500 focus', "Founders' Feast Invitation": '+5,000 focus',
+  };
+  const BOOSTER_RE = /focus|courage|energy/i;
+  const shopFor = (kind, name) => kind === 'weapon' ? 'shops/blacksmith' : kind === 'armour' ? 'shops/armorer'
+    : /focus/i.test(EFFECTS[name] || '') ? 'shops/confectioner' : 'shops/apothecary';
+
+  // uses from the static wiki tables (fallback before the first shop sync)
+  function staticUses() {
+    const U = {};
+    const add = (name, use) => { const k = norm(name); (U[k] ||= { name, uses: [] }).uses.push(use); };
+    for (const [use, kind, mats, note] of RECIPES) {
+      const effect = EFFECTS[use] || note;
+      for (const pair of mats.split(',')) {
+        const [n, q] = pair.split(':');
+        add(n, { use, kind, qty: +q, effect, booster: kind === 'consumable' && BOOSTER_RE.test(EFFECTS[use] || ''),
+                 healing: kind === 'consumable' && !BOOSTER_RE.test(EFFECTS[use] || ''), shopPath: shopFor(kind, use), productId: null, icon: null });
+      }
+    }
+    for (const [tier, loot, light, medium, heavy] of ARMOUR) {
+      add(loot, { use: `Tier ${tier} armour set (1 per piece)`, kind: 'armour', qty: ARMOUR_PIECES, effect: 'loot', shopPath: 'shops/armorer' });
+      for (const [w, mats] of [['light', light], ['medium', medium], ['heavy', heavy]]) {
+        for (const pair of mats.split(',')) { const [n, q] = pair.split(':'); add(n, { use: `Tier ${tier} ${w} armour set`, kind: 'armour', qty: +q * ARMOUR_GATHER_MULT, effect: `${q} per piece, chest ×2`, shopPath: `shops/armorer?weight=${w}` }); }
+      }
+    }
+    return U;
+  }
+
+  // uses from the game's own shop pages (NT.KEYS.shops) – icons, item ids, effects, exact shop page
+  function catalogUses(catalog) {
+    const U = {};
+    const add = (name, use) => { const k = norm(name); (U[k] ||= { name, uses: [] }).uses.push(use); };
+    const items = Object.values(catalog.items || {});
+    const effectOf = shortEffect;
+    const toolNames = new Set(items.filter((it) => /forge=tools/.test(it.path || '')).map((it) => norm(it.name)));
+    // armour: sum a whole set (same shop tab + same monster-loot piece)
+    const sets = {};
+    for (const it of items) {
+      if (!it.needs.length) continue;
+      const kind = it.shop === 'armorer' ? 'armour' : /forge=tools/.test(it.path || '') ? 'tool' : it.shop === 'blacksmith' ? 'weapon' : 'consumable';
+      if (kind === 'armour') {
+        const loot = it.needs.find((n) => n.qty === 1 && !B.findMaterial(n.name));
+        const key = it.path + '|' + (loot?.name || it.needs.map((n) => n.name).join('+'));
+        const set = (sets[key] ||= { path: it.path, pieces: [], totals: {} });
+        set.pieces.push(it);
+        for (const n of it.needs) set.totals[n.name] = (set.totals[n.name] || 0) + n.qty;
+        continue;
+      }
+      const booster = kind === 'consumable' && it.stats.some((x) => /booster cooldown/i.test(x));
+      for (const n of it.needs) {
+        if (toolNames.has(norm(n.name))) continue;   // the previous tool isn't a material
+        add(n.name, { use: it.name, kind, qty: n.qty, effect: effectOf(it), booster, healing: kind === 'consumable' && !booster,
+                      shopPath: it.path, shopName: it.shopName, productId: it.id, icon: it.icon, price: it.price, desc: it.desc, matId: n.matId });
+      }
+    }
+    for (const set of Object.values(sets)) {
+      const w = (set.path.match(/weight=(\w+)/) || [])[1] || '';
+      const first = set.pieces[0];
+      const label = `${first.name.split(' ').slice(0, -1).join(' ') || first.name} set${w ? ' (' + w + ')' : ''}`;
+      for (const [mat, qty] of Object.entries(set.totals)) {
+        add(mat, { use: label, kind: 'armour', qty, effect: `${set.pieces.length} pieces · ${first.stats.filter((x) => !/cooldown/i.test(x)).slice(0, 2).join(' · ')}`,
+                   shopPath: set.path, shopName: first.shopName, productId: first.id, icon: first.icon, price: first.price });
+      }
+    }
+    return U;
+  }
+
+  let USES = staticUses(), catalogAt = 0;
+  function useCatalog(catalog) {
+    if (catalog?.items && catalog.at !== catalogAt && Object.keys(catalog.items).length) { USES = catalogUses(catalog); catalogAt = catalog.at; }
+    else if (!catalog && catalogAt) { USES = staticUses(); catalogAt = 0; }
+  }
+  const usesOf = (name) => USES[norm(name)]?.uses || [];
+
+  // Where an item comes from (gathered via the bestiary table, else monster loot)
+  // wiki: consumables + weapons-and-armour (monster loot used in recipes) -> [where, level]
+  const LOOT_SOURCES = {
+    'Mill Spider Thread': ['Old Mill Spider (Outskirts, Lv 8)', 8], 'Silverleaf': ['Whispering Wildwood monsters (Lv 14–17)', 14],
+    'Heartwood': ['Whispering Wildwood monsters (Lv 21–24)', 21], 'Shark Tooth': ['Sunken Coast monsters (Lv 25–28)', 25],
+    'Black Pearl': ['Sunken Coast monsters (Lv 29–32)', 29], 'Hydra Scale': ['Mirefen Marsh monsters (Lv 43–46)', 43],
+    'Scarab Amulet': ['Sunscorch Expanse monsters (Lv 51–54)', 51], 'Sunstone': ['Sunscorch Expanse monsters (Lv 62–65)', 62],
+    'Static Shard': ['Stormcrag Highlands monsters (Lv 76–79)', 76], 'Mammoth Ivory': ['Frostpeak Reaches monsters (Lv 76–79)', 76],
+    'Thunderstone': ['Stormcrag Highlands monsters (Lv 84–87)', 84], 'Salamander Skin': ['Emberveil Wastes monsters (Lv 89–91)', 89],
+    'Phoenix Ash': ['Emberveil Wastes monsters (Lv 96–98)', 96],
+  };
+  function sourceOf(name, invItem) {
+    const gi = B.findMaterial(name);
+    if (gi) return { type: gi.bonus ? 'bonus' : 'gathered', text: `${gi.skill} at ${gi.spot}${gi.bonus ? ' (bonus find)' : ''} · lv ${gi.level}`, level: gi.level };
+    if (invItem?.dropFrom) { const [p, mon, reg, lv] = invItem.dropFrom.split('|'); return { type: 'loot', text: `${p}% drop from ${mon} (${reg.trim()}, Lv ${lv})`, level: +lv }; }
+    if (LOOT_SOURCES[name]) return { type: 'loot', text: LOOT_SOURCES[name][0], level: LOOT_SOURCES[name][1] };
+    return { type: 'unknown', text: '' };
+  }
+
+  const TIERS = [
+    ['S', 'Always keep', 'Booster ingredients (sweets, ales, tonics – save them for a training burst) and gear materials', '#f0c060'],
+    ['A', 'Keep for recipes', 'Needed for healing items you buy at the shops', '#8fd16f'],
+    ['B', 'Keep a few for missions', 'No recipe – but Guild gathering orders (×10) and collections ask for these', '#7fb0ff'],
+    ['C', 'Safe to sell', 'No known use – sell on the Marketplace or to merchants', '#e07560'],
+  ];
+
+  // General tier of an item (independent of what you own)
+  function tierOf(name, invItem) {
+    const uses = usesOf(name);
+    const src = sourceOf(name, invItem);
+    if (uses.length) {
+      const important = uses.some((x) => x.booster || x.kind !== 'consumable') || new Set(uses.map((x) => x.use)).size >= 2;
+      return { tier: important ? 'S' : 'A', uses, src };
+    }
+    if (src.type === 'gathered' || src.type === 'loot') return { tier: 'B', uses, src };
+    return { tier: 'C', uses, src };
+  }
+
+  // How many to keep
+  function reserveOf(name, invItem, cfg) {
+    const uses = usesOf(name);
+    const src = sourceOf(name, invItem);
+    const crafts = Math.max(1, +(cfg?.keepCrafts ?? 5));
+    let keep = 0, all = false; const why = [];
+    const boosters = uses.filter((x) => x.booster);
+    if (boosters.length && cfg?.keepBoosters !== false) {
+      all = true;
+      const eff = boosters.map((x) => String(x.effect || '') + ' ' + (x.desc || '')).join(' ');
+      const plan = /focus/i.test(eff) ? 'eat them right before a big training session'
+        : /energy/i.test(eff) ? 'build up energy over a day or two, then train in one go'
+        : /courage/i.test(eff) ? 'drink before a long hunt or a day of missions' : 'save them up';
+      why.push(`booster ingredient (${[...new Set(boosters.map((x) => x.use))].slice(0, 2).join(', ')}) – ${plan}`);
+    } else if (boosters.length) {
+      keep = Math.max(keep, Math.max(...boosters.map((x) => x.qty)) * crafts); why.push(`${crafts} × ${boosters[0].use}`);
+    }
+    const healing = uses.filter((x) => x.healing);
+    if (healing.length) { keep = Math.max(keep, Math.max(...healing.map((x) => x.qty)) * crafts); why.push(`${crafts} × ${healing[0].use}`); }
+    const gear = uses.filter((x) => x.kind !== 'consumable');
+    if (gear.length) {
+      const g0 = gear.reduce((a, b) => (b.qty > a.qty ? b : a));
+      keep = Math.max(keep, g0.qty); why.push(`${g0.kind === 'tool' ? 'tool upgrade' : 'gear'} (${g0.use} needs ${g0.qty})`);
+    }
+    if (src.type === 'gathered') { if (keep < 10 && !all) why.push('Guild gathering orders (×10)'); keep = Math.max(keep, 10); }
+    else if (src.type === 'loot' && !uses.length) { keep = Math.max(keep, 3); why.push('Guild collections (×3)'); }
+    const tn = trackedNeeds()[name];
+    if (tn) { keep = Math.max(keep, tn); why.unshift(`tracked recipes need ${tn}`); }
+    return { keep: all ? Infinity : keep, all, why };
+  }
+
+  // Personal advice for an inventory row
+  function advise(invItem, cfg) {
+    const t = tierOf(invItem.name, invItem);
+    const r = reserveOf(invItem.name, invItem, cfg);
+    const qty = invItem.qty || 0;
+    const sell = t.tier === 'C' ? qty : Math.max(0, qty - r.keep);
+    const label = t.tier === 'C' ? 'Safe to sell' : r.all ? 'Keep all (booster)' : !sell ? `Keep all (${r.keep} useful)` : `Keep ${r.keep}, sell ${sell}`;
+    return { ...t, keep: qty - sell, sell, reserve: r.all ? qty : r.keep, all: r.all, why: r.why, label };
+  }
+
+  // every known item for the full tier list
+  function allItems(inv) {
+    const names = new Map();
+    for (const u of Object.values(USES)) names.set(norm(u.name), u.name);
+    for (const gi of Object.values(B.GATHER)) names.set(norm(gi.material), gi.material);
+    for (const it of inv?.items || []) if (/materials|loot/i.test(it.category || '') || it.dropFrom) names.set(norm(it.name), it.name);
+    const invBy = Object.fromEntries((inv?.items || []).map((i) => [norm(i.name), i]));
+    return [...names.values()].map((name) => ({ name, inv: invBy[norm(name)] || null, ...tierOf(name, invBy[norm(name)]) }));
+  }
+  const isMaterial = (it) => /materials|loot/i.test(it.category || '') || ['resource', 'material'].includes(it.type) || !!it.dropFrom;
+
+  /* ---------- prices like "2,500g", "25k", "1.2m" ---------- */
+  function goldOf(price) {
+    const m = String(price || '').replace(/,/g, '').match(/([\d.]+)\s*([km]?)/i);
+    if (!m) return null;
+    return Math.round(+m[1] * (m[2].toLowerCase() === 'k' ? 1e3 : m[2].toLowerCase() === 'm' ? 1e6 : 1));
+  }
+
+  /* ---------- gathering tool upgrades ----------
+   * Tools live on Brannoc's Forge, one tab per skill. Each tier opens a band of gathering zones ("Foraging 20–30")
+   * and needs the previous tool + materials + gold. */
+  const TOOL_SKILLS = ['Mining', 'Woodcutting', 'Foraging', 'Fishing', 'Trapping'];
+  function toolLadder(catalog, skill) {
+    const k = skill.toLowerCase();
+    return Object.values(catalog?.items || {})
+      .filter((it) => (it.path || '').includes('forge=tools') && (it.path || '').includes('skill=' + k))
+      .map((it) => {
+        const band = (it.stats || []).map((x) => x.match(/(\d+)\s*[–-]\s*(\d+)/)).find(Boolean);
+        return { ...it, zoneMin: band ? +band[1] : 0, zoneMax: band ? +band[2] : 0, gold: goldOf(it.price),
+                 lasts: num((it.stats || []).find((x) => /^Lasts/i.test(x)) || '') || null };
+      })
+      .sort((a, b) => a.zoneMin - b.zoneMin);
+  }
+  const num = (s) => +String(s).replace(/[^\d]/g, '') || 0;
+
+  // opts: { catalog, skills (nt_skills.skills), inv (nt_inventory), gold (number|null), prices (name -> price obj), cfg }
+  function toolPlan({ catalog, skills, inv, gold, priceOf }) {
+    const have = {};
+    for (const it of inv?.items || []) have[norm(it.name)] = (have[norm(it.name)] || 0) + (it.qty || 0);
+    const out = [];
+    for (const skill of TOOL_SKILLS) {
+      const ladder = toolLadder(catalog, skill);
+      const sk = skills?.[skill] || null;
+      if (!ladder.length && !sk) continue;
+      let cur = sk?.tool ? ladder.findIndex((t) => norm(t.name) === norm(sk.tool)) : -1;
+      if (cur < 0) for (let i = ladder.length - 1; i >= 0; i--) if (have[norm(ladder[i].name)] || (ladder[i].stats || []).some((x) => /^Owned/i.test(x))) { cur = i; break; }
+      const current = cur >= 0 ? ladder[cur] : null;
+      const next = ladder[cur + 1] || null;
+      const plan = { skill, level: sk?.level ?? null, xp: sk?.xp, xpNext: sk?.xpNext, condition: sk?.condition ?? null,
+                     toolName: sk?.tool || current?.name || null, current, next, ladder, mats: [], ready: false, pct: 0 };
+      if (next) {
+        let need = 0, got = 0, buyCost = 0, buyKnown = true;
+        for (const n of next.needs) {
+          const isTool = ladder.some((t) => norm(t.name) === norm(n.name));
+          const h = isTool && current && norm(current.name) === norm(n.name) ? Math.max(1, have[norm(n.name)] || 0) : (have[norm(n.name)] || 0);
+          const miss = Math.max(0, n.qty - h);
+          const src = isTool ? null : B.findMaterial(n.name);
+          const lvlNow = src ? (skills?.[src.skill]?.level ?? null) : null;
+          const p = priceOf ? priceOf(n.name) : null;
+          if (miss) { if (p) buyCost += p * miss; else buyKnown = false; }
+          plan.mats.push({ ...n, have: h, miss, isTool, src, canGather: src && lvlNow != null ? lvlNow >= src.level : null, skillLevel: lvlNow, unit: p });
+          if (!isTool) { need += n.qty; got += Math.min(h, n.qty); }
+        }
+        const g = next.gold || 0;
+        plan.goldNeed = g; plan.goldHave = gold; plan.goldMiss = gold != null ? Math.max(0, g - gold) : null;
+        plan.matsDone = plan.mats.every((m) => !m.miss);
+        plan.ready = plan.matsDone && plan.goldMiss === 0;
+        // progress: materials weighed equally with gold
+        const mp = need ? got / need : 1;
+        const gp = g ? Math.min(1, (gold ?? 0) / g) : 1;
+        plan.pct = Math.round(((mp + gp) / 2) * 100);
+        plan.buyRest = buyCost; plan.buyPartial = !buyKnown;
+        plan.zoneGap = sk?.level != null ? Math.max(0, next.zoneMin - sk.level) : null;
+      }
+      out.push(plan);
+    }
+    return out;
+  }
+
+  /* ---------- best value for the buck ----------
+   * Effective cost = shop gold + materials valued at what you could sell them for (opportunity cost).
+   * amount per 1,000g and per hour of cooldown, and how many you can afford right now with your gold + materials. */
+  const FAMILY = [[/focus/, 'focus', '🎯'], [/courage/, 'courage', '🔥'], [/energy/, 'energy', '⚡'], [/health/, 'health', '❤'], [/Temple/, 'temple', '⛪']];
+  function amountOf(effect) {
+    const m = String(effect || '').match(/([\d,]+)\s*(?:(min|h)\b)?/);
+    if (!m) return 0;
+    return num(m[1]) * (m[2] === 'h' ? 60 : 1);
+  }
+  function cooldownMin(stats) {
+    const m = (stats || []).join(' ').match(/\+\s*([\d.]+)\s*(min|h)\s+(?:booster|medical) cooldown/i);
+    return m ? +m[1] * (m[2] === 'h' ? 60 : 1) : null;
+  }
+  function bestValue(recipes, { have = {}, gold = null, valueOf = () => 0 } = {}) {
+    const fams = {};
+    for (const r of recipes) {
+      const eff = r.effect || shortEffect(r);
+      const fam = FAMILY.find(([re]) => re.test(eff));
+      if (!fam || r.locked === 'never') continue;
+      const amount = amountOf(eff);
+      const g = goldOf(r.price);
+      if (!amount || g == null) continue;
+      let matCost = 0;
+      for (const n of r.needs || []) matCost += (valueOf(n.name) || 0) * n.qty;
+      const cost = g + matCost;
+      const cd = cooldownMin(r.stats);
+      const byMats = (r.needs || []).length ? Math.min(...r.needs.map((n) => Math.floor((have[n.name] || 0) / n.qty))) : Infinity;
+      const byGold = gold != null && g ? Math.floor(gold / g) : (g ? null : Infinity);
+      const afford = byGold == null ? null : Math.min(byMats, byGold);
+      (fams[fam[1]] ||= { key: fam[1], icon: fam[2], list: [] }).list.push({
+        r, amount, gold: g, matCost, cost, per1k: cost ? (amount / cost) * 1000 : Infinity,
+        perHour: cd ? amount / (cd / 60) : null, cd, afford: afford === Infinity ? null : afford, byMats, byGold,
+      });
+    }
+    for (const f of Object.values(fams)) {
+      const can = f.list.filter((x) => x.afford == null || x.afford > 0);
+      const pick = (arr, key) => arr.reduce((a, b) => (b[key] != null && (a == null || b[key] > a[key]) ? b : a), null);
+      f.bestCost = pick(f.list, 'per1k');
+      f.bestCd = pick(f.list.filter((x) => x.perHour != null), 'perHour');
+      f.bestNow = pick(can, 'per1k');
+      f.list.sort((a, b) => b.per1k - a.per1k);
+    }
+    return fams;
+  }
+
+  /* ---------- progression stage ----------
+   * The wiki has no "beginner / late game" labels, so the stage comes from the facts it does give:
+   * where a recipe's materials come from (zone level for gathering, monster level for loot).
+   * No materials = Starter (the wiki's cheapest options, and what new adventurers get one of each). */
+  const STAGES = [
+    ['starter', 'Starter', 0, 'No materials – the cheapest options (you start with one of each)', '#a0a0a0'],
+    ['early', 'Early', 1, 'Materials from Millbrook Fields & Greystone Quarry (skill 1–19) or the Outskirts', '#8fd16f'],
+    ['mid', 'Mid', 20, 'Materials from Wildwood, Sunken Coast, Mirefen (level 20–49)', '#7fb0ff'],
+    ['late', 'Late', 50, 'Materials from Sunscorch, Gravemoor, Frostpeak (level 50–79)', '#c58cff'],
+    ['end', 'Endgame', 80, 'Materials from Stormcrag & Emberveil (level 80+)', '#f0a050'],
+  ];
+  function levelOfMaterial(name) { const s = sourceOf(name); return s.level ?? null; }
+  function stageOf(recipe) {
+    const needs = (recipe.needs || []).filter((n) => !/^(Worn|Journeyman's|Artisan's|Master's) /.test(n.name));
+    if (!needs.length) return { ...stageObj(STAGES[0]), level: 0 };
+    const lv = Math.max(...needs.map((n) => levelOfMaterial(n.name) ?? 0));
+    const st = [...STAGES].reverse().find((x) => x[2] && lv >= x[2]) || STAGES[1];
+    return { ...stageObj(st), level: lv };
+  }
+  const stageObj = (x) => ({ key: x[0], label: x[1], min: x[2], desc: x[3], color: x[4] });
+  // "you can get it now": every material's source is within your reach (gathering skill / hunting level)
+  function reachOf(recipe, { skills, level } = {}) {
+    const out = [];
+    for (const n of recipe.needs || []) {
+      const g = B.findMaterial(n.name);
+      if (g) { const lv = skills?.[g.skill]?.level; out.push({ name: n.name, ok: lv == null ? null : lv >= g.level, why: `${g.skill} ${g.level}` }); continue; }
+      const s = sourceOf(n.name);
+      if (s.level != null) out.push({ name: n.name, ok: level == null ? null : level + 5 >= s.level, why: `monsters Lv ${s.level}` });
+    }
+    return { ok: out.every((x) => x.ok !== false), blocked: out.filter((x) => x.ok === false) };
+  }
+
+  // wiki tips shown on recipe cards (consumables page, "Advice from Odessa" + table "in a row")
+  const WIKI_TIPS = {
+    sweets: 'Eat sweets right before training – focus over max fades at the next quarter hour.',
+    tonic: 'Energy over max never fades – drink tonics over a day or two, then train it all at once (cap 1,000).',
+    ale: 'Courage over max doesn\'t fade (up to 2× max) – a few ales cover a long hunt.',
+    draught: 'Always carry draughts – outside Nullvald you can only use your travel pack. Works mid-fight.',
+    salve: 'Salves only work in the Temple – cheap ones for short stays, strong ones for long stays.',
+    tolerance: 'Boosters build tolerance (cap 5,760) – take breaks so they keep working.',
+  };
+  function tipsOf(r) {
+    const n = (r.name || '') + ' ' + (r.desc || '') + ' ' + (r.effect || '');
+    const t = [];
+    if (/focus/i.test(n)) t.push(WIKI_TIPS.sweets); else if (/energy/i.test(n)) t.push(WIKI_TIPS.tonic);
+    else if (/courage/i.test(n)) t.push(WIKI_TIPS.ale); else if (/Temple/i.test(n)) t.push(WIKI_TIPS.salve);
+    else if (/health/i.test(n)) t.push(WIKI_TIPS.draught);
+    if ((r.stats || []).some((x) => /booster cooldown/i.test(x))) t.push(WIKI_TIPS.tolerance);
+    return t;
+  }
+
+  /* ---------- tracked recipes → farming list ---------- */
+  let TRACKED = {};    // key -> { qty, name, needs:[{name,qty}] }
+  const setTracked = (t) => { TRACKED = t || {}; };
+  function trackedNeeds() {   // material name -> total qty wanted
+    const m = {};
+    for (const t of Object.values(TRACKED)) for (const n of t.needs || []) m[n.name] = (m[n.name] || 0) + n.qty * (t.qty || 1);
+    return m;
+  }
+  function farmList({ have = {}, skills, level, priceOf } = {}) {
+    const need = trackedNeeds();
+    return Object.entries(need).map(([name, qty]) => {
+      const h = have[name] || 0, miss = Math.max(0, qty - h);
+      const g = B.findMaterial(name), s = sourceOf(name);
+      const lv = g ? skills?.[g.skill]?.level : null;
+      return { name, qty, have: h, miss, src: s, gather: g, canGather: g ? (lv == null ? null : lv >= g.level) : null, skillLevel: lv,
+               canHunt: !g && s.level != null && level != null ? level + 5 >= s.level : null,
+               cost: priceOf && miss ? (priceOf(name) || 0) * miss : 0,
+               for: Object.values(TRACKED).filter((t) => (t.needs || []).some((n) => n.name === name)).map((t) => t.name) };
+    }).sort((a, b) => (!!b.miss - !!a.miss) || b.miss - a.miss);
+  }
+
+  NT.items = { STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, setTracked, trackedNeeds, farmList, get TRACKED() { return TRACKED; }, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, TIERS, useCatalog, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial, get USES() { return USES; } };
+})(typeof self !== 'undefined' ? self : this);

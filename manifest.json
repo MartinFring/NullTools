@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "NullTools",
+  "short_name": "NullTools",
+  "version": "0.16.0",
+  "description": "Tools for Nullvald: dashboard popup, alerts, hunting efficiency, boss tracker, medical planner and loot log. Read-only – never plays for you.",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": {
+    "default_title": "NullTools",
+    "default_popup": "popup/popup.html",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
+  "options_page": "options/options.html",
+  "background": { "service_worker": "background.js" },
+  "permissions": ["storage", "notifications", "alarms"],
+  "host_permissions": ["https://www.nullvald.com/*", "https://nullvald.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.nullvald.com/*", "https://nullvald.com/*"],
+      "exclude_matches": ["https://www.nullvald.com/wiki*", "https://nullvald.com/wiki*"],
+      "js": ["shared/core.js", "shared/bestiary.js", "shared/deeds.js", "shared/missions.js", "shared/items.js", "shared/planner.js", "shared/icons.js", "content/content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
