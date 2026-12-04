@@ -147,6 +147,9 @@
       "marketplace": {
         "id": "47440",
         "commonName": "scales"
+      },
+      "info": {
+        "commonName": "info"
       }
     },
     "packs": {

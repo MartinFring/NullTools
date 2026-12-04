@@ -870,7 +870,7 @@
       const tl = r.link === 'tool' || r.link === 'tierlist';
       return `<a class="pl" href="${esc(tl ? '#' : abs(r.link || ''))}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''} title="${esc(r.why)}" data-cat="${esc(r.cat)}">${(rp = PL.recParts(r)).icon}<span class="pm">${rp.title}${rp.why}</span></a>`;
     };
-    const sec = (cat, title, sub, body) => body ? `<section class="pls" data-cat="${cat}"><h6>${title}${sub ? ` <span class="sub">${sub}</span>` : ''}</h6>${body}</section>` : '';
+    const sec = (cat, title, sub, body, info) => body ? `<section class="pls" data-cat="${cat}"><h6><span>${title}${sub ? ` <span class="sub">${sub}</span>` : ''}</span>${info ? PL.infoHtml(info) : ''}</h6>${body}</section>` : '';
     let h = '';
 
     // 1. do now – full bars, missions to hand in, bosses, repairs
@@ -878,9 +878,9 @@
 
     // 1b. training – when a focus jump pays off (sweets push focus over max, then train a big pile of energy)
     const T = P.train;
-    if (T) h += sec('now', 'Training', '', self.NT.planner.trainHtml(T, { esc, fmt: NT.fmtNum, href: abs('training-hall') }));
+    if (T) { const x = PL.trainHtml(T, { esc, fmt: NT.fmtNum, href: abs('training-hall') }); h += sec('now', 'Training', '', x.html, x.info); }
 
-    if (P.jump) h += sec('craft', 'Happy jump', '', self.NT.planner.jumpHtml(P.jump, { esc, fmt: NT.fmtNum }));
+    if (P.jump) { const x = PL.jumpHtml(P.jump, { esc, fmt: NT.fmtNum }); h += sec('craft', 'Happy jump', '', x.html, x.info); }
 
     // 2. monsters – gold and XP per courage, from your own fights
     const safe = P.hunts.filter((x) => x.win >= 0.6);
@@ -894,9 +894,10 @@
         t += `<tr class="${x.win < 0.6 ? 'risky' : ''}"><td><a href="${esc(abs('hunting-grounds'))}">${ic('monster', x.name)}<span><b>${esc(x.name)}</b>${x.level ? ` <span class="sub">Lv ${x.level}</span>` : ''}${badge}${x.missionLeft ? `<span class="bdg m">📜 ${x.missionLeft} left</span>` : ''}</span></a></td>
           <td class="${x.win >= 0.8 ? 'good' : x.win >= 0.6 ? '' : 'bad'}">${Math.round(x.win * 100)}%</td><td class="${plSort === 'gold' ? 'k' : ''}">${x.gpc.toFixed(1)}</td><td class="${plSort === 'xp' ? 'k' : ''}">${x.xpc.toFixed(2)}</td></tr>`;
       }
-      t += `</table><div class="sub mtn">Per courage, incl. the loot you'd sell · ${list.some((x) => x.useHist) ? 'from your own fights' : 'card estimates – fight a few times for real numbers'}${list.some((x) => x.win < 0.6) ? ' · red = under 60% win' : ''}</div>`;
+      t += `</table>`;
+      var monInfo = `<b>Best monsters</b><p>Gold and XP per courage, including what the loot sells for (merchants, buy orders or proven market prices). ${list.some((x) => x.useHist) ? 'Numbers come from your own fights' : 'These are estimates from the monster cards – fight a few times for real numbers'}. A monster under 60% win is shown dimmed with its win chance in red.</p><p>The 📜 tag shows how many kills your open guild missions still need.</p>`;
       t += P.recs.filter((r) => r.cat === 'hunt' && (r.icon === '🧭' || r.icon === '🎯' || r.icon === '💀')).slice(0, 2).map(row).join('');
-      h += sec('hunt', 'Best monsters', '', t);
+      h += sec('hunt', 'Best monsters', '', t, typeof monInfo !== 'undefined' ? monInfo : '');
     }
 
     // 3. shopping & crafting – only what the training plan or your tracked recipes call for
@@ -1139,12 +1140,22 @@
   table.tpo{width:100%;border-collapse:collapse;font-size:11.5px;margin:2px 0 6px} table.tpo th{font-weight:500;font-size:10.5px;color:#9c8b6c;text-align:right;padding:2px 4px;border-bottom:1px solid #3d3020}
   table.tpo th:first-child,table.tpo td:first-child,table.tpo th:nth-child(2){text-align:left} table.tpo td{padding:3px 4px;border-bottom:1px solid #3d3020;text-align:right;color:#c9b894;font-variant-numeric:tabular-nums}
   table.tpo tr.best td{color:#e9dcc4;font-weight:600} table.tpo tr.best td:first-child::before{content:"★ ";color:var(--cc)} table.tpo td.sw{font-size:10.5px;color:#b9a888;font-weight:400;text-align:left;white-space:normal}
-  .hj-kit{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;border-left:3px solid var(--cc);background:color-mix(in srgb,var(--cc) 9%,transparent);border-radius:0 7px 7px 0;padding:6px 8px;margin-bottom:6px}
-  .hj-main{display:flex;flex-direction:column;min-width:0} .hj-main b{font-size:12.5px;color:#e9dcc4;line-height:1.35} .hj-main small,.hj-num small{font-size:10.5px;color:#b9a888}
-  .hj-num{display:flex;flex-direction:column;align-items:flex-end;text-align:right;white-space:nowrap} .hj-num b{font-size:15px;color:var(--cc)}
-  .hj-gold{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:11.5px;color:#b9a888;margin:2px 0 6px} .hj-gold b{color:#e9dcc4} .hj-gold .nt-pb{flex:1;min-width:80px;margin:0}
-  details.tpd{margin:2px 0 6px} details.tpd summary{cursor:pointer;font-size:11.5px;color:#c9b894}
-  ol.hj-steps{margin:2px 0 6px;padding-left:18px;font-size:11.5px;color:#c9b894;line-height:1.45} ol.hj-steps b{color:#e9dcc4}
+  .pls h6{justify-content:space-between;align-items:center} .pls h6>span:first-child{display:flex;align-items:baseline;gap:6px}
+  .nfo{position:relative;display:inline-flex;font-family:Inter,system-ui,sans-serif;font-variant:normal}
+  .nfo-b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:transparent;color:#9c8b6c;cursor:pointer}
+  .nfo-b .ni{width:16px;height:16px} .nfo-b:hover,.nfo.open .nfo-b{color:var(--cc);background:color-mix(in srgb,var(--cc) 14%,transparent)} .nfo-b:focus-visible{outline:2px solid var(--cc);outline-offset:1px}
+  .nfo-pop{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:6;width:262px;max-width:calc(100vw - 40px);background:#1e1712;border:1px solid color-mix(in srgb,var(--cc) 45%,#3d3020);border-radius:9px;padding:10px 12px;box-shadow:0 10px 28px rgba(0,0,0,.55);font-size:11.5px;line-height:1.5;color:#c9b894;text-align:left;font-weight:400;white-space:normal}
+  .nfo:hover .nfo-pop,.nfo:focus-within .nfo-pop,.nfo.open .nfo-pop{display:block}
+  .nfo-pop>b{display:block;font-size:12.5px;color:#e9dcc4;margin-bottom:4px} .nfo-pop p{margin:6px 0 0} .nfo-pop ol{margin:4px 0 0;padding-left:17px} .nfo-pop li{margin:2px 0} .nfo-pop a{color:#e3c17a}
+  .tp-p{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:12px;margin:0 0 6px} .tp-p span{color:#9c8b6c;font-size:11px} .tp-p b{color:#e9dcc4} .tp-p small{flex-basis:100%;color:#b9a888;font-size:11px}
+  ul.tpl{list-style:none;margin:4px 0 0;padding:0} ul.tpl li{padding:4px 0;border-bottom:1px solid #3d3020;font-size:12px;color:#e9dcc4} ul.tpl li span{color:#9c8b6c}
+  ul.tpl li small{display:block;font-size:11px;color:#b9a888} ul.tpl li.best b::before{content:"★ ";color:var(--cc)}
+  details.tpd{margin:2px 0 4px} details.tpd summary{cursor:pointer;font-size:11.5px;color:#c9b894}
+  .hj-kit{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;border-left:3px solid var(--cc);background:color-mix(in srgb,var(--cc) 9%,transparent);border-radius:0 8px 8px 0;padding:7px 9px;margin-bottom:6px}
+  .hj-k{font-size:12.5px;color:#e9dcc4;line-height:1.35;grid-column:1/-1} .hj-gain{display:flex;align-items:baseline;gap:6px;grid-column:1/-1} .hj-gain b{font-size:16px;color:var(--cc);font-variant-numeric:tabular-nums} .hj-gain span{font-size:11px;color:#b9a888}
+  .hj-kit small{grid-column:1/-1;font-size:11px;color:#b9a888}
+  .hj-gold{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;font-size:11.5px;color:#b9a888;margin:0 0 6px} .hj-gold b{color:#e9dcc4} .hj-gold .nt-pb{flex:1;min-width:70px;margin:0}
+  ul.hj-alt{list-style:none;margin:0;padding:0} ul.hj-alt li{padding:4px 0;border-top:1px solid #3d3020;font-size:12px} ul.hj-alt li span{display:block;font-size:10.5px;color:#9c8b6c} ul.hj-alt li b{color:#e9dcc4;font-weight:600} ul.hj-alt li small{display:block;font-size:11px;color:#b9a888}
   .tp-n{font-size:11px;color:#9c8b6c;margin:2px 0 4px;line-height:1.4} .tp-n a{color:#e3c17a} .tp-n b{color:#e9dcc4}
   .ct{padding:7px 0;border-bottom:1px solid #3d3020} .ct:last-of-type{border-bottom:0}
   .ct-h{display:flex;gap:9px;align-items:flex-start;color:#e9dcc4;text-decoration:none} .ct-h:hover b.nt-tt{color:#f0d08a}
@@ -1308,6 +1319,8 @@
       const gt = e.target.closest('[data-gotab]'); if (gt) { e.preventDefault(); ui.tab = gt.dataset.gotab; saveUi(); redraw(true); return; }
       const dr = e.target.closest('a.dl-row');
       if (dr && /^\/deeds/.test(path)) { e.preventDefault(); focusDeed(dr.dataset.deed); return; }
+      const nb = e.target.closest('.nfo-b'); if (nb) { const w = nb.parentElement; const open = !w.classList.contains('open'); body.querySelectorAll('.nfo.open').forEach((x) => x.classList.remove('open')); w.classList.toggle('open', open); nb.setAttribute('aria-expanded', open); return; }
+      if (!e.target.closest('.nfo-pop')) body.querySelectorAll('.nfo.open').forEach((x) => x.classList.remove('open'));
       const ps = e.target.closest('[data-plsort]'); if (ps) { plSort = ps.dataset.plsort; redraw(true); return; }
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.act === 'sync') syncFights(false);

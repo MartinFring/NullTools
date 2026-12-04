@@ -2,6 +2,11 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.20.1
+- Planner: guide text now sits behind an ⓘ button in the header of Training, Happy jump and Best monsters. Hover, focus or click it to read; Esc or a click outside closes it. The button uses the Icons8 "info" icon in all four packs.
+- Happy jump: a tidier kit card (kit, gain, energy and focus on separate lines), and the alternatives are a stacked list instead of a table that overflowed the narrow window.
+- Training: a short verdict, a line for the next programme, and the per-target sweets as a list.
+
 ## 0.20.0 – Happy jump planner
 - New **Happy jump** section in the planner (window and Items hub). It plans one full booster cooldown (48 half-hour slots) taken all at once: tonics for energy, then sweets for focus, then Train max before the quarter hour fades the focus. Taking them back to back means you never sit above max energy, so no regen is lost.
 - It tries every tonic count with every sweet mix. It picks the jump that beats spending the same gold on plain energy by the most, and also shows "with your gold now" and "biggest jump".

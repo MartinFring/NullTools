@@ -65,6 +65,11 @@ document.addEventListener('input', (e) => {
   calcSave(); $('#cout').innerHTML = calcOut();
 });
 document.addEventListener('click', (e) => {
+  const nb = e.target.closest('.nfo-b'); if (nb) { const w = nb.parentElement, open = !w.classList.contains('open'); document.querySelectorAll('.nfo.open').forEach((x) => x.classList.remove('open')); w.classList.toggle('open', open); nb.setAttribute('aria-expanded', open); return; }
+  if (!e.target.closest('.nfo-pop')) document.querySelectorAll('.nfo.open').forEach((x) => x.classList.remove('open'));
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.nfo.open').forEach((x) => x.classList.remove('open')); });
+document.addEventListener('click', (e) => {
   if (view !== 'calc') return;
   const q = e.target.closest('[data-cset]'); if (q) { calcState()[q.dataset.cset] = +q.dataset.v; calcSave(); render(); return; }
   if (e.target.closest('[data-cmine]')) { const sw = calcState().sweets; calc = null; calcState().sweets = sw; calcSave(); render(); return; }
@@ -468,8 +473,8 @@ function renderPlanner() {
   const card = (r, big) => { const rp = NT.planner.recParts(r, { noCat: !big }); return `<a class="pr ${big ? 'big' : ''}" href="#" data-open="${esc(r.link || '')}" data-cat="${esc(r.cat)}">${rp.icon}<span class="pm">${rp.title}${rp.why}</span><span class="go">→</span></a>`; };
   let h = `<section class="pnext"><h3>🧭 Best next things to do <span class="muted small">ranked from your level, bars, gold, inventory, fights, skills, missions and tracked recipes</span></h3><div class="plist">${P.recs.slice(0, 6).map((r) => card(r, true)).join('') || '<div class="empty">Play a little (open Hunting Grounds, Gathering, Inventory) and the planner fills up.</div>'}</div></section>`;
   // training: focus jump calculator
-  if (P.train) h += `<section class="shop ptrain" data-cat="now"><h3>🏋 Training <span class="muted small">a focus jump – sweets push focus over max, then train a big pile of energy at once</span></h3><div class="tpw">${NT.planner.trainHtml(P.train, { esc, fmt: fmtNum, href: abs('training-hall'), calcAttr: 'data-view="calc"' })}</div></section>`;
-  if (P.jump) h += `<section class="shop pjump" data-cat="craft"><h3>🎯 Happy jump <span class="muted small">one full booster cooldown at once – the best gold per stat for where you are now</span></h3><div class="tpw">${NT.planner.jumpHtml(P.jump, { esc, fmt: fmtNum, calcAttr: 'data-view="calc"' })}</div></section>`;
+  if (P.train) { const x = NT.planner.trainHtml(P.train, { esc, fmt: fmtNum, href: abs('training-hall'), calcAttr: 'data-view="calc"' }); h += `<section class="shop ptrain" data-cat="now"><h3><span>🏋 Training <span class="muted small">with the energy you have now</span></span>${NT.planner.infoHtml(x.info)}</h3><div class="tpw">${x.html}</div></section>`; }
+  if (P.jump) { const x = NT.planner.jumpHtml(P.jump, { esc, fmt: fmtNum, calcAttr: 'data-view="calc"' }); h += `<section class="shop pjump" data-cat="craft"><h3><span>🎯 Happy jump <span class="muted small">one full booster cooldown, used all at once</span></span>${NT.planner.infoHtml(x.info)}</h3><div class="tpw">${x.html}</div></section>`; }
   // shopping & crafting: only what the training plan or your tracked recipes call for
   if (P.crafts?.length) {
     h += `<section class="shop pcraft" data-cat="craft"><h3>🧪 Shopping &amp; crafting <span class="muted small">for your training plan and tracked recipes</span></h3><div class="crg">`;

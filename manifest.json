@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "NullTools",
   "short_name": "NullTools",
-  "version": "0.20.0",
+  "version": "0.20.1",
   "description": "Tools for Nullvald: dashboard popup, alerts, hunting efficiency, boss tracker, medical planner and loot log. Read-only \u2013 never plays for you.",
   "icons": {
     "16": "icons/icon16.png",
