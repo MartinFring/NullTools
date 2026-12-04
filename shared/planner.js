@@ -239,7 +239,8 @@
       else if ((m = e.match(/\+\s*([\d,]+)\s*energy/i))) tonics.push({ ...base, kind: 'tonic', energy: +m[1].replace(/,/g, ''), units: Math.max(1, Math.round((cd || 120) / SLOT)), max: SL });
     }
     if (!sweets.length) return null;
-    const withOwned = (list) => list.flatMap((x) => (x.own ? [{ ...x, cost: 0, gold: 0, max: x.own, owned: true }, x] : [x]));
+    // owned copies: nothing to buy, but they count at their replacement cost so owning a few doesn't skew the choice
+    const withOwned = (list) => list.flatMap((x) => (x.own ? [{ ...x, gold: 0, max: x.own, owned: true }, x] : [x]));
     // focus you could add (25-steps, up to 5,000 over your max) and energy (25-steps, up to the 1,000 cap)
     const STEP = 25, NS = Math.ceil(Math.max(3000, Fmax + 5000) / STEP) - Math.floor(Fmax / STEP) + 1, NE = Math.max(0, Math.floor((1000 - Emax) / STEP));
     const SD = mixDP(withOwned(sweets), SL, NS, 'focus', STEP);
@@ -413,12 +414,15 @@
       const mm = String(eff).match(/\+\s*([\d,]+)\s*focus/i); if (!mm) continue;
       const focus = +mm[1].replace(/,/g, ''), cd = NT.items.cooldownMin(r.stats) || 30, g = NT.items.goldOf(r.price);
       const u = Math.max(1, Math.round(cd / 30));
-      const own = have[r.name] || 0;
-      if (own) sweets.push({ name: r.name, r, focus, units: u, cost: 0, max: own, own: true });
-      if (g == null || r.locked === 'never') continue;
+      // sweets on your tracking list (e.g. a happy-jump kit) are spoken for – they're not up for grabs today.
+      // The rest still count at what it costs to replace them: eating a cake you own isn't free.
+      const reserved = NT.items.trackedQty(NT.items.TRACKED, r.name);
+      const own = Math.max(0, (have[r.name] || 0) - reserved);
       const needs = (r.needs || []);
-      const byMats = needs.length ? Math.min(...needs.map((n) => Math.floor((have[n.name] || 0) / n.qty))) : 48;
       const matV = needs.reduce((a, n) => a + (ctx.valueOf?.(n.name) || 0) * n.qty, 0);
+      if (own && g != null) sweets.push({ name: r.name, r, focus, units: u, cost: g + matV, gold: 0, max: own, own: true });
+      if (g == null || r.locked === 'never') continue;
+      const byMats = needs.length ? Math.min(...needs.map((n) => Math.floor((have[n.name] || 0) / n.qty))) : 48;
       if (byMats > 0) sweets.push({ name: r.name, r, focus, units: u, cost: g + matV, gold: g, max: Math.min(48, byMats), needs });
     }
     // what one extra session's worth costs the cheap way: a Stamina Tonic is 25 energy = 5 sessions at full natural focus
@@ -466,7 +470,7 @@
       prog = { ...tr.next, cur: tr.prog, gain, perExtra: tr.next.price / weekly, canBuy: gold != null && gold >= tr.next.price };
     }
     let verdict;
-    if (nowO.best && nowO.sessions >= 20) verdict = 'jump';
+    if (nowO.best && nowO.sessions >= 20 && E >= Emax) verdict = 'jump';
     else if (saveO?.best) verdict = 'save';
     else if (E >= 5) verdict = 'train';
     else verdict = 'wait';

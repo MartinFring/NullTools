@@ -2,6 +2,12 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.23.2
+- Fix: the planner suggested eating sweets you'd bought for your happy jump ("Focus jump: 6× Honey Cake"). It now works like this:
+  - Sweets on your tracking list are reserved and never offered for a quick jump.
+  - Sweets you own are no longer treated as free. They count at what they'd cost to replace, so a small jump has to pay off like a bought one.
+  - A quick "focus jump now" is only suggested when your energy bar is full.
+
 ## 0.23.1
 - Tracker: once your inventory holds the tracked amount, an item moves to **Obtained (done)** ("✓ 12 / 12 in your inventory"). It no longer counts towards "Still to buy" or "Materials to get". Remove items one by one with ×, or all at once with **Clear**.
 
