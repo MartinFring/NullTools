@@ -52,7 +52,6 @@ document.getElementById('syncPrices').addEventListener('click', () => chrome.run
 document.getElementById('syncFights').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'syncFights', full: false }));
 document.getElementById('reimport').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'syncFights', full: true }));
 document.getElementById('openTier').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'tierlist' }));
-document.getElementById('test').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'testNotify' }));
 document.getElementById('csv').addEventListener('click', async () => {
   const fights = (await chrome.storage.local.get(KEYS.fights))[KEYS.fights] || {};
   const rows = [['id', 'time', 'monster', 'region', 'result', 'gold', 'xp', 'items']];

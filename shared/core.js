@@ -8,23 +8,12 @@
     mods: { meters: true, hunt: true, boss: true, medical: true, focus: true, loot: true, deeds: true, missions: true, items: true, planner: true, bag: true },
     keepCrafts: 5,              // tier list: keep healing-recipe materials for this many crafts
     keepBoosters: true,         // tier list: keep every ingredient of sweets/ales/tonics (save them for a training burst)
-    priceCap: 3, priceOutlier: 10, missionReadyAlert: true,    // all of today's missions ready to hand in
-    missionReminderHours: 2,    // remind this long before the daily reset if missions aren't handed in (0 = off)
+    priceCap: 3, priceOutlier: 10,    // all of today's missions ready to hand in
     showWindow: true,           // in-page toolkit window
     // background
     poll: true,                 // check the game in the background when no tab has updated recently
     pollMinutes: 5,
     badge: 'courage',           // energy | courage | health | focus | none
-    // alerts (the game itself already pushes "bar full" – these are extras)
-    alerts: true,
-    alertBars: { energy: true, courage: true, focus: false, health: false },
-    alertMinutes: 5,            // warn this long before a bar fills
-    thresholds: { energy: 0, courage: 0, focus: 0, health: 0 }, // notify when bar reaches ≥ value (0 = off)
-    bossAlerts: true,
-    focusAlert: true,
-    medicalClearAlert: true,
-    boosterClearAlert: false,
-    sound: false,
     // misc
     ironStomach: 0,
     haggler: 0,                 // Haggler Boon rank: market tax 5% − 0.5% per rank
@@ -605,7 +594,7 @@
   /* ---------- storage keys ---------- */
   const KEYS = {
     cfg: 'nt_cfg', snap: 'nt_snap', ui: 'nt_ui', fights: 'nt_fights', mons: 'nt_monsters',
-    bossClaims: 'nt_boss_claims', bossSeen: 'nt_boss_seen', alerted: 'nt_alerted',
+    bossClaims: 'nt_boss_claims', bossSeen: 'nt_boss_seen',
     missions: 'nt_missions', icons: 'nt_icons', lastSync: 'nt_lastsync',
     prices: 'nt_prices', inventory: 'nt_inventory', fullImport: 'nt_fullimport', syncStatus: 'nt_syncstatus',
     marketAt: 'nt_market_at', guild: 'nt_guild', shops: 'nt_shops', skills: 'nt_skills', gold: 'nt_gold', tracked: 'nt_tracked', train: 'nt_train', cal: 'nt_cal', focusPts: 'nt_focus_pts', boons: 'nt_boons',

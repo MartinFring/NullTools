@@ -1,6 +1,5 @@
 /* NullTools – background service worker
  * - keeps the latest game snapshot (sent by open Nullvald tabs, or fetched here when none is open)
- * - fires desktop alerts the game itself doesn't send
  * - shows a number on the toolbar icon
  */
 importScripts('shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js');
@@ -166,24 +165,6 @@ async function syncGuild(force) {
     if (g.missions.length || g.rank) await set({ [KEYS.guild]: g });
   } catch (e) { console.warn('[NullTools] guild sync failed', e); }
 }
-async function missionAlerts(cfg, fire) {
-  if (cfg.mods.missions === false) return;
-  const d = await get([KEYS.guild, KEYS.fights, KEYS.inventory]);
-  const L = NT.missions.live(d[KEYS.guild], d[KEYS.fights], d[KEYS.inventory]);
-  if (!L || L.stale || L.handed >= L.total) return;
-  const day = new Date(NT.missions.dayStartUTC()).toISOString().slice(0, 10);
-  const open = L.total - L.handed;
-  if (cfg.missionReadyAlert && L.ready > 0 && L.left === 0) {
-    await fire(`ms-ready:${day}`, 'Missions ready', `All ${open} remaining mission${open > 1 ? 's are' : ' is'} ready – hand in at the Adventurers' Guild in Nullvald${L.handed + L.ready >= L.total ? ' for your Dawnbreak Elixir' : ''}.`, abs('adventurers-guild'));
-  }
-  const hrs = +cfg.missionReminderHours || 0;
-  if (hrs > 0 && L.resetAt - Date.now() <= hrs * 3600000) {
-    const weekly = L.handed < 4 ? ` Hand in ${4 - L.handed} more to make today count for the weekly goal.` : '';
-    await fire(`ms-expire:${day}`, 'Missions expire soon',
-      `${open} mission${open > 1 ? 's' : ''} not handed in (${L.ready} ready) – they expire at ${clock(L.resetAt / 1000)}.${weekly}`, abs('adventurers-guild'));
-  }
-}
-
 /* ---------------- shop catalog (daily): every recipe with icons, effects and materials ---------------- */
 async function syncShops(force) {
   const cur = (await get(KEYS.shops))[KEYS.shops];
@@ -227,26 +208,6 @@ async function syncGathering(force) {
   catch (e) { console.warn('[NullTools] gathering sync failed', e); }
 }
 
-/* ---------------- alerts ---------------- */
-async function notify(id, title, message, url) {
-  const cfg = await getCfg();
-  chrome.notifications.create(id, {
-    type: 'basic', iconUrl: 'icons/icon128.png', title: 'Nullvald – ' + title, message,
-    priority: 1, silent: !cfg.sound,
-  });
-  if (url) {
-    const map = (await get('nt_notify_urls'))['nt_notify_urls'] || {};
-    map[id] = url;
-    const keys = Object.keys(map); if (keys.length > 50) delete map[keys[0]];
-    await set({ nt_notify_urls: map });
-  }
-}
-chrome.notifications.onClicked.addListener(async (id) => {
-  const map = (await get('nt_notify_urls'))['nt_notify_urls'] || {};
-  openGame(map[id] || abs('home'));
-  chrome.notifications.clear(id);
-});
-
 async function openGame(url) {
   const tabs = await chrome.tabs.query({ url: ['https://www.nullvald.com/*', 'https://nullvald.com/*'] });
   if (tabs.length) {
@@ -255,79 +216,19 @@ async function openGame(url) {
   } else chrome.tabs.create({ url });
 }
 
-async function checkAlerts() {
-  const cfg = await getCfg();
-  const data = await get([KEYS.snap, KEYS.alerted, KEYS.bossClaims, KEYS.bossSeen]);
-  const snap = data[KEYS.snap];
-  if (!snap || !snap.loggedIn) return;
-  const alerted = data[KEYS.alerted] || {};
-  const claims = data[KEYS.bossClaims] || {};
-  const seen = data[KEYS.bossSeen] || {};
-  const t = now();
-  const fire = async (key, title, msg, url) => {
-    if (alerted[key]) return;
-    alerted[key] = Date.now();
-    if (cfg.alerts) await notify(key, title, msg, url);
-  };
-
-  // Bars: "almost full" and custom thresholds
-  for (const [key, b] of Object.entries(snap.bars || {})) {
-    const p = projectBar(b, t);
-    const url = abs(b.href);
-    if (cfg.alertBars[key] && p.fullAt && p.fullAt - t <= cfg.alertMinutes * 60) {
-      await fire(`full:${key}:${p.fullAt}`, `${b.label} almost full`,
-        `${b.label} is full in ${fmtDur(p.fullAt - t)} (${clock(p.fullAt)}). Spend some so it keeps refilling.`, url);
-    }
-    const th = +cfg.thresholds[key] || 0;
-    if (th > 0 && p.cur >= th) {
-      // one alert per climb above the threshold (reset when it drops below)
-      const k = `th:${key}:${th}`;
-      if (!alerted[k]) await fire(k, `${b.label} ${p.cur}/${b.max}`, `${b.label} has reached your alert level (${th}).`, url);
-    } else if (th > 0 && alerted[`th:${key}:${th}`]) delete alerted[`th:${key}:${th}`];
+/* ---------------- bosses: remember when each one was first seen (the window's boss list uses it) ---------------- */
+async function recordBosses() {
+  const data = await get([KEYS.snap, KEYS.bossSeen]);
+  const snap = data[KEYS.snap]; if (!snap || !snap.loggedIn) return;
+  const seen = data[KEYS.bossSeen] || {}, t = now();
+  let changed = false;
+  for (const b of snap.bosses || []) {
+    if (b.end && b.end < t) continue;
+    const key = `${b.name}|${b.end}`;
+    if (!seen[key]) { seen[key] = { ...b, firstSeen: t }; changed = true; }
   }
-
-  // Bonus focus (sweets) fading at the quarter hour
-  if (cfg.focusAlert && snap.bars.focus) {
-    const p = projectBar(snap.bars.focus, t);
-    const fade = nextQuarterHour(t);
-    if (p.over > 0 && fade - t <= 180) {
-      await fire(`focusfade:${fade}`, 'Bonus focus fading', `${p.over} focus above your max fades at ${clock(fade)}. Train now!`, abs('training-hall'));
-    }
-  }
-
-  // Cooldowns clearing
-  for (const [label, on] of [['medical', cfg.medicalClearAlert], ['booster', cfg.boosterClearAlert]]) {
-    const cd = snap.cds && snap.cds[label];
-    if (on && cd && cd.end && cd.end <= t && t - cd.end < 3600) {
-      await fire(`cdclear:${label}:${cd.end}`, `${label[0].toUpperCase() + label.slice(1)} cooldown clear`,
-        `Your ${label} cooldown has run out.`, abs('inventory'));
-    }
-  }
-
-  // Bosses
-  if (cfg.bossAlerts) {
-    for (const b of snap.bosses || []) {
-      if (b.end && b.end < t) continue;
-      const key = `${b.name}|${b.end}`;
-      if (seen[key]) continue;
-      seen[key] = { ...b, firstSeen: t };
-      const onCd = claims[b.name] && t - claims[b.name] < BOSS_CLAIM_CD;
-      const outgrown = snap.level && b.level && snap.level > b.level + 15;
-      if (!onCd && !outgrown) {
-        await fire(`boss:${key}`, 'Boss awake!',
-          `${b.name}${b.region ? ' in ' + b.region : ''}${b.level ? ' (Lv ' + b.level + ')' : ''}` +
-          `${b.left != null ? ` – ${b.left} of ${b.total} left` : ''}${b.end ? ', leaves at ' + clock(b.end) : ''}.`, abs(b.href));
-      }
-    }
-    for (const k of Object.keys(seen)) if (seen[k].end && seen[k].end < t - 86400) delete seen[k];
-  }
-
-  await missionAlerts(cfg, fire);
-
-  // prune
-  const cutoff = Date.now() - 3 * 86400000;
-  for (const k of Object.keys(alerted)) if (alerted[k] < cutoff) delete alerted[k];
-  await set({ [KEYS.alerted]: alerted, [KEYS.bossSeen]: seen });
+  for (const k of Object.keys(seen)) if (seen[k].end && seen[k].end < t - 86400) { delete seen[k]; changed = true; }
+  if (changed) await set({ [KEYS.bossSeen]: seen });
 }
 
 /* ---------------- toolbar badge ---------------- */
@@ -358,7 +259,7 @@ async function updateBadge() {
 /* ---------------- wiring ---------------- */
 async function tick() {
   await poll(false);
-  await checkAlerts();
+  await recordBosses();
   await updateBadge();
   const cfg = await getCfg();
   const d = await get([KEYS.snap, KEYS.lastSync, KEYS.fullImport]);
@@ -399,9 +300,10 @@ async function afterSelfUpdate() {
   for (const t of tabs) chrome.tabs.reload(t.id).catch(() => {});
   const pages = await chrome.tabs.query({ url: chrome.runtime.getURL('*') }).catch(() => []);
   for (const t of pages) chrome.tabs.reload(t.id).catch(() => {});
-  chrome.notifications?.create('nt-updated', { type: 'basic', iconUrl: 'icons/icon128.png', title: 'NullTools updated', message: `v${u.from} → v${u.to} – game tabs refreshed.`, silent: true });
+  // (the window shows the new version in its menu – no desktop notification)
 }
 
+chrome.runtime.onInstalled.addListener(() => chrome.storage.local.remove(['nt_alerted', 'nt_notify_urls']));
 chrome.runtime.onInstalled.addListener(async () => {
   afterSelfUpdate();
   const cfg = (await get(KEYS.cfg))[KEYS.cfg];
@@ -413,7 +315,7 @@ chrome.runtime.onStartup.addListener(() => { chrome.alarms.create('tick', { peri
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'tick') { devCheck(); tick(); } });
 
 chrome.storage.onChanged.addListener((changes) => {
-  if (changes[KEYS.snap] || changes[KEYS.cfg]) { updateBadge(); if (changes[KEYS.snap]) checkAlerts(); }
+  if (changes[KEYS.snap] || changes[KEYS.cfg]) { updateBadge(); if (changes[KEYS.snap]) recordBosses(); }
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -429,7 +331,6 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     else if (msg.type === 'syncDeeds') { await syncDeeds(true); reply({ ok: true }); }
     else if (msg.type === 'storeDeeds') { await storeDeeds(msg.list); reply({ ok: true }); }
     else if (msg.type === 'syncPrices') { await syncPrices(true); reply({ ok: true }); }
-    else if (msg.type === 'testNotify') { await notify('test:' + Date.now(), 'Test', 'Notifications from NullTools are working.'); reply({ ok: true }); }
     else reply({ ok: false });
   })();
   return true;

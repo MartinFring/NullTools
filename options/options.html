@@ -59,29 +59,8 @@
     <h3>Toolbar &amp; background</h3>
     <div class="opt"><label for="badge">Number on the toolbar icon</label>
       <select id="badge" data-k="badge"><option value="courage">Courage</option><option value="energy">Energy</option><option value="health">Health</option><option value="focus">Focus</option><option value="none">Nothing</option></select></div>
-    <div class="opt"><label for="poll">Check the game in the background <small>When no Nullvald tab has updated recently, NullTools loads your home page quietly to keep the dashboard and alerts fresh.</small></label><input type="checkbox" id="poll" data-k="poll"></div>
+    <div class="opt"><label for="poll">Check the game in the background <small>When no Nullvald tab has updated recently, NullTools loads your home page quietly to keep the dashboard fresh.</small></label><input type="checkbox" id="poll" data-k="poll"></div>
     <div class="opt"><label for="pollMinutes">Background check every (minutes)</label><input type="number" id="pollMinutes" min="2" max="60" data-k="pollMinutes"></div>
-  </section>
-
-  <section>
-    <h3>Alerts <small>The game already notifies when a bar is full – these are extras</small></h3>
-    <div class="opt"><label for="alerts">Desktop alerts on <small>Master switch (also the 🔔 in the popup)</small></label><input type="checkbox" id="alerts" data-k="alerts"></div>
-    <div class="opt"><label for="alertMinutes">"Almost full" warning, minutes before full</label><input type="number" id="alertMinutes" min="0" max="240" data-k="alertMinutes"></div>
-    <div class="grid4">
-      <div><b>Energy</b><label>Almost full<input type="checkbox" data-k="alertBars.energy"></label><label>At ≥<input type="number" min="0" data-k="thresholds.energy"></label></div>
-      <div><b>Courage</b><label>Almost full<input type="checkbox" data-k="alertBars.courage"></label><label>At ≥<input type="number" min="0" data-k="thresholds.courage"></label></div>
-      <div><b>Health</b><label>Almost full<input type="checkbox" data-k="alertBars.health"></label><label>At ≥<input type="number" min="0" data-k="thresholds.health"></label></div>
-      <div><b>Focus</b><label>Almost full<input type="checkbox" data-k="alertBars.focus"></label><label>At ≥<input type="number" min="0" data-k="thresholds.focus"></label></div>
-    </div>
-    <p class="muted" style="font-size:12px;margin:2px 0 6px">"At ≥" sends one alert each time the bar climbs to that value (0 = off), e.g. courage at 20 for a hunting session.</p>
-    <div class="opt"><label for="bossAlerts">New boss awake <small>Skips bosses you've outgrown or are still on claim cooldown for</small></label><input type="checkbox" id="bossAlerts" data-k="bossAlerts"></div>
-    <div class="opt"><label for="missionReadyAlert">All missions ready to hand in</label><input type="checkbox" id="missionReadyAlert" data-k="missionReadyAlert"></div>
-    <div class="opt"><label for="missionReminderHours">Remind me this many hours before missions expire <small>Midnight UTC · 0 = off</small></label><input type="number" id="missionReminderHours" min="0" max="12" data-k="missionReminderHours"></div>
-    <div class="opt"><label for="focusAlert">Bonus focus about to fade <small>3 minutes before the quarter hour</small></label><input type="checkbox" id="focusAlert" data-k="focusAlert"></div>
-    <div class="opt"><label for="medicalClearAlert">Medical cooldown cleared</label><input type="checkbox" id="medicalClearAlert" data-k="medicalClearAlert"></div>
-    <div class="opt"><label for="boosterClearAlert">Booster cooldown cleared</label><input type="checkbox" id="boosterClearAlert" data-k="boosterClearAlert"></div>
-    <div class="opt"><label for="sound">Play sound with alerts</label><input type="checkbox" id="sound" data-k="sound"></div>
-    <div class="btns"><button class="btn" id="test">Send test alert</button></div>
   </section>
 
   <section>

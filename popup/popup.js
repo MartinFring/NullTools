@@ -29,17 +29,13 @@ document.addEventListener('click', (e) => {
   if (el) { e.preventDefault(); open(el.dataset.open); }
 });
 NT.ICONS.iconize($('#quick'));
-for (const [id, ic] of [['refresh', 'refresh'], ['bell', 'bell'], ['settings', 'settings']]) $('#' + id).innerHTML = NT.ICONS.span(ic);
+for (const [id, ic] of [['refresh', 'refresh'], ['settings', 'settings']]) $('#' + id).innerHTML = NT.ICONS.span(ic);
 { const st = document.createElement('style'); st.textContent = NT.deeds.DL_CSS + NT.missions.MS_CSS; document.head.appendChild(st); }
 $('#settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
 $('#refresh').addEventListener('click', async () => {
   $('#refresh').textContent = '…';
   await chrome.runtime.sendMessage({ type: 'refresh' });
   $('#refresh').textContent = '⟳';
-});
-$('#bell').addEventListener('click', async () => {
-  cfg.alerts = !cfg.alerts;
-  await chrome.storage.local.set({ [KEYS.cfg]: cfg });
 });
 
 const icon = (kind, name, fallback) => {
@@ -68,8 +64,6 @@ document.addEventListener('toggle', (e) => {
 
 function render() {
   const snap = data[KEYS.snap];
-  $('#bell').classList.toggle('off', !cfg.alerts);
-  $('#bell').title = cfg.alerts ? 'Alerts on – click to mute' : 'Alerts muted – click to turn on';
   if (!snap) {
     $('#main').innerHTML = `<div class="note">No data yet. Open Nullvald once (logged in) and NullTools will start tracking.</div>`;
     return;
@@ -120,9 +114,8 @@ function render() {
   for (const key of ['energy', 'courage', 'health', 'focus']) {
     const b = snap.bars[key]; if (!b) continue;
     const p = projectBar(b, t); const full = p.cur >= b.max;
-    const th = +cfg.thresholds[key] || 0;
-    top += `<a href="#" class="tile ${key} ${full ? 'full' : ''}" data-open="${esc(b.href)}" title="${esc(`${b.label} ${p.cur}/${b.max}${full ? '' : ' · full at ' + clock(p.fullAt)}${th ? ' · alert at ' + th : ''}`)}">
-      <span class="tl1">${META[key][0]} ${META[key][1]}${cfg.alertBars?.[key] ? ' <span class="bell">🔔</span>' : ''}</span>
+    top += `<a href="#" class="tile ${key} ${full ? 'full' : ''}" data-open="${esc(b.href)}" title="${esc(`${b.label} ${p.cur}/${b.max}${full ? '' : ' · full at ' + clock(p.fullAt)}`)}">
+      <span class="tl1">${META[key][0]} ${META[key][1]}</span>
       <span class="big">${p.cur}<small>/${b.max}</small></span><span class="tb"><i style="width:${Math.min(100, (p.cur / b.max) * 100)}%"></i></span>
       <span class="tl2">${full ? (p.over ? 'FULL +' + p.over : 'FULL') : 'full in ' + fmtDur(p.fullAt - t)}</span></a>`;
   }

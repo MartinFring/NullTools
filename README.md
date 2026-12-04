@@ -75,7 +75,7 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
   - **Market:** fair prices, trends, and flags for odd trades.
   - **Tracked:** recipes you're farming for.
 - **Look settings:** eight themes (Brass, Midnight, Parchment, Modern dark, Modern light, Forest, Crimson, High contrast), accent colours, five Icons8 icon styles (iOS outline, iOS filled, Colour, Glossy, Pixel), heading and body fonts, density, corners, opacity and an Alt+N hotkey.
-- **Alerts and toolbar badge** for full bars, bosses, missions and cooldowns.
+- **Toolbar badge** with the bar of your choice (courage by default).
 
 ## Install (Chrome / Edge / Brave)
 1. Download this repository (green **Code** button → **Download ZIP**, or `git clone https://github.com/MartinFring/NullTools.git`) and keep the folder somewhere permanent – Chrome loads it from there.

@@ -1,5 +1,5 @@
 /* NullTools – content script (runs on nullvald.com pages)
- * - sends the page's game snapshot to the extension (dashboard + alerts)
+ * - sends the page's game snapshot to the extension (dashboard)
  * - hunting efficiency on /hunting-grounds
  * - loot & drop log from the Fight log
  * - boss claim tracking, mission tracking, item/monster icon library
@@ -803,7 +803,7 @@
       const b = s.bars[key]; if (!b) continue;
       const p = projectBar(b, t); const full = p.cur >= b.max;
       h += `<a class="tile ${key} ${full ? 'full' : ''}" href="${esc(abs(b.href))}" title="${esc(`${b.label}: ${p.cur}/${b.max}${p.fullAt ? ' · full at ' + clock(p.fullAt) : ''} – click to open where you spend it`)}">
-        <span class="tl1">${META[key][0]} ${esc(META[key][1])}${cfg.alertBars[key] ? ' <span class="bell">🔔</span>' : ''}</span>
+        <span class="tl1">${META[key][0]} ${esc(META[key][1])}</span>
         <span class="big">${p.cur}<small>/${b.max}</small></span>
         <span class="tb"><i style="width:${Math.min(100, (p.cur / b.max) * 100)}%"></i></span>
         <span class="tl2">${full ? (p.over ? `FULL +${p.over}` : 'FULL') : 'full in ' + fmtDur(p.fullAt - t)}</span></a>`;
@@ -1441,7 +1441,7 @@
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
   .tile{display:flex;flex-direction:column;gap:3px;padding:8px 9px;border:1px solid #4a3a25;border-radius:9px;background:rgba(0,0,0,.22);text-decoration:none;color:#e9dcc4;transition:border-color .15s}
   .tile:hover{border-color:#d9a441}
-  .tile .tl1{font-size:12.5px;font-weight:600;color:#b9a888} .tile .bell{font-size:9px}
+  .tile .tl1{font-size:12.5px;font-weight:600;color:#b9a888}
   .tile .big{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1;color:#f0d08a} .tile .big small{font-size:14px;color:#9c8b6c;font-weight:500}
   .tile .tb{height:6px;border-radius:4px;background:rgba(0,0,0,.4);overflow:hidden} .tile .tb i{display:block;height:100%;border-radius:4px;transition:width .4s}
   .tile.energy .tb i{background:linear-gradient(90deg,#3a8f3a,#6fcf5a)} .tile.courage .tb i{background:linear-gradient(90deg,#b25a1c,#f08a2a)}

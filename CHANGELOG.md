@@ -2,6 +2,11 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.26.0 – No more alerts
+- **Desktop alerts and notifications are gone:** bars almost full, custom thresholds, bosses awake, missions ready or about to expire, bonus focus fading, cooldowns cleared, the update notice and the test alert. The game already tells you when a bar is full.
+- Removed with them: the 🔔 button in the popup, the bells on the bar tiles, the whole Alerts section in Settings, and the extension's "notifications" permission.
+- The boss list still remembers when each boss was first seen. Leftover alert data from older versions is cleared on update.
+
 ## 0.25.0 – More ways to make it yours
 - **Four new themes:** Modern dark (neutral graphite with an indigo accent), Modern light (clean white), Forest and Crimson. That makes eight, and every text colour in them meets 4.5:1 contrast.
 - **Accent colour:** keep the theme's own, or lay Gold, Amber, Rose, Violet, Blue, Teal or Green over any theme. Light themes automatically get a darker shade so text stays readable.
