@@ -2,6 +2,9 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.18.1
+- Training plan: the saved-energy jump now counts the regen you lose while sitting above max energy and waiting for booster room for the sweets (5 energy per 15 min). Torn's training guides warn about the same cost of stacking.
+
 ## 0.18.0 – Training plan and honest sell values
 - **Training (focus jump):** a new planner section, like a happy jump in Torn. Using the wiki's focus multipliers (100 = ×1.35 up to 3,000 = ×2.72), it works out how many extra stats a pile of sweets buys for your energy right now, and with a saved-up bar plus a day of tonics.
   - It only recommends a jump when the extra stats cost less per session than plain energy from tonics. It picks the cheapest mix of sweets that fits your booster cooldown.

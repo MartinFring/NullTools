@@ -168,29 +168,37 @@
       .sort((a, b) => a.per - b.per)[0];
     const bench = (tonic ? tonic.per : 120) / focusMult(Fmax);
     // energy: the pile you'd train; extraGold: what it cost to get there (tonics); vs: what you'd train without the plan
-    const option = (energy, extraGold = 0, vsEnergy = energy) => {
-      const base = trainGain(vsEnergy, F), plain = trainGain(energy, F);
+    // energy: the pile you'd train; extraGold: what it cost to get there (tonics); vs: what you'd train without the plan;
+    // lostFor(minutesOfSweets): energy regen lost while you sit above max waiting for booster room (Torn: stacking wastes regen)
+    const option = (energy, extraGold = 0, vsEnergy = energy, { roomUnits = units, lostFor = () => 0 } = {}) => {
+      const plain = trainGain(energy, F);
       const opts = [];
       for (const T of [250, 500, 750, 1000, 1500, 2000, 3000]) {
         if (T <= F + 25) continue;
-        const sol = units ? cheapestSweets(sweets, T - F, units) : null;
+        const sol = roomUnits ? cheapestSweets(sweets, T - F, roomUnits) : null;
         if (!sol || !sol.picks) continue;
+        const lost = lostFor(sol.picks.reduce((a, p) => a + p.units * p.n * 30, 0));
+        const base = trainGain(vsEnergy + lost, F);
         const g = trainGain(energy, T), extra = g.g - base.g;
         if (extra <= 0) continue;
         const gold = sol.picks.reduce((a, p) => a + (p.gold || 0) * p.n, 0) + extraGold;
-        opts.push({ T, cost: sol.cost + extraGold, gold, picks: sol.picks, extra, pct: (g.g - plain.g) / plain.g, perExtra: (sol.cost + extraGold) / extra, mult: focusMult(T) });
+        opts.push({ T, cost: sol.cost + extraGold, gold, picks: sol.picks, extra, lost, pct: (g.g - plain.g) / plain.g, perExtra: (sol.cost + extraGold) / extra, mult: focusMult(T) });
       }
       const affordable = opts.filter((o) => gold == null || o.gold <= gold);
       const good = affordable.filter((o) => o.perExtra <= bench);
       const best = good.sort((a, b) => b.extra - a.extra)[0] || null;
-      return { energy, extraGold, sessions: plain.n, base: base.g, opts, best, cheapest: [...affordable].sort((a, b) => a.perExtra - b.perExtra)[0] || null };
+      return { energy, extraGold, sessions: plain.n, base: trainGain(vsEnergy, F).g, opts, best, cheapest: [...affordable].sort((a, b) => a.perExtra - b.perExtra)[0] || null };
     };
     const nowO = option(E);
     // saving up: a full bar plus a day of tonics (12 × 25 energy) – their price counts against the jump
     const tonicN = tonic ? Math.min(12, Math.floor((1000 - Math.max(Emax, E)) / 25)) : 0;
     const tonicGold = tonic ? tonicN * NT.items.goldOf(tonic.r.price) : 0;
     const saved = Math.min(1000, Math.max(Emax, E) + tonicN * 25);
-    const saveO = saved > E + 50 ? option(saved, tonicGold, E) : null;
+    // drink the tonics in one go (bulk use stops once the 24 h booster cooldown is full), then wait for room for the
+    // sweets – energy above max doesn't refill meanwhile: 5 per 15 min lost
+    const cdAfter = Math.min(cdLeftMin + tonicN * 120, 1440 + 119);
+    const lostFor = (sweetMin) => { const wait = Math.max(0, cdAfter + sweetMin - 1440 - 29); return Math.floor(wait / 15) * 5; };
+    const saveO = saved > E + 50 ? option(saved, tonicGold, Math.max(E, Emax), { roomUnits: 48, lostFor }) : null;
     // programme upgrade: a permanent multiplier – worth more than any single jump
     let prog = null;
     if (tr?.next && tr.prog) {
@@ -218,7 +226,7 @@
       h += `<div class="tp-v no">Booster cooldown is full – no sweets until it drops. Train at your natural focus for now.</div>`;
     } else if (T.verdict === 'save') {
       const o = T.save.best;
-      h += `<div class="tp-v">Not worth sweets for ${T.now.sessions} sessions${T.now.cheapest ? ` (~${fmt(Math.round(T.now.cheapest.perExtra))}g per extra session's worth)` : ''}. <b>Save up first:</b> fill your bar${T.tonicN ? ` and drink ${T.tonicN} ${esc(T.tonic.r.name)}s` : ''} to ${fmt(T.saved)} energy, then ${sw(o)} → focus ${fmt(o.T)}: <b>≈ +${Math.round(o.pct * 100)}%</b> on those ${Math.floor(T.saved / 5)} sessions, ${fmt(o.gold)}g in all.<small>Let energy fill, then drink tonics over a day – energy above max never fades (but doesn't refill either). Sweets and tonics share the 24 h booster cooldown, so leave room for the sweets. ${benchTxt}</small></div>`;
+      h += `<div class="tp-v">Not worth sweets for ${T.now.sessions} sessions${T.now.cheapest ? ` (~${fmt(Math.round(T.now.cheapest.perExtra))}g per extra session's worth)` : ''}. <b>Save up first:</b> fill your bar${T.tonicN ? ` and drink ${T.tonicN} ${esc(T.tonic.r.name)}s` : ''} to ${fmt(T.saved)} energy, then ${sw(o)} → focus ${fmt(o.T)}: <b>≈ +${Math.round(o.pct * 100)}%</b> on those ${Math.floor(T.saved / 5)} sessions, ${fmt(o.gold)}g in all.<small>Let your bar fill (free), drink the tonics, then wait for booster room for the sweets${o.lost ? ` – about ${fmt(o.lost)} energy of regen is lost while you sit above max, already counted` : ''}. Like Torn: don't sit on stacked energy longer than you need. ${benchTxt}</small></div>`;
     } else {
       h += `<div class="tp-v no">Train at your natural focus – sweets wouldn't pay off yet${T.now.cheapest ? ` (~${fmt(Math.round(T.now.cheapest.perExtra))}g per extra session's worth vs ~${fmt(Math.round(T.bench))}g for plain energy)` : ''}. Keep focus near its max by not training it dry.</div>`;
     }
