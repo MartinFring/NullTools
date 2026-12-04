@@ -50,7 +50,7 @@
       for (const k of ['theme', 'hfont', 'bfont', 'density', 'corners', 'icons']) if (n[k] && n[k] !== ui[k]) { ui[k] = n[k]; changed = true; }
       if (changed && win) { applyLook(); if (!win.querySelector('.menu').hidden) renderMenu(); }
     });
-    if (ch[KEYS.tracked]) { self.NT.items.setTracked(cache[KEYS.tracked]); planCache = null; if (/^\/shops\//.test(location.pathname) && typeof shopTrackButtons === 'function') safe(shopTrackButtons); }
+    if (ch[KEYS.tracked]) { self.NT.items.setTracked(cache[KEYS.tracked]); planCache = null; if (/^\/shops\//.test(location.pathname) && typeof shopTrackButtons === 'function') safe(shopTrackButtons); if (typeof markTracked === 'function' && /^\/(shops|inventory|market)/.test(location.pathname)) safe(() => markTracked()); const nt = document.querySelector('.tab.nt-tab'); if (nt) { const n = Object.keys(cache[KEYS.tracked] || {}).length; nt.innerHTML = `${self.NT.ICONS ? self.NT.ICONS.span('xp') : ''}Tracking list${n ? ` (${n})` : ''}`; } }
     if (ch[KEYS.fights]) fights = cache[KEYS.fights] || {};
     if (ch[KEYS.icons]) icons = normIcons(cache[KEYS.icons]);
     if (ch[KEYS.prices] || ch[KEYS.inventory]) safe(marketEnhance);
@@ -639,7 +639,7 @@
         save(KEYS.shops, cat);
       }
     }
-    shopTrackButtons();
+    shopTrackButtons(); shopTrackTab(); markTracked();
     const m = location.hash.match(/^#nt-item-(\d+)/);
     if (m) {
       const form = document.querySelector(`form.shop-item input[name="item"][value="${m[1]}"]`)?.closest('form');
@@ -653,15 +653,82 @@
     }
   }
 
+  /* "In tracking list" badge on every item the list holds – shop cards, Inventory rows, Marketplace rows and item pages */
+  const STAR = () => (self.NT.ICONS ? self.NT.ICONS.span('xp') : '★');
+  const trkBadge = (q) => `<span class="nt-trk-badge" title="On your NullTools tracking list${q > 1 ? ` (×${q})` : ''}">${STAR()}In tracking list${q > 1 ? ` ×${q}` : ''}</span>`;
+  function pageTrkCss() {
+    if (document.getElementById('nt-trk-css')) return;
+    const st = document.createElement('style'); st.id = 'nt-trk-css';
+    st.textContent = (self.NT.ICONS?.CSS || '') + `
+      .nt-trkb{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-basis:100%;margin-top:6px;white-space:nowrap}
+      form.shop-item .row{flex-wrap:wrap}
+      .nt-trkb .ni{width:15px;height:15px} .nt-trkb.on{border-color:#e0b45a;color:#f0d08a;box-shadow:inset 0 0 0 1px #e0b45a}
+      .nt-trk-badge{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px 1px 5px;border-radius:9px;font-size:11px;font-weight:600;line-height:1.5;vertical-align:2px;
+        color:#f0d08a;background:rgba(224,180,90,.14);border:1px solid rgba(224,180,90,.45);white-space:nowrap;font-family:inherit;letter-spacing:0;text-transform:none}
+      .nt-trk-badge .ni{width:12px;height:12px}
+      form.shop-item{position:relative} form.shop-item>.nt-trk-badge{position:absolute;top:10px;right:10px;margin:0}
+      .tab.nt-tab{display:inline-flex;align-items:center;gap:6px} .tab.nt-tab .ni{width:15px;height:15px}
+      .nt-trk-empty{padding:18px;opacity:.85}`;
+    document.head.appendChild(st);
+  }
+  function markTracked(root = document) {
+    pageTrkCss();
+    const T = load(KEYS.tracked, {}) || {}, q = (n) => self.NT.items.trackedQty(T, n);
+    root.querySelectorAll('.nt-trk-badge').forEach((b) => b.remove());
+    const put = (el, name, where = 'afterend') => { const n = q(name); if (n && el) el.insertAdjacentHTML(where, trkBadge(n)); };
+    for (const f of root.querySelectorAll('form.shop-item')) put(f, f.querySelector('h3')?.textContent.trim(), 'afterbegin');
+    for (const b of root.querySelectorAll('.item-row .item-info > b')) put(b, b.textContent.trim());
+    for (const b of root.querySelectorAll('table.market-browse td:first-child a b')) put(b.parentElement, b.textContent.trim());
+    if (/^\/market/.test(location.pathname) && /view=/.test(location.search)) { const h2 = root.querySelector('main h2'); if (h2) put(h2.firstChild ? h2 : null, h2.childNodes[0]?.textContent.trim(), 'beforeend'); }
+  }
+
+  /* Shops: a "Tracking list" tab next to the shop tabs – every tracked item's real shop card in one place.
+   * The cards are the game's own Buy forms (fetched from each shop page), pointed back at their shop. */
+  function shopTrackTab() {
+    const tabs = document.querySelector('main .tabs'); if (!tabs || tabs.querySelector('.nt-tab')) return;
+    const T = load(KEYS.tracked, {}) || {}, n = Object.keys(T).length;
+    const a = document.createElement('a'); a.className = 'tab nt-tab'; a.href = '#nt-tracked';
+    a.innerHTML = `${STAR()}Tracking list${n ? ` (${n})` : ''}`;
+    a.addEventListener('click', (e) => { e.preventDefault(); history.replaceState(null, '', '#nt-tracked'); showTrackPanel(); });
+    tabs.appendChild(a);
+    if (location.hash === '#nt-tracked') showTrackPanel();
+  }
+  async function showTrackPanel() {
+    const tabs = document.querySelector('main .tabs'); if (!tabs) return;
+    tabs.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.classList.contains('nt-tab')));
+    // hide the current shop's content, keep the title row and the tabs
+    let el = tabs.nextElementSibling;
+    while (el) { if (!el.classList.contains('nt-trk-panel')) { el.dataset.ntHidden = '1'; el.style.display = 'none'; } el = el.nextElementSibling; }
+    let panel = document.querySelector('.nt-trk-panel');
+    if (!panel) { panel = document.createElement('div'); panel.className = 'nt-trk-panel'; tabs.after(panel); }
+    const T = Object.values(load(KEYS.tracked, {}) || {});
+    if (!T.length) { panel.innerHTML = `<div class="card nt-trk-empty">Nothing on your tracking list yet. Press <b>Add to tracking list</b> under any item's Buy button.</div>`; return; }
+    panel.innerHTML = `<h2 class="section-title">Tracking list</h2><div class="shop-grid shop-grid-4"></div><p class="muted small">Buying from here works like buying in the item's own shop – you'll land on that shop afterwards.</p>`;
+    const grid = panel.querySelector('.shop-grid');
+    const byPath = {};
+    for (const t of T) (byPath[t.path || ''] ||= []).push(t);
+    for (const [p, items] of Object.entries(byPath)) {
+      let doc = null;
+      if (p) { try { doc = new DOMParser().parseFromString(await (await fetch(abs(p), { credentials: 'include' })).text(), 'text/html'); } catch (e) { doc = null; } }
+      for (const t of items) {
+        const form = doc && t.id ? doc.querySelector(`form.shop-item input[name="item"][value="${t.id}"]`)?.closest('form') : null;
+        if (form) {
+          const f = document.importNode(form, true);
+          f.setAttribute('action', abs(p));
+          f.querySelectorAll('img[src]').forEach((im) => im.setAttribute('src', abs(im.getAttribute('src'))));
+          const qty = f.querySelector('input[name="qty"]'); if (qty) qty.value = Math.max(1, t.qty || 1);
+          grid.appendChild(f);
+        } else {
+          grid.insertAdjacentHTML('beforeend', `<div class="card shop-item"><h3>${esc(t.name)}</h3><p class="muted small">Couldn't load its shop card.</p><a class="btn" href="${esc(abs((t.path || 'shops') + (t.id ? '#nt-item-' + t.id : '')))}">Open its shop</a></div>`);
+        }
+      }
+    }
+    shopTrackButtons(); markTracked(panel);
+  }
+
   // "Track" next to every Buy button: puts the item (at the amount in the quantity box) on your tracking list
   function shopTrackButtons() {
-    if (!document.getElementById('nt-trk-css')) {
-      const st = document.createElement('style'); st.id = 'nt-trk-css';
-      st.textContent = (self.NT.ICONS?.CSS || '') + `.nt-trkb{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-basis:100%;margin-top:6px;white-space:nowrap}
-        form.shop-item .row{flex-wrap:wrap}
-        .nt-trkb .ni{width:15px;height:15px} .nt-trkb.on{border-color:#e0b45a;color:#f0d08a;box-shadow:inset 0 0 0 1px #e0b45a}`;
-      document.head.appendChild(st);
-    }
+    pageTrkCss();
     const T = load(KEYS.tracked, {}) || {}, cat = load(KEYS.shops)?.items || {};
     for (const form of document.querySelectorAll('form.shop-item')) {
       const id = form.querySelector('input[name="item"]')?.value, name = form.querySelector('h3')?.textContent.trim();
@@ -675,7 +742,7 @@
           const cur = self.NT.items.trackedQty(load(KEYS.tracked, {}), name);
           const r = cat[id] || { id, name, path: path.slice(1) + location.search };
           trackSet(r, cur ? 0 : Math.max(1, +form.querySelector('input[name="qty"]')?.value || 1));
-          shopTrackButtons();
+          shopTrackButtons(); markTracked();
         });
         row.appendChild(b);
       }
@@ -905,7 +972,14 @@
       const tl = r.link === 'tool' || r.link === 'tierlist';
       return `<a class="pl" href="${esc(tl ? '#' : abs(r.link || ''))}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''} title="${esc(r.why)}" data-cat="${esc(r.cat)}">${(rp = PL.recParts(r)).icon}<span class="pm">${rp.title}${rp.why}</span></a>`;
     };
-    const sec = (cat, title, sub, body, info) => body ? `<section class="pls" data-cat="${cat}"><h6><span>${title}${sub ? ` <span class="sub">${sub}</span>` : ''}</span>${info ? PL.infoHtml(info) : ''}</h6>${body}</section>` : '';
+    // each section can be hidden to its header (and a one-line summary); remembered per section
+    const folded = new Set(ui.plFold || []);
+    const sec = (cat, title, sub, body, info, summary) => {
+      if (!body) return '';
+      const key = title.replace(/&amp;/g, '&'), isF = folded.has(key);
+      const fold = `<button type="button" class="fold-b" data-fold="${esc(key)}" aria-expanded="${!isF}" title="${isF ? 'Show' : 'Hide'} ${esc(key)}">${isF ? 'Show' : (self.NT.ICONS ? self.NT.ICONS.span('minimize') : '–')}</button>`;
+      return `<section class="pls ${isF ? 'folded' : ''}" data-cat="${cat}"><h6><span>${title}${sub ? ` <span class="sub">${sub}</span>` : ''}</span><span class="h6b">${info && !isF ? PL.infoHtml(info) : ''}${fold}</span></h6>${isF ? (summary ? `<div class="pls-sum" data-fold="${esc(key)}">${summary}</div>` : '') : body}</section>`;
+    };
     let h = '';
 
     // 1. do now – full bars, missions to hand in, bosses, repairs
@@ -913,9 +987,14 @@
 
     // 1b. training – when a focus jump pays off (sweets push focus over max, then train a big pile of energy)
     const T = P.train;
-    if (T) { const x = PL.trainHtml(T, { esc, fmt: NT.fmtNum, href: abs('training-hall') }); h += sec('now', 'Training', '', x.html, x.info); }
+    if (T) { const x = PL.trainHtml(T, { esc, fmt: NT.fmtNum, href: abs('training-hall') }); h += sec('now', 'Training', '', x.html, x.info, `${T.E}/${T.Emax} energy · ${Math.round(T.F)}/${T.Fmax} focus${T.verdict === 'jump' ? ' · <b>sweets pay off now</b>' : ''}`); }
 
-    if (P.jump) { const x = PL.jumpHtml(P.jump, { esc, fmt: NT.fmtNum }); h += sec('craft', 'Happy jump', '', x.html, x.info); }
+    if (P.jump) {
+      const x = PL.jumpHtml(P.jump, { esc, fmt: NT.fmtNum }), B = P.jump.best;
+      const kit = B ? [B.n ? `${B.n}× ${B.t.name}` : '', ...B.picks.map((p) => `${p.n}× ${p.name}`)].filter(Boolean).join(' + ') : '';
+      const onList = B && [B.n ? { name: B.t.name, qty: B.n } : null, ...B.picks.map((p) => ({ name: p.name, qty: p.n }))].filter(Boolean).every((k) => self.NT.items.trackedQty(load(KEYS.tracked, {}), k.name) >= k.qty);
+      h += sec('craft', 'Happy jump', '', x.html, x.info, B ? `${P.jump.ready ? '<b>Ready</b> · ' : ''}${esc(kit)}${onList ? ' · on your tracking list' : ''}` : '');
+    }
 
     // 2. monsters – gold and XP per courage, from your own fights
     const safe = P.hunts.filter((x) => x.win >= 0.6);
@@ -940,7 +1019,7 @@
       let t = '';
       for (const c of P.crafts.slice(0, 6)) {
         const href = abs((c.r.path || 'shops') + (c.r.id ? '#nt-item-' + c.r.id : ''));
-        const head = `<a class="ct-h" href="${esc(href)}">${ic('item', c.r.name, c.r.icon) || `<span class="nt-ci">${c.icon}</span>`}<span class="pm"><b class="nt-tt">${c.qty > 1 ? c.qty + '× ' : ''}${esc(c.r.name)}</b>
+        const head = `<a class="ct-h" href="${esc(href)}">${ic('item', c.r.name, c.r.icon) || `<span class="nt-ci">${c.icon}</span>`}<span class="pm"><b class="nt-tt">${c.qty > 1 ? c.qty + '× ' : ''}${esc(c.r.name)}${wTrk(c.r.name)}</b>
           <small class="nt-why"><span class="nt-cat">${esc(c.famLabel || 'Recipe')}</span>${esc(c.why || c.effect)}${c.gold ? ` · ${NT.fmtNum(c.gold)}g` : ''}</small></span>
           <span class="ct-st">${c.ready ? `<b class="good">${(c.r.needs || []).length ? 'Ready' : 'Buy'}</b>` : `<b>${c.pct}%</b>`}</span></a>`;
         const bar = c.ready ? '' : `<span class="nt-pb"><i style="width:${c.pct}%"></i></span>`;
@@ -1072,6 +1151,8 @@
     if (/^\/inventory/.test(path)) setTimeout(() => location.reload(), 600);
   }
   function slotsFor(type, qty) { const per = PACK_PER_SLOT[type] || 25; return Math.ceil(qty / per); }
+  // small "in tracking list" mark for the window's own lists
+  const wTrk = (name) => { const q = self.NT.items.trackedQty(load(KEYS.tracked, {}), name); return q ? ` <span class="wtrk" title="On your tracking list${q > 1 ? ' (×' + q + ')' : ''}">${self.NT.ICONS ? self.NT.ICONS.span('xp') : '★'}${q > 1 ? '×' + q : ''}</span>` : ''; };
   function renderBagTab() {
     if (!bag) { loadBag(false); return '<div class="empty">Reading your inventory…</div>'; }
     if (Date.now() - bag.at > 60000) loadBag(false);
@@ -1096,7 +1177,7 @@
       const want = bagSel[r.id] ?? loadout[r.id] ?? 0;
       if (want > 0) selSlots += slotsFor(r.type, want);
       const max = r.forms.pack?.max || r.qty;
-      return `<div class="kv bag"><span>${ic('item', r.name, r.icon || FALLBACK.potion)}<span><b class="nm">${esc(r.name)}</b> <span class="sub">×${r.qty}</span><br><span class="sub">${esc(self.NT.items.shortEffect({ desc: r.desc }) || r.desc.slice(0, 40))}</span></span></span>
+      return `<div class="kv bag"><span>${ic('item', r.name, r.icon || FALLBACK.potion)}<span><b class="nm">${esc(r.name)}</b> <span class="sub">×${r.qty}</span>${wTrk(r.name)}<br><span class="sub">${esc(self.NT.items.shortEffect({ desc: r.desc }) || r.desc.slice(0, 40))}</span></span></span>
         <span class="row-btns">${r.forms.use ? btn(r.id, 'use', 'Use') : ''}${r.forms.pack ? `<input type="number" class="q" min="0" max="${max}" value="${want}" data-sel="${esc(r.id)}" title="How many to pack (10 per slot)">` + btn(r.id, 'pack', 'Pack') : ''}</span></div>`;
     }).join('') : '<div class="empty">No consumables.</div>';
     if (cons.some((r) => r.forms.pack)) {
@@ -1104,8 +1185,8 @@
       h += `<div class="row-btns" style="margin-top:6px">${btn('', 'packsel', `🎒 Pack selected (${selSlots} slot${selSlots === 1 ? '' : 's'})`)}<button data-bag="saveload" ${bagBusy ? 'disabled' : ''}>💾 Save as loadout</button>${Object.keys(loadout).length ? `<button data-bag="clearload">Clear loadout</button>` : ''}</div>
         ${free != null && selSlots > free ? `<div class="note warn">That needs ${selSlots} slots but only ${free} are free.</div>` : ''}`;
     }
-    h += `<h6>Tools</h6>` + (tools.length ? tools.map((r) => `<div class="kv"><span>${ic('item', r.name, r.icon || FALLBACK.item)}${esc(r.name)}</span><span class="row-btns">${r.forms.pack ? btn(r.id, 'pack', 'Pack') : `<span class="sub">${esc(r.tags.join(' · '))}</span>`}</span></div>`).join('') : '<div class="empty">No tools.</div>');
-    h += `<h6>Weapons &amp; armour</h6>` + (gear.length ? gear.map((r) => `<div class="kv"><span>${ic('item', r.name, r.icon || FALLBACK.item)}${esc(r.name)}${r.equipped ? ' <span class="good sub">equipped</span>' : ''}</span><span class="row-btns">${r.forms.equip ? btn(r.id, 'equip', 'Equip') : ''}${r.forms.unequip ? btn(r.id, 'unequip', 'Unequip', 'data-confirm="1"') : ''}${r.forms.pack ? btn(r.id, 'pack', 'Pack') : ''}</span></div>`).join('') : '<div class="empty">No weapons or armour.</div>');
+    h += `<h6>Tools</h6>` + (tools.length ? tools.map((r) => `<div class="kv"><span>${ic('item', r.name, r.icon || FALLBACK.item)}${esc(r.name)}${wTrk(r.name)}</span><span class="row-btns">${r.forms.pack ? btn(r.id, 'pack', 'Pack') : `<span class="sub">${esc(r.tags.join(' · '))}</span>`}</span></div>`).join('') : '<div class="empty">No tools.</div>');
+    h += `<h6>Weapons &amp; armour</h6>` + (gear.length ? gear.map((r) => `<div class="kv"><span>${ic('item', r.name, r.icon || FALLBACK.item)}${esc(r.name)}${wTrk(r.name)}${r.equipped ? ' <span class="good sub">equipped</span>' : ''}</span><span class="row-btns">${r.forms.equip ? btn(r.id, 'equip', 'Equip') : ''}${r.forms.unequip ? btn(r.id, 'unequip', 'Unequip', 'data-confirm="1"') : ''}${r.forms.pack ? btn(r.id, 'pack', 'Pack') : ''}</span></div>`).join('') : '<div class="empty">No weapons or armour.</div>');
     return h + `<div class="note">Pack before you leave town – you can't reach storage from the road. A slot holds 10 consumables, 25 other items or 1 weapon/armour piece; worn gear takes no slot. Back in Nullvald everything is unpacked except what you pin.</div>
       <div class="row-btns" style="margin-top:6px"><button data-bag="refresh">↻ Refresh</button><a class="lnk sub" href="${abs('inventory')}" style="margin-left:auto">Open Inventory ↗</a></div>`;
   }
@@ -1226,6 +1307,11 @@
   ul.tpl{list-style:none;margin:4px 0 0;padding:0} ul.tpl li{padding:4px 0;border-bottom:1px solid #3d3020;font-size:12px;color:#e9dcc4} ul.tpl li span{color:#9c8b6c}
   ul.tpl li small{display:block;font-size:11px;color:#b9a888} ul.tpl li.best b::before{content:"★ ";color:var(--cc)}
   details.tpd{margin:2px 0 4px} details.tpd summary{cursor:pointer;font-size:11.5px;color:#c9b894}
+  .h6b{display:inline-flex;align-items:center;gap:2px}
+  .fold-b{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border:0;border-radius:11px;background:transparent;color:#9c8b6c;cursor:pointer;font-family:Inter,system-ui,sans-serif;font-variant:normal;font-size:11px}
+  .fold-b .ni{width:16px;height:16px} .fold-b:hover{color:var(--cc);background:color-mix(in srgb,var(--cc) 14%,transparent)} .fold-b:focus-visible{outline:2px solid var(--cc);outline-offset:1px}
+  .pls.folded h6{margin-bottom:2px} .pls-sum{font-size:11.5px;color:#b9a888;padding:0 0 6px;cursor:pointer;line-height:1.4} .pls-sum b{color:var(--cc)} .pls-sum:hover{color:#e9dcc4}
+  .wtrk{display:inline-flex;align-items:center;gap:2px;margin-left:4px;font-size:10px;font-weight:600;color:#f0d08a;vertical-align:1px} .wtrk .ni{width:12px;height:12px}
   .hj-trk{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:5px;margin-top:5px;background:#2a2017;border:1px solid #6b5432;color:#e3c17a;border-radius:6px;padding:3px 9px;font:inherit;font-size:11.5px;cursor:pointer}
   .hj-trk .ni{width:14px;height:14px} .hj-trk:hover{border-color:var(--cc);color:#f0d08a} .hj-trk.on{border-color:var(--cc);color:var(--cc);background:color-mix(in srgb,var(--cc) 12%,transparent)}
   .hj-trk:focus-visible{outline:2px solid var(--cc);outline-offset:1px}
@@ -1412,7 +1498,8 @@
       const gt = e.target.closest('[data-gotab]'); if (gt) { e.preventDefault(); ui.tab = gt.dataset.gotab; saveUi(); redraw(true); return; }
       const dr = e.target.closest('a.dl-row');
       if (dr && /^\/deeds/.test(path)) { e.preventDefault(); focusDeed(dr.dataset.deed); return; }
-      const tk = e.target.closest('[data-trkkit]'); if (tk) { e.preventDefault(); try { trackKit(JSON.parse(tk.dataset.trkkit)); } catch (er) {} redraw(true); return; }
+      const fb = e.target.closest('[data-fold]'); if (fb) { const k = fb.dataset.fold, f = new Set(ui.plFold || []); if (f.has(k)) f.delete(k); else f.add(k); ui.plFold = [...f]; saveUi(); redraw(true); return; }
+      const tk = e.target.closest('[data-trkkit]'); if (tk) { e.preventDefault(); try { trackKit(JSON.parse(tk.dataset.trkkit)); } catch (er) {} ui.plFold = [...new Set([...(ui.plFold || []), 'Happy jump'])]; saveUi(); redraw(true); return; }
       const tq = e.target.closest('[data-trkq],[data-trkdel]');
       if (tq) { const row = tq.closest('.trk'), t = (load(KEYS.tracked, {}) || {})[row.dataset.key]; if (t) trackSet(t, tq.hasAttribute('data-trkdel') ? 0 : (t.qty || 1) + +tq.dataset.trkq); redraw(true); return; }
       if (e.target.closest('[data-trkadd]')) { const box = e.target.closest('.trk-add'), n = box.querySelector('[data-trkname]').value.trim(), q = +box.querySelector('[data-trkn]').value || 1, r = recipeNamed(n);
@@ -1596,6 +1683,7 @@
     if (/^\/training-hall/.test(path)) { const tr = self.NT.parseTraining(html); if (tr) save(KEYS.train, tr); }
   });
   if (cfg.mods.items !== false) { safe(shopPage); safe(gatheringPage); }
+  if (/^\/(inventory|market)/.test(path)) safe(() => markTracked());
   every(10000, () => msg({ type: 'devcheck' }));   // wakes the worker so a new unpacked version is picked up
   if (cfg.mods.hunt) { safe(huntEnhance); every(3000, () => safe(huntEnhance)); }
   if (cfg.showWindow) { buildUi(); redraw(true); }

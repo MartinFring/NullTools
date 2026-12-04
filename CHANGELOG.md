@@ -2,6 +2,11 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.22.0
+- **Shops: a "Tracking list" tab** next to Brannoc's Forge, The Iron Mantle, Willowmere Apothecary and The Honeycomb. It shows the real shop card of every tracked item in one place, with the quantity box set to your tracked amount, so you can buy straight from there. A purchase goes through that item's own shop.
+- **"In tracking list" badge** on tracked items everywhere: shop cards, Inventory rows, Marketplace rows and item pages, and in the NullTools window (Inventory tab, Shopping & crafting).
+- **Planner sections can be hidden:** the − button in each header folds a section down to a one-line summary, and Show opens it again. This is remembered. Happy jump folds itself after you press "Add kit to tracking list".
+
 ## 0.21.0 – Tracking list
 - New **Tracker** tab in the in-game window: your tracking / shopping list.
   - For each item: how many you have, how many are still to get, and the price. You can change amounts with − / + or by typing, and remove items.
