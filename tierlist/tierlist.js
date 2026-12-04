@@ -1,3 +1,4 @@
+document.head.insertAdjacentHTML('beforeend', `<style id="nt-cats">${NT.planner.CAT_CSS}</style>`);
 /* NullTools – Items & recipes page: tier list of materials and a recipe overview, everything clickable */
 const { KEYS, mergeCfg, esc, abs, fmtNum, taxRate, marketValue, merchantPrice } = NT;
 const $ = (s) => document.querySelector(s);
@@ -451,7 +452,7 @@ function renderPlanner() {
     <div><i>Gold on hand</i><b style="color:var(--gold2)">${goldNow() != null ? fmtNum(goldNow()) + 'g' : '?'}</b></div>
     <div><i>Energy · Courage</i><b>${b('energy')}</b> <span class="muted">· ${b('courage')}</span></div>
     <div><i>Based on</i><b class="small">${Object.keys(data[KEYS.fights] || {}).length} fights · ${Object.keys(data[KEYS.mons] || {}).length} monsters · ${data[KEYS.inventory]?.items?.length || 0} items</b></div>`;
-  const card = (r, big) => `<a class="pr ${big ? 'big' : ''}" href="#" data-open="${esc(r.link || '')}"><span class="pi">${r.icon}</span><span class="pm"><b>${esc(r.title)}</b><span>${esc(r.why)}</span></span><span class="go">→</span></a>`;
+  const card = (r, big) => { const rp = NT.planner.recParts(r, { noCat: !big }); return `<a class="pr ${big ? 'big' : ''}" href="#" data-open="${esc(r.link || '')}" data-cat="${esc(r.cat)}">${rp.icon}<span class="pm">${rp.title}${rp.why}</span><span class="go">→</span></a>`; };
   let h = `<section class="pnext"><h3>🧭 Best next things to do <span class="muted small">ranked from your level, bars, gold, inventory, fights, skills, deeds, missions and tracked recipes</span></h3><div class="plist">${P.recs.slice(0, 6).map((r) => card(r, true)).join('') || '<div class="empty">Play a little (open Hunting Grounds, Gathering, Inventory) and the planner fills up.</div>'}</div></section>`;
   h += '<div class="pcols">';
   for (const [k, [title, sub]] of Object.entries(CATS)) {

@@ -2,6 +2,12 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.16.2
+- Planner suggestions get a colour per category: orange Now, red Hunt, green Gather, teal Mission, blue Upgrade, purple Deed, gold Gold. The colour shows on the icon chip, a category label and the hover.
+- Titles are now neutral white with the description underneath, so they no longer blend in. Gold amounts in descriptions stand out.
+- Deeds and tool prep show a progress bar with the percentage.
+- Same styling in the window, the Next-up card, the popup and the hub planner, for all four themes.
+
 ## 0.16.1
 - README: screenshots of the window, popup, Items hub and themes.
 - Window: a smaller browser window no longer moves the saved window position.

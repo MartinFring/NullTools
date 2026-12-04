@@ -233,5 +233,32 @@
     return { recs, hunts, gathers, level, region: curRegion, nextRegion };
   }
 
-  NT.planner = { plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  /* ---------- how a suggestion looks: one colour per category ---------- */
+  const CAT = { now: 'Now', hunt: 'Hunt', gather: 'Gather', missions: 'Mission', upgrade: 'Upgrade', deeds: 'Deed', money: 'Gold' };
+  const CAT_VAR = { now: 'cnow', hunt: 'chunt', gather: 'cgath', missions: 'cmis', upgrade: 'cupg', deeds: 'cdeed', money: 'cmon' };
+  // "Iron Body (54%)" → { t: 'Iron Body', pct: 54 }
+  const splitPct = (title) => { const m = String(title).match(/^(.*?)\s*\((\d{1,3})%\)\s*$/); return m ? { t: m[1], pct: Math.min(100, +m[2]) } : { t: String(title), pct: null }; };
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // gold amounts in the explanation read as numbers, not as prose
+  const whyHtml = (why) => esc(why).replace(/(~|≈ ?)?\d[\d,.]*g\b/g, '<b class="nt-gd">$&</b>');
+  // icon chip + title (+ progress bar) + "Category · why" – shared by the window, popup and hub
+  function recParts(r, opt = {}) {
+    const { t, pct } = splitPct(r.title);
+    const why = opt.max && r.why.length > opt.max ? r.why.slice(0, opt.max - 2) + '…' : r.why;
+    return {
+      icon: `<span class="nt-ci">${r.icon}</span>`,
+      title: `<b class="nt-tt">${esc(t)}${pct != null ? ` <span class="nt-pc">${pct}%</span>` : ''}</b>` + (pct != null ? `<span class="nt-pb"><i style="width:${pct}%"></i></span>` : ''),
+      why: `<small class="nt-why">${opt.noCat ? '' : `<span class="nt-cat">${CAT[r.cat] || ''}</span>`}${whyHtml(why)}</small>`,
+    };
+  }
+  const CAT_CSS = '[data-cat]{--cc:var(--act)}' + Object.entries(CAT_VAR).map(([k, v]) => `[data-cat="${k}"]{--cc:var(--${v})}`).join('') + `
+.nt-ci{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;flex:none;color:var(--cc);font-size:15px;line-height:1;
+  background:color-mix(in srgb,var(--cc) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc) 32%,transparent)}
+.nt-ci .ni{width:17px !important;height:17px !important}
+.nt-tt{color:var(--text);font-weight:600} .nt-pc{color:var(--cc);font-weight:700;font-variant-numeric:tabular-nums}
+.nt-pb{display:block;height:3px;border-radius:2px;background:var(--line2);margin:3px 0 2px;overflow:hidden;max-width:180px} .nt-pb i{display:block;height:100%;background:var(--cc);border-radius:2px}
+.nt-why{color:var(--soft2)} .nt-why .nt-gd{color:var(--soft);font-weight:600}
+.nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
+
+  NT.planner = { CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);

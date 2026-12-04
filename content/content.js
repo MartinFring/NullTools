@@ -689,7 +689,8 @@
           const tl = r.link === 'tool' || r.link === 'tierlist';
           const href = tl ? '#' : abs(r.link || '');
           const dest = { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[r.link] || (tl ? 'NullTools' : 'it');
-          h += `<div class="nextup"><span class="pi">${r.icon}</span><div class="pm"><small class="up">Next up</small><b>${esc(r.title)}</b><small>${esc(r.why)}</small>
+          const rp = self.NT.planner.recParts(r, { noCat: true });
+          h += `<div class="nextup" data-cat="${esc(r.cat)}">${rp.icon}<div class="pm"><small class="up">Next up · ${esc(self.NT.planner.CAT[r.cat] || '')}</small>${rp.title}${rp.why}
             <a class="go" href="${esc(href)}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''}>Go to ${esc(dest)} →</a></div></div>`;
         }
       } catch (e) { /* planner optional */ }
@@ -862,9 +863,10 @@
   function renderPlannerTab() {
     const P = plannerNow();
     if (!P.recs.length) return '<div class="empty">Play a little – open Hunting Grounds, Gathering and your Inventory – and the planner fills up.</div>';
+    let rp;
     const row = (r) => {
       const href = r.link === 'tool' || r.link === 'tierlist' ? '#' : abs(r.link || '');
-      return `<a class="pl" href="${esc(href)}" ${r.link === 'tool' || r.link === 'tierlist' ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''} title="${esc(r.why)}"><span class="pi">${r.icon}</span><span class="pm"><b>${esc(r.title)}</b><small>${esc(r.why)}</small></span></a>`;
+      return `<a class="pl" href="${esc(href)}" ${r.link === 'tool' || r.link === 'tierlist' ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''} title="${esc(r.why)}" data-cat="${esc(r.cat)}">${(rp = self.NT.planner.recParts(r)).icon}<span class="pm">${rp.title}${rp.why}</span></a>`;
     };
     let h = `<h6>Best next things</h6>${P.recs.slice(0, 5).map(row).join('')}`;
     const more = P.recs.slice(5, 12);
@@ -1073,9 +1075,12 @@
   ${self.NT.missions.MS_CSS.replace(/\n/g, ' ')}
   .ms-head{gap:4px} .ms-rank{min-width:100%} .ms-row{padding:4px 2px} .ms-stat{padding:3px 2px;min-width:0} .ms-stat b{font-size:12.5px} .ms-stat small{font-size:9.5px} .ms-tips{font-size:11px}
   .dl-row{padding:4px 2px} .dl-ic{width:20px;height:20px}
-  a.pl{display:flex;gap:7px;align-items:flex-start;padding:5px 2px;border-bottom:1px dotted #3a2e20;color:#e9dcc4;text-decoration:none}
-  a.pl:hover{background:rgba(217,164,65,.07)} a.pl .pi{width:18px;text-align:center;flex:none} a.pl .pm{display:flex;flex-direction:column;min-width:0}
-  a.pl b{font-size:12.5px;color:#f0d08a;font-weight:600} a.pl small{font-size:11px;color:#a8977a;line-height:1.3}
+  a.pl{display:flex;gap:9px;align-items:flex-start;padding:7px 6px;margin:0 -4px;border-radius:8px;border-bottom:1px solid #3d3020;color:#e9dcc4;text-decoration:none}
+  a.pl:last-of-type{border-bottom:0}
+  a.pl:hover{background:color-mix(in srgb,var(--cc) 8%,transparent)} a.pl:focus-visible{outline:2px solid var(--cc);outline-offset:-2px}
+  a.pl .pm{display:flex;flex-direction:column;gap:1px;min-width:0;padding-top:1px}
+  a.pl b.nt-tt{font-size:13px;line-height:1.3} a.pl small{font-size:11.5px;line-height:1.35}
+  ${self.NT.planner.CAT_CSS.replace(/\n/g, ' ')}
   .stat .sub{font-size:10.5px}
   a.pl.top{border:1px solid #8a6a2a;border-radius:8px;background:linear-gradient(90deg,rgba(217,164,65,.14),rgba(0,0,0,.2));padding:7px 8px;margin-bottom:10px}
   a.pl .up{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:#d6aa55}
@@ -1120,12 +1125,12 @@
   .col{flex:1;min-width:0;display:flex;flex-direction:column}
   .sect{padding:8px 12px 2px;font-family:Cinzel,Georgia,serif;font-variant:small-caps;letter-spacing:.06em;color:#d6aa55;font-size:13.5px}
   .w.min .main{display:none}
-  .nextup{display:flex;gap:9px;align-items:flex-start;border:1px solid #8a6a2a;border-radius:9px;background:linear-gradient(135deg,rgba(217,164,65,.16),rgba(0,0,0,.2));padding:9px 10px;margin-bottom:10px}
-  .nextup .pi{font-size:18px;line-height:1.2} .nextup .pm{display:flex;flex-direction:column;gap:2px;min-width:0}
-  .nextup .up{font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;color:#d6aa55} .nextup b{color:#f0d08a;font-size:13.5px}
-  .nextup .pm>small:not(.up){color:#a8977a;font-size:11.5px;line-height:1.35}
+  .nextup{display:flex;gap:10px;align-items:flex-start;border:1px solid color-mix(in srgb,var(--cc) 55%,transparent);border-radius:9px;background:linear-gradient(135deg,color-mix(in srgb,var(--cc) 16%,transparent),rgba(0,0,0,.2));padding:9px 10px;margin-bottom:10px}
+  .nextup .nt-ci{width:34px;height:34px;border-radius:9px} .nextup .nt-ci .ni{width:20px !important;height:20px !important} .nextup .pm{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .nextup .up{font-size:11px;font-weight:600;color:var(--cc)} .nextup b.nt-tt{font-size:14px}
+  .nextup .pm>small.nt-why{font-size:11.5px;line-height:1.35}
   .nextup .go{align-self:flex-start;margin-top:6px;background:#3a2c1c;border:1px solid #6b5432;color:#e3c17a;border-radius:6px;padding:3px 10px;font-size:11.5px;text-decoration:none}
-  .nextup .go:hover{border-color:#d9a441;color:#f0d08a}
+  .nextup .go:hover{border-color:var(--cc);color:#f0d08a}
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
   .tile{display:flex;flex-direction:column;gap:3px;padding:8px 9px;border:1px solid #4a3a25;border-radius:9px;background:rgba(0,0,0,.22);text-decoration:none;color:#e9dcc4;transition:border-color .15s}
   .tile:hover{border-color:#d9a441}
@@ -1151,7 +1156,7 @@
   .ni{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
   .ib:focus-visible,.tabs button:focus-visible,.seg button:focus-visible,.row-btns button:focus-visible,a:focus-visible{outline:2px solid #d9a441;outline-offset:1px}
   .ib .ni{width:14px;height:14px;vertical-align:-2px} .tabs button .ni{width:19px;height:19px} .l .ni{width:22px;height:22px;vertical-align:-4px}
-  .tile .tl1 .ni{width:14px;height:14px;vertical-align:-2px} .nextup .pi .ni,a.pl .pi .ni{width:20px;height:20px} .chip .ni{width:14px;height:14px}
+  .tile .tl1 .ni{width:14px;height:14px;vertical-align:-2px} .nextup .pi .ni{width:20px;height:20px} .chip .ni{width:14px;height:14px}
   .tile.energy .tl1 .ni:first-child{color:#6fcf5a} .tile.courage .tl1 .ni:first-child{color:#f08a2a} .tile.health .tl1 .ni:first-child{color:#d0473a} .tile.focus .tl1 .ni:first-child{color:#7fb0ff}
   .t .ctx .ni{width:12px;height:12px;vertical-align:-1px}
   .l{position:fixed;left:18px;bottom:18px;width:42px;height:42px;border-radius:50%;background:#2c231b;border:1px solid #d9a441;color:#e3b65c;font-size:19px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5)}

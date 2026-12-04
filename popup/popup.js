@@ -1,3 +1,4 @@
+document.head.insertAdjacentHTML('beforeend', `<style id="nt-cats">${NT.planner.CAT_CSS}</style>`);
 /* NullTools – popup dashboard */
 const { KEYS, mergeCfg, projectBar, fmtDur, clock, esc, fmtNum, abs, now, BOSS_CLAIM_CD, MED_CAP, taxRate, marketValue, merchantPrice } = NT;
 const $ = (s) => document.querySelector(s);
@@ -103,10 +104,11 @@ function render() {
         const r = P.recs[0];
         const link = r.link === 'tool' || r.link === 'tierlist' ? null : r.link;
         const dest = { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[r.link] || 'it';
-        top += `<div class="nextup"><span class="pi">${r.icon}</span><div class="pm"><small class="up">Next up</small><b>${esc(r.title)}</b><small>${esc(r.why.length > 120 ? r.why.slice(0, 118) + '…' : r.why)}</small>
+        const rp = NT.planner.recParts(r, { noCat: true, max: 120 });
+        top += `<div class="nextup" data-cat="${esc(r.cat)}">${rp.icon}<div class="pm"><small class="up">Next up · ${esc(NT.planner.CAT[r.cat] || '')}</small>${rp.title}${rp.why}
           ${link ? `<a href="#" class="go" data-open="${esc(link)}">Go to ${esc(dest)} →</a>` : `<a href="#" class="go" data-hub="${r.link === 'tool' ? 'tools' : 'materials'}">Open in NullTools →</a>`}</div></div>`;
         const more = P.recs.slice(1, 3);
-        if (more.length) top += `<div class="also">${more.map((x) => `<a href="#" ${x.link === 'tool' || x.link === 'tierlist' ? `data-hub="${x.link === 'tool' ? 'tools' : 'materials'}"` : `data-open="${esc(x.link)}"`} title="${esc(x.why)}"><span>${x.icon}</span>${esc(x.title)}</a>`).join('')}<a href="#" class="more" data-planner="1">All suggestions →</a></div>`;
+        if (more.length) top += `<div class="also">${more.map((x) => `<a href="#" ${x.link === 'tool' || x.link === 'tierlist' ? `data-hub="${x.link === 'tool' ? 'tools' : 'materials'}"` : `data-open="${esc(x.link)}"`} title="${esc(x.why)}" data-cat="${esc(x.cat)}"><span class="nt-ci sm">${x.icon}</span><span class="t">${esc(NT.planner.splitPct(x.title).t)}</span>${NT.planner.splitPct(x.title).pct != null ? `<span class="nt-pc">${NT.planner.splitPct(x.title).pct}%</span>` : ''}</a>`).join('')}<a href="#" class="more" data-planner="1">All suggestions →</a></div>`;
       }
     } catch (e) { console.warn('[NullTools] planner', e); }
   }
