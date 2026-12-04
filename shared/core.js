@@ -439,7 +439,7 @@
     contrast: { label: 'High contrast', sw: ['#000000', '#444444', '#ffd400'], v: { bg1: '#0b0b0b', bg2: '#000000', frame: '#ffd400', line: '#444444', line2: '#555555', line3: '#666666', dotted: '#333333', text: '#ffffff', soft: '#eeeeee', muted: '#cccccc', dim: '#aaaaaa', soft2: '#dddddd', soft3: '#d0d0d0', title: '#ffd400', head: '#ffd400', act: '#ffe866', act2: '#ffd400', hover: '#ffd400', btnbg: '#1a1a1a', btnbd: '#ffd400', input: '#000000', inputbd: '#888888', menubg: '#0e0e0e', panel2: '#1a1a1a', on: '#3a3000', onbd: '#ffd400', ib: '#ffffff', good: '#6dff6d', warn: '#ffb000', bad: '#ff6b6b', cnow: '#ffa040', chunt: '#ff7a6b', cgath: '#7dff7d', cupg: '#66c2ff', cdeed: '#e6a8ff', cmis: '#4ff0e0', cmon: '#ffe066' } },
   };
   const FONTS = { cinzel: 'Cinzel,Georgia,serif', inter: 'Inter,system-ui,sans-serif', system: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif' };
-  const LOOK_DEFAULT = { theme: 'brass', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round' };
+  const LOOK_DEFAULT = { theme: 'brass', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'ios7' };
   const HEX2VAR = Object.fromEntries(Object.entries(PAL).map(([k, v]) => [v.toLowerCase(), k]));
   const themed = (css) => css.replace(/#[0-9a-fA-F]{6}\b/g, (h) => (HEX2VAR[h.toLowerCase()] ? `var(--${HEX2VAR[h.toLowerCase()]})` : h))
     .replace(/Cinzel,\s*Georgia,\s*serif/g, 'var(--hfont)').replace(/Inter,\s*system-ui,\s*sans-serif/g, 'var(--bfont)').replace(/font-variant:\s*small-caps/g, 'font-variant:var(--hvar)');
@@ -463,6 +463,7 @@
   async function applyLookToDocument(look) {
     const L = Object.assign({}, LOOK_DEFAULT, look || {});
     setLookVars(L);
+    try { self.NT.ICONS?.setPack(L.icons); } catch (e) { /* icons optional */ }
     if (!lookCss) {
       lookCss = (async () => {
         const parts = [];

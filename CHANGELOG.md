@@ -2,6 +2,10 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.16.3
+- New Icons setting with four Icons8 packs: iOS outline (default), iOS filled, Fluent and Material. Each choice shows a preview, and switching repaints every icon straight away. It's in the window's ⋯ menu and in Settings, and it applies to every page.
+- Settings menu: selected options are easier to spot, "Done" is the main button, and the Alt+N line no longer looks like a heading.
+
 ## 0.16.2
 - Planner suggestions get a colour per category: orange Now, red Hunt, green Gather, teal Mission, blue Upgrade, purple Deed, gold Gold. The colour shows on the icon chip, a category label and the hover.
 - Titles are now neutral white with the description underneath, so they no longer blend in. Gold amounts in descriptions stand out.

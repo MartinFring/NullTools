@@ -2,44 +2,193 @@
   "version": 2,
   "icons": {
     "pack": "ios7",
-    "sizes": [16, 20],
+    "sizes": [
+      16,
+      20
+    ],
     "color": "currentColor",
     "items": {
-      "overview": { "id": "2191", "commonName": "control-panel" },
-      "planner": { "id": "9672", "commonName": "compass" },
-      "bag": { "id": "59332", "commonName": "backpack" },
-      "missions": { "id": "16715", "commonName": "magical-scroll" },
-      "items": { "id": "392", "commonName": "box" },
-      "boss": { "id": "12566", "commonName": "crown" },
-      "deeds": { "id": "1136", "commonName": "medal" },
-      "medical": { "id": "9145", "commonName": "doctors-bag" },
-      "loot": { "id": "44287", "commonName": "closed-treasure-chest" },
-      "hunt": { "id": "5336", "commonName": "sword" },
-      "gather": { "id": "57437", "commonName": "golden-fever" },
-      "train": { "id": "1784", "commonName": "dumbbell" },
-      "energy": { "id": "6703", "commonName": "lightning-bolt" },
-      "courage": { "id": "3104", "commonName": "fire-element" },
-      "health": { "id": "87", "commonName": "like" },
-      "focus": { "id": "1304", "commonName": "define-location" },
-      "settings": { "id": "53375", "commonName": "gear" },
-      "shop": { "id": "489", "commonName": "shop" },
-      "recipes": { "id": "42763", "commonName": "book" },
-      "materials": { "id": "1521", "commonName": "wheat" },
-      "tools": { "id": "1208", "commonName": "hammer" },
-      "market": { "id": "375", "commonName": "positive-dynamic" },
-      "gold": { "id": "21449", "commonName": "coins" },
-      "skull": { "id": "4009", "commonName": "skull" },
-      "xp": { "id": "104", "commonName": "star" },
-      "repair": { "id": "11679", "commonName": "support" },
-      "potion": { "id": "24643", "commonName": "mana" },
-      "done": { "id": "3061", "commonName": "checkmark" },
-      "bank": { "id": "3671", "commonName": "bank" },
-      "bell": { "id": "11642", "commonName": "appointment-reminders" },
-      "refresh": { "id": "11675", "commonName": "refresh" },
-      "more": { "id": "12579", "commonName": "more" },
-      "close": { "id": "46", "commonName": "delete-sign" },
-      "minimize": { "id": "1504", "commonName": "minus" },
-      "marketplace": { "id": "47440", "commonName": "scales" }
-    }
+      "overview": {
+        "id": "2191",
+        "commonName": "control-panel"
+      },
+      "planner": {
+        "id": "9672",
+        "commonName": "compass"
+      },
+      "bag": {
+        "id": "59332",
+        "commonName": "backpack"
+      },
+      "missions": {
+        "id": "16715",
+        "commonName": "magical-scroll"
+      },
+      "items": {
+        "id": "392",
+        "commonName": "box"
+      },
+      "boss": {
+        "id": "12566",
+        "commonName": "crown"
+      },
+      "deeds": {
+        "id": "1136",
+        "commonName": "medal"
+      },
+      "medical": {
+        "id": "9145",
+        "commonName": "doctors-bag"
+      },
+      "loot": {
+        "id": "44287",
+        "commonName": "closed-treasure-chest"
+      },
+      "hunt": {
+        "id": "5336",
+        "commonName": "sword"
+      },
+      "gather": {
+        "id": "57437",
+        "commonName": "golden-fever"
+      },
+      "train": {
+        "id": "1784",
+        "commonName": "dumbbell"
+      },
+      "energy": {
+        "id": "6703",
+        "commonName": "lightning-bolt"
+      },
+      "courage": {
+        "id": "3104",
+        "commonName": "fire-element"
+      },
+      "health": {
+        "id": "87",
+        "commonName": "like"
+      },
+      "focus": {
+        "id": "1304",
+        "commonName": "define-location"
+      },
+      "settings": {
+        "id": "53375",
+        "commonName": "gear"
+      },
+      "shop": {
+        "id": "489",
+        "commonName": "shop"
+      },
+      "recipes": {
+        "id": "42763",
+        "commonName": "book"
+      },
+      "materials": {
+        "id": "1521",
+        "commonName": "wheat"
+      },
+      "tools": {
+        "id": "1208",
+        "commonName": "hammer"
+      },
+      "market": {
+        "id": "375",
+        "commonName": "positive-dynamic"
+      },
+      "gold": {
+        "id": "21449",
+        "commonName": "coins"
+      },
+      "skull": {
+        "id": "4009",
+        "commonName": "skull"
+      },
+      "xp": {
+        "id": "104",
+        "commonName": "star"
+      },
+      "repair": {
+        "id": "11679",
+        "commonName": "support"
+      },
+      "potion": {
+        "id": "24643",
+        "commonName": "mana"
+      },
+      "done": {
+        "id": "3061",
+        "commonName": "checkmark"
+      },
+      "bank": {
+        "id": "3671",
+        "commonName": "bank"
+      },
+      "bell": {
+        "id": "11642",
+        "commonName": "appointment-reminders"
+      },
+      "refresh": {
+        "id": "11675",
+        "commonName": "refresh"
+      },
+      "more": {
+        "id": "12579",
+        "commonName": "more"
+      },
+      "close": {
+        "id": "46",
+        "commonName": "delete-sign"
+      },
+      "minimize": {
+        "id": "1504",
+        "commonName": "minus"
+      },
+      "marketplace": {
+        "id": "47440",
+        "commonName": "scales"
+      }
+    },
+    "packs": {
+      "ios7": {
+        "label": "iOS outline",
+        "slug": "ios"
+      },
+      "ios_filled": {
+        "label": "iOS filled",
+        "slug": "ios-filled"
+      },
+      "fluent": {
+        "label": "Fluent",
+        "slug": "fluency-systems-regular"
+      },
+      "material": {
+        "label": "Material",
+        "slug": "material-outlined",
+        "overrides": {
+          "missions": {
+            "id": "112685",
+            "commonName": "scroll"
+          },
+          "loot": {
+            "id": "88885",
+            "commonName": "treasure-chest"
+          },
+          "hunt": {
+            "id": "hR7Cd5PLkyAX",
+            "commonName": "saber-weapon"
+          },
+          "gather": {
+            "id": "104779",
+            "commonName": "mining-gems"
+          },
+          "potion": {
+            "id": "86724",
+            "commonName": "test-tube"
+          }
+        }
+      }
+    },
+    "note": "Default pack is ios7; the user can switch packs in Look settings. Other packs use the same commonName as items[] unless listed in overrides. Add any new icon to all four packs."
   }
 }

@@ -30,7 +30,7 @@ Floats over every game page. You can drag it, resize it, dock it to an edge, or 
 <table>
   <tr>
     <td align="center" width="45%"><img src="docs/images/popup.webp" alt="Toolbar popup" width="340"><br><b>Popup</b><br><sub>Quick links, next-up card and every timer, one click away</sub></td>
-    <td align="center" width="55%"><img src="docs/images/window-settings.webp" alt="Window settings" width="400"><br><b>Make it yours</b><br><sub>Theme, fonts, density, size, opacity, docking and which tabs to show</sub></td>
+    <td align="center" width="55%"><img src="docs/images/window-settings.webp" alt="Window settings" width="400"><br><b>Make it yours</b><br><sub>Theme, icon pack, fonts, density, size, opacity, docking and which tabs to show</sub></td>
   </tr>
 </table>
 
@@ -72,7 +72,7 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
   - **Tools:** gathering tool upgrade tracker.
   - **Market:** fair prices, trends, and flags for odd trades.
   - **Tracked:** recipes you're farming for.
-- **Look settings:** four themes (Brass, Midnight, Parchment, High contrast), heading and body fonts, density, corners, opacity and an Alt+N hotkey.
+- **Look settings:** four themes (Brass, Midnight, Parchment, High contrast), four Icons8 icon packs (iOS outline, iOS filled, Fluent, Material), heading and body fonts, density, corners, opacity and an Alt+N hotkey.
 - **Alerts and toolbar badge** for full bars, bosses, missions and cooldowns.
 
 ## Install (Chrome / Edge / Brave)
@@ -97,7 +97,7 @@ If you used the "Nullvald – Toolkit" userscript, turn it off in Tampermonkey: 
 
 ## Credits & licence
 
-**Interface icons: [Icons by Icons8](https://icons8.com)** (iOS outline set, free licence with attribution).
+**Interface icons: [Icons by Icons8](https://icons8.com)** (iOS outline, iOS filled, Fluent and Material sets; free licence with attribution).
 - Used under the [Icons8 Universal Multimedia License Agreement](https://intercom.help/icons8-7fb7577e8170/en/articles/5534926-universal-multimedia-license-agreement-for-icons8). **By installing or using NullTools you agree to those terms for the icons.**
 - Do not extract the icons from NullTools or reuse them as separate files, and do not remove the Icons8 credit links. If you pass NullTools on, keep this section and the credits.
 - The icons are embedded in `shared/icons.js` and coloured by the theme at display time. The icon files themselves are not modified.

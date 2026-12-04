@@ -47,7 +47,7 @@
     }
     if (ch[KEYS.ui] && typeof applyLook === 'function') safe(() => {   // look changed in the hub / settings / another tab
       const n = ch[KEYS.ui].newValue || {}; let changed = false;
-      for (const k of ['theme', 'hfont', 'bfont', 'density', 'corners']) if (n[k] && n[k] !== ui[k]) { ui[k] = n[k]; changed = true; }
+      for (const k of ['theme', 'hfont', 'bfont', 'density', 'corners', 'icons']) if (n[k] && n[k] !== ui[k]) { ui[k] = n[k]; changed = true; }
       if (changed && win) { applyLook(); if (!win.querySelector('.menu').hidden) renderMenu(); }
     });
     if (ch[KEYS.fights]) fights = cache[KEYS.fights] || {};
@@ -1106,7 +1106,12 @@
   .menu .mh{font-family:Cinzel,Georgia,serif;font-variant:small-caps;color:#e3b65c;font-size:13px;margin:4px 0 4px;border-bottom:1px solid #3d3020}
   .menu>label{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:#9c8b6c;margin:6px 0 3px}
   .seg{display:flex;gap:3px} .seg button{flex:1;background:#2a2017;border:1px solid #4a3a25;color:#cdb991;border-radius:5px;padding:3px 0;cursor:pointer;font:inherit;font-size:11.5px}
-  .seg button.on{background:#4a3818;border-color:#d9a441;color:#f0d08a} .seg button:hover{border-color:#8a6a2a}
+  .seg button.on,.packs .pk.on,.themes .th.on{background:color-mix(in srgb,#d9a441 24%,#2a2017);border-color:#d9a441;color:#f0d08a;font-weight:600;box-shadow:inset 0 0 0 1px #d9a441} .seg button:hover{border-color:#8a6a2a}
+  .packs{display:grid;grid-template-columns:1fr 1fr;gap:4px} .packs .pk{display:flex;flex-direction:column;align-items:center;gap:4px;background:#2a2017;border:1px solid #4a3a25;color:#cdb991;border-radius:6px;padding:6px 4px 5px;cursor:pointer;font:inherit;font-size:11.5px}
+  .packs .pk:hover{border-color:#8a6a2a} .packs .pv{display:flex;gap:7px;color:#e9dcc4} .packs .pk.on .pv{color:#f0d08a} .packs .pv .ni{width:16px;height:16px}
+  .packs .pk:focus-visible{outline:2px solid #d9a441;outline-offset:1px}
+  .menu>label.hk{text-transform:none;letter-spacing:0;font-size:12px;color:#e9dcc4;display:flex}
+  .menu .mrow button.prim{background:#4a3818;border-color:#d9a441;color:#f0d08a;font-weight:600} .menu .mrow button.ghost{background:transparent}
   .tchk{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:12px} .tchk label{display:flex;align-items:center;gap:5px;cursor:pointer}
   .menu .hk{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:8px;cursor:pointer}
   .mrow{display:flex;gap:5px;margin-top:9px} .mrow button{flex:1;background:#3a2c1c;border:1px solid #6b5432;color:#e3c17a;border-radius:5px;padding:4px 0;cursor:pointer;font:inherit;font-size:11.5px}
@@ -1148,7 +1153,7 @@
   .trainline b{color:#e3b65c;font-weight:600} .trainline.warn{border-left-color:#e0a03a;color:#e0a03a}
   .themes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
   .themes .th{display:flex;flex-direction:column;gap:4px;align-items:stretch;background:#2a2017;border:1px solid #4a3a25;color:#cdb991;border-radius:7px;padding:5px 6px;cursor:pointer;font:inherit;font-size:11.5px}
-  .themes .th.on{border-color:#d9a441;color:#f0d08a;background:#4a3818} .themes .sw{display:flex;height:12px;border-radius:3px;overflow:hidden} .themes .sw i{flex:1}
+  .themes .sw{display:flex;height:12px;border-radius:3px;overflow:hidden} .themes .sw i{flex:1}
   .w.compact .b{padding:6px 9px 9px} .w.compact .kv{padding:1px 0} .w.compact h6{margin:8px 0 4px} .w.compact .tile{padding:5px 7px} .w.compact .tile .big{font-size:17px}
   .w.compact .nextup{padding:6px 8px} .w.compact .tabs button{padding:5px 0;font-size:13.5px} .w.compact .sect{padding:5px 9px 0}
   .w.sharp,.w.sharp *{border-radius:2px!important} .w.sharp .tabs .bd{border-radius:3px!important}
@@ -1163,7 +1168,7 @@
   `;
 
   const ui = Object.assign({ x: 20, y: 120, min: false, closed: false, tab: 'meters', w: 360, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], hotkey: true,
-    theme: 'brass', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round' }, load(KEYS.ui, {}));
+    theme: 'brass', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'ios7' }, load(KEYS.ui, {}));
   if (ui.w < 300) ui.w = 300;   // the side rail needs a little more room than the old tab strip
   const { THEMES, themed } = self.NT.THEME;
   const themeVars = () => self.NT.THEME.themeVars(ui);
@@ -1261,6 +1266,7 @@
     const tv = themeVars(); win.style.cssText = win.style.cssText.replace(/--[\w-]+:[^;]+;?/g, '') + ';' + tv; launcher.style.cssText = launcher.style.cssText.replace(/--[\w-]+:[^;]+;?/g, '') + ';' + tv;
     win.classList.toggle('compact', ui.density === 'compact'); win.classList.toggle('sharp', ui.corners === 'sharp');
     win.classList.toggle('light', ui.theme === 'parchment');
+    self.NT.ICONS?.setPack(ui.icons, win, launcher);
     win.style.width = ui.w + 'px';
     win.style.height = ui.h && !ui.min && ui.dock === 'free' ? ui.h + 'px' : '';
     win.style.maxHeight = ui.dock === 'free' ? (ui.h ? 'none' : '78vh') : '';
@@ -1291,9 +1297,10 @@
   /* ⋯ view menu: size, text, opacity, docking, which tabs, hotkey */
   function renderMenu() {
     const m = win.querySelector('.menu');
-    const seg = (key, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-set="${key}" data-v="${v}" class="${String(ui[key]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const seg = (key, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-set="${key}" data-v="${v}" class="${String(ui[key]) === String(v) ? 'on' : ''}" aria-pressed="${String(ui[key]) === String(v)}">${l}</button>`).join('')}</div>`;
     m.innerHTML = `<div class="mh">Look</div>
       <label>Theme</label><div class="themes">${Object.entries(THEMES).map(([k, th]) => `<button data-set="theme" data-v="${k}" class="th ${ui.theme === k ? 'on' : ''}"><span class="sw">${th.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${th.label}</button>`).join('')}</div>
+      <label>Icons</label><div class="packs">${Object.entries(self.NT.ICONS?.PACKS || {}).map(([k, pk]) => `<button data-set="icons" data-v="${k}" class="pk ${ui.icons === k ? 'on' : ''}" aria-pressed="${ui.icons === k}"><span class="pv">${['planner', 'hunt', 'gather', 'gold', 'deeds'].map((n) => self.NT.ICONS.span(n, '', k)).join('')}</span>${esc(pk.label)}</button>`).join('')}</div>
       <label>Heading font</label>${seg('hfont', [['cinzel', 'Cinzel'], ['inter', 'Inter'], ['system', 'System']])}
       <label>Body font</label>${seg('bfont', [['inter', 'Inter'], ['system', 'System']])}
       <label>Density</label>${seg('density', [['comfort', 'Comfortable'], ['compact', 'Compact']])}
@@ -1307,7 +1314,7 @@
       <div class="mh">Tabs</div>
       <div class="tchk">${TABS.map(([k, i, l]) => `<label><input type="checkbox" data-tabshow="${k}" ${ui.hidden.includes(k) ? '' : 'checked'}> ${i} ${l}</label>`).join('')}</div>
       <label class="hk"><input type="checkbox" data-hotkey ${ui.hotkey ? 'checked' : ''}> <b>Alt+N</b> shows / hides the window</label>
-      <div class="mrow"><button data-reset>Reset window</button><button data-opts>All settings…</button><button data-closemenu>Done</button></div>
+      <div class="mrow"><button data-reset class="ghost">Reset window</button><button data-opts>All settings…</button><button data-closemenu class="prim">Done</button></div>
       <div class="tip">Tip: drag the corner ◢ to resize · double-click the title to minimise.</div>
       <div class="tip">NullTools v${esc(chrome.runtime.getManifest().version)} · <a href="https://icons8.com" target="_blank" rel="noopener" class="cr">Icons by Icons8</a></div>`;
     self.NT.ICONS?.iconize(m);
@@ -1319,7 +1326,7 @@
     if (t.dataset.set) { const v = t.dataset.v; ui[t.dataset.set] = isNaN(+v) ? v : +v; }
     else if (t.dataset.tabshow) { const k = t.dataset.tabshow; ui.hidden = t.checked ? ui.hidden.filter((x) => x !== k) : [...new Set([...ui.hidden, k])]; }
     else if (t.hasAttribute?.('data-hotkey')) ui.hotkey = t.checked;
-    else if (t.hasAttribute?.('data-reset')) Object.assign(ui, { x: 20, y: 120, w: 360, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], theme: 'brass', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round' });
+    else if (t.hasAttribute?.('data-reset')) Object.assign(ui, { x: 20, y: 120, w: 360, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], theme: 'brass', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'ios7' });
     else if (t.hasAttribute?.('data-opts')) { msg({ type: 'options' }); return; }
     else if (t.hasAttribute?.('data-closemenu')) { win.querySelector('.menu').hidden = true; return; }
     else return;
