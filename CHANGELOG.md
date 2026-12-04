@@ -2,6 +2,11 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.22.2 – Ready for higher levels
+- The focus multiplier no longer stops at 3,000. Past the wiki's last value it follows the same curve as the table (an estimate, marked as one in the guide). Players with big homes (up to 4,500 focus max) and late sweets like Festival Tickets get real suggestions.
+- NullTools remembers every multiplier the Training Hall shows ("×1.31 Focus" at your current focus) and uses those real values next to the wiki table, so the curve gets more accurate the more you train.
+- The happy jump and training searches go up to 5,000 focus over your max.
+
 ## 0.22.1
 - Happy jump ⓘ now explains **why this kit**:
   - The price per focus point of every sweet, counting what its materials would sell for.

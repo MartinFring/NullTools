@@ -90,14 +90,26 @@
    * Same idea as a happy jump in Torn: save a big pile of energy, push focus high, train it all at once.
    * Gains are counted in "sessions' worth" at ×1.00 – the game doesn't publish the stat formula. */
   const FOCUS_PTS = [[0, 1], [100, 1.35], [250, 1.63], [500, 1.9], [1000, 2.2], [2000, 2.52], [3000, 2.72]];
+  // the game shows your current multiplier on the Training Hall ("×1.31 Focus"); every one NullTools has seen is
+  // remembered and used alongside the wiki table – that's how values the wiki doesn't list get filled in
+  let PTS = FOCUS_PTS.slice();
+  function setFocusPoints(seen) {
+    const m = new Map(FOCUS_PTS.map(([f, x]) => [f, x]));
+    for (const [f, x] of Object.entries(seen || {})) if (+f > 0 && x > 1 && !m.has(+f)) m.set(+f, +x);
+    PTS = [...m.entries()].sort((a, b) => a[0] - b[0]);
+  }
   function focusMult(f) {
     if (f <= 0) return 1;
-    for (let i = 1; i < FOCUS_PTS.length; i++) {
-      const [f1, m1] = FOCUS_PTS[i], [f0, m0] = FOCUS_PTS[i - 1];
+    for (let i = 1; i < PTS.length; i++) {
+      const [f1, m1] = PTS[i], [f0, m0] = PTS[i - 1];
       if (f <= f1) return m0 + ((f - f0) / (f1 - f0)) * (m1 - m0);
     }
-    return FOCUS_PTS[FOCUS_PTS.length - 1][1];
+    // past the last known point: the wiki's 1,000 → 2,000 → 3,000 steps follow a log curve (about +0.47 per
+    // e-fold of focus), so carry it on. An estimate until the Training Hall shows a real value up there.
+    const [fl, ml] = PTS[PTS.length - 1];
+    return ml + 0.47 * Math.log(f / fl);
   }
+  const focusMultKnown = (f) => f <= PTS[PTS.length - 1][0];
   const FOCUS_PER_SESSION = 2.5;
   // wiki: Training Hall programmes
   const PROGRAMMES = [['Basic Drills', 1, 0], ['Weighted Drills', 1.25, 2500], ['Sparring Bouts', 1.6, 25e3], ['Combat Forms', 2.1, 90e3], ["Veteran's Regimen", 2.8, 200e3],
@@ -188,7 +200,7 @@
     }
     if (!sweets.length) return null;
     // focus you'd add, in 25-steps, up to 3,000 above max (the wiki table stops at 3,000)
-    const STEP = 25, N = Math.ceil(Math.max(0, 3000 - Fmax) / STEP) + 1;
+    const STEP = 25, N = Math.ceil(Math.max(3000, Fmax + 5000) / STEP) - Math.floor(Fmax / STEP) + 1;   // up to 5,000 focus over your max
     // one DP for every (slots used, focus added) pair; sweets you own cost nothing
     const items = []; for (const x of sweets) { if (x.own) items.push({ ...x, cost: 0, gold: 0, max: x.own, owned: true }); items.push(x); }
     const INF = 1e15;
@@ -333,7 +345,8 @@
       const rows = W.kits.map((k) => `<li class="${k.chosen ? 'chosen' : ''}"><span>${esc(k.label)}</span><b>${esc(k.kit)}</b><small>${fmt(Math.round(k.F))} focus · +${n(k.extra)} · ${fmt(k.gold)}g · ${g(k.per)}g per ${unit}${k.marg ? ` · the extra +${n(k.dExtra)} cost ${g(k.marg)}g each` : k.dExtra != null && k.dExtra <= 0 ? ` · ${k.dCost > 0 ? fmt(Math.round(k.dCost)) + 'g more' : fmt(Math.round(-k.dCost)) + 'g less'} for ${k.dExtra < 0 ? n(-k.dExtra) + ' fewer' : 'the same'}` : ''}</small></li>`).join('');
       const plain = J.bench ? g(J.bench) : null;
       return `<p><b>Why this kit</b></p><ul class="why-s">${sw}</ul>
-        <p>Every sweet costs half an hour of booster cooldown whatever its size, so bigger sweets only win when cooldown is the limit. Each kit below is checked against a normal day; "plain energy" (more tonics at your normal focus) costs ${plain ? plain + 'g per ' + unit : '–'}. The chosen kit beats spending its gold on plain energy by the most – anything beyond it costs more per extra ${unit} than plain energy would.</p>
+        ${!focusMultKnown(C.F) ? `<p>Above ${fmt(PTS[PTS.length - 1][0])} focus the multiplier is an estimate (the wiki table stops there); it firms up as the Training Hall shows NullTools real values.</p>` : ''}
+      <p>Every sweet costs half an hour of booster cooldown whatever its size, so bigger sweets only win when cooldown is the limit. Each kit below is checked against a normal day; "plain energy" (more tonics at your normal focus) costs ${plain ? plain + 'g per ' + unit : '–'}. The chosen kit beats spending its gold on plain energy by the most – anything beyond it costs more per extra ${unit} than plain energy would.</p>
         <ul class="why-k">${rows}</ul>`;
     };
     const info = `<b>A happy jump, Nullvald style</b>
@@ -384,7 +397,7 @@
     const option = (energy, extraGold = 0, vsEnergy = energy, { roomUnits = units, lostFor = () => 0 } = {}) => {
       const plain = trainGain(energy, F);
       const opts = [];
-      for (const T of [250, 500, 750, 1000, 1500, 2000, 3000]) {
+      for (const T of [250, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, 7500].filter((x) => x > F).concat(F >= 3000 ? [F + 500, F + 1000, F + 2500] : [])) {
         if (T <= F + 25) continue;
         const sol = roomUnits ? cheapestSweets(sweets, T - F, roomUnits) : null;
         if (!sol || !sol.picks) continue;
@@ -438,7 +451,7 @@
       h += `<div class="tp-v no">Train at your natural focus. Sweets don't pay off for ${T.now.sessions} session${T.now.sessions === 1 ? '' : 's'}${T.verdict === 'save' ? ' – save them for a happy jump' : ''}.</div>`;
     }
     if (T.prog) h += `<div class="tp-p"><span>Next programme</span><b>${esc(T.prog.name)}</b><small>+${Math.round(T.prog.gain * 100)}% on every session · ${fmt(T.prog.price)}g${T.prog.canBuy ? ' · you can afford it' : ''}</small></div>`;
-    const rows = T.now.opts.filter((o) => o.T <= 3000).slice(0, 5);
+    const rows = T.now.opts.slice(0, 6);
     if (rows.length) h += `<details class="tpd"><summary>Sweets for the energy you have now</summary><ul class="tpl">${rows.map((o) => `<li class="${o === T.now.best ? 'best' : ''}"><b>${fmt(o.T)} focus</b> <span>×${r2(o.mult)}</span><small>${sw(o)} · ${fmt(o.gold)}g · +${Math.round(o.pct * 100)}% · ${fmt(Math.round(o.perExtra))}g per extra session's worth</small></li>`).join('')}</ul></details>`;
     const info = `<b>Training with focus</b>
       <p>Each session costs 5 energy and 2–3 focus, and your focus multiplies the gain (wiki: 100 focus ×1.35, 1,000 ×2.20, 3,000 ×2.72). Sweets push focus over your max, but the extra fades at the next quarter hour, so eat them right before you train.</p>
@@ -682,5 +695,5 @@
 .nt-why{color:var(--soft2)} .nt-why .nt-gd{color:var(--soft);font-weight:600}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
-  NT.planner = { infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  NT.planner = { setFocusPoints, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);

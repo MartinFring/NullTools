@@ -460,6 +460,7 @@ function sparkline(hist) {
 const CATS = { now: ['⚡ Do now', 'Things that are ready or would waste regen'], hunt: ['⚔ Hunting', 'Where your courage earns the most'], gather: ['⛏ Gathering', 'Spots you can reach, value per courage'],
   missions: ['📜 Guild missions', "Today's Adventurers' Guild"], upgrade: ['🛠 Upgrades', 'Tools, tracked recipes, best buys'], money: ['🪙 Money', 'Selling and keeping your gold safe'] };
 function plannerCtx() {
+  NT.planner.setFocusPoints(data[KEYS.focusPts]);
   const prices = priceByName();
   return {
     snap: data[KEYS.snap] || {}, fights: data[KEYS.fights] || {}, monsters: data[KEYS.mons] || {}, inv: data[KEYS.inventory],

@@ -208,7 +208,10 @@ async function syncShops(force) {
 async function syncTraining(force) {
   const cur = (await get(KEYS.train))[KEYS.train];
   if (!force && cur && Date.now() - cur.at < 60 * 60000) return;
-  try { const t = NT.parseTraining(await getPage('training-hall')); if (t) await set({ [KEYS.train]: t }); }
+  try {
+    const t = NT.parseTraining(await getPage('training-hall'));
+    if (t) { const pts = (await get(KEYS.focusPts))[KEYS.focusPts] || {}; if (t.focus > 0 && t.focusMult) pts[t.focus] = t.focusMult; await set({ [KEYS.train]: t, [KEYS.focusPts]: pts }); }
+  }
   catch (e) { console.warn('[NullTools] training sync failed', e); }
 }
 async function syncGathering(force) {

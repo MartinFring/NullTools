@@ -951,7 +951,7 @@
   let planCache = null;
   function plannerNow() {
     if (planCache && Date.now() - planCache.at < 15000) return planCache.P;
-    self.NT.items.useCatalog(load(KEYS.shops)); self.NT.items.setTracked(load(KEYS.tracked));
+    self.NT.items.useCatalog(load(KEYS.shops)); self.NT.items.setTracked(load(KEYS.tracked)); self.NT.planner.setFocusPoints(load(KEYS.focusPts));
     const byName = {}; for (const p of Object.values(prices())) if (p?.name) byName[p.name] = p;
     const tax = taxRate(cfg);
     const invBy = {}; for (const it of load(KEYS.inventory)?.items || []) invBy[it.name] = it;
@@ -1683,7 +1683,7 @@
     const html = document.documentElement.outerHTML;
     const g = self.NT.parseGoldOnHand(html); if (g != null) save(KEYS.gold, { g, at: Date.now() });
     if (/^\/gathering/.test(path)) { const sk = self.NT.parseGathering(html); if (sk) save(KEYS.skills, sk); }
-    if (/^\/training-hall/.test(path)) { const tr = self.NT.parseTraining(html); if (tr) save(KEYS.train, tr); }
+    if (/^\/training-hall/.test(path)) { const tr = self.NT.parseTraining(html); if (tr) { save(KEYS.train, tr); if (tr.focus > 0 && tr.focusMult) save(KEYS.focusPts, { ...load(KEYS.focusPts, {}), [tr.focus]: tr.focusMult }); } }
   });
   if (cfg.mods.items !== false) { safe(shopPage); safe(gatheringPage); }
   if (/^\/(inventory|market)/.test(path)) safe(() => markTracked());

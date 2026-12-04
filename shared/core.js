@@ -414,6 +414,7 @@
       if ((m = html.match(r))) out.stats[st] = num(m[1]);
     }
     out.total = Object.values(out.stats).reduce((a, b) => a + b, 0) || null;
+    if ((m = html.match(/data-bar="focus"[^>]*data-cur="(\d+)"/))) out.focus = +m[1];
     return out.prog ? out : null;
   }
   // what selling an item really brings: merchants and buy orders are certain, a market price only counts
@@ -576,7 +577,7 @@
     bossClaims: 'nt_boss_claims', bossSeen: 'nt_boss_seen', alerted: 'nt_alerted',
     missions: 'nt_missions', icons: 'nt_icons', lastSync: 'nt_lastsync',
     prices: 'nt_prices', inventory: 'nt_inventory', fullImport: 'nt_fullimport', syncStatus: 'nt_syncstatus',
-    marketAt: 'nt_market_at', guild: 'nt_guild', shops: 'nt_shops', skills: 'nt_skills', gold: 'nt_gold', tracked: 'nt_tracked', train: 'nt_train', cal: 'nt_cal',
+    marketAt: 'nt_market_at', guild: 'nt_guild', shops: 'nt_shops', skills: 'nt_skills', gold: 'nt_gold', tracked: 'nt_tracked', train: 'nt_train', cal: 'nt_cal', focusPts: 'nt_focus_pts',
   };
 
   g.NT = {
