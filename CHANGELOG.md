@@ -2,6 +2,13 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.23.0 – Exact kits at every level
+- **Boons are read** from your Boons page (every 6 hours, or when you open it):
+  - **Iron stomach** makes each booster add less cooldown, so more items fit: 48 slots at rank 0, 53 at rank 3, 69 at rank 10. The happy jump, today's sweets and the "ready" check all use it.
+  - **Discipline** (+0.5% gains per rank) counts in the stats shown, and the training calculator starts from your rank.
+- **Mixed tonics:** a kit can combine different tonics, e.g. 12× Heartwood + 1× Hydrablood to land exactly on the 1,000-energy cap, and still gets the cheapest mix for the cooldown it has.
+- **Tolerance:** each kit shows how much tolerance it adds (from the shop cards) and about how many jumps fit before the 5,760 limit.
+
 ## 0.22.2 – Ready for higher levels
 - The focus multiplier no longer stops at 3,000. Past the wiki's last value it follows the same curve as the table (an estimate, marked as one in the guide). Players with big homes (up to 4,500 focus max) and late sweets like Festival Tickets get real suggestions.
 - NullTools remembers every multiplier the Training Hall shows ("×1.31 Focus" at your current focus) and uses those real values next to the wiki table, so the curve gets more accurate the more you train.

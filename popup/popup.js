@@ -100,7 +100,7 @@ function render() {
       const recipes = Object.values(data[KEYS.shops]?.items || {}).map((it) => ({ ...it, effect: NT.items.shortEffect(it) }));
       const P = NT.planner.plan({ snap, fights: data[KEYS.fights] || {}, monsters: data[KEYS.mons] || {}, inv: data[KEYS.inventory], valueOf,
         priceOf: (n) => marketValue(byName[n]), gold: data[KEYS.gold]?.g ?? null, skills: data[KEYS.skills]?.skills || {}, catalog: data[KEYS.shops],
-        deeds: data[NT.KEYS.deeds]?.list || null, deedHist: data[NT.KEYS.deedHist] || {}, guild: data[KEYS.guild], bossClaims: data[KEYS.bossClaims] || {}, train: data[KEYS.train], cal: data[KEYS.cal], recipes, cfg });
+        deeds: data[NT.KEYS.deeds]?.list || null, deedHist: data[NT.KEYS.deedHist] || {}, guild: data[KEYS.guild], bossClaims: data[KEYS.bossClaims] || {}, train: data[KEYS.train], cal: data[KEYS.cal], boons: data[KEYS.boons], recipes, cfg });
       if (P.recs.length) {
         const r = P.recs[0];
         const link = r.link === 'tool' || r.link === 'tierlist' ? null : r.link;

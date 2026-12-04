@@ -180,14 +180,53 @@
    * against a normal day's training (full energy bar at full focus). Re-runs whenever your bars, programme, prices or
    * the shops change – so it grows with you. */
   const SLOT = 30, SLOTS = 48;
+  // Iron stomach: each booster adds 3% less cooldown per rank, so more fit under the 24 h cap. In half-hour slots of
+  // a plain sweet: you can keep using items while the timer is under 24 h (the last one may push past).
+  const slotsFor = (iron = 0) => { const f = 1 - 0.03 * Math.min(10, Math.max(0, iron)); return Math.min(96, Math.floor(1440 / (SLOT * f) - 1e-9) + 1); };
+  const tolOf = (r) => { const t = (r.stats || []).join(' ').match(/\+\s*([\d,]+)\s*tolerance/i); return t ? +t[1].replace(/,/g, '') : 0; };
+  // bounded "knapsack" over cooldown slots: cheapest way to reach ≥ value steps with each slot count
+  function mixDP(items, units, N, key, step) {
+    const INF = 1e15;
+    let dp = Array.from({ length: units + 1 }, () => new Float64Array(N + 1).fill(INF)); dp[0][0] = 0;
+    const layers = [];
+    for (const it of items) {
+      const nd = dp.map((row) => Float64Array.from(row)), pick = dp.map(() => new Int16Array(N + 1)), fs = Math.max(1, Math.round(it[key] / step));
+      for (let u = 0; u <= units; u++) for (let f = 0; f <= N; f++) {
+        if (dp[u][f] >= INF) continue;
+        for (let k = 1; k <= it.max; k++) {
+          const uu = u + k * it.units; if (uu > units) break;
+          const ff = Math.min(N, f + k * fs), c = dp[u][f] + k * it.cost;
+          if (c < nd[uu][ff] - 1e-9) { nd[uu][ff] = c; pick[uu][ff] = k; }
+          if (f + k * fs >= N) break;
+        }
+      }
+      layers.push({ it, fs, pick, prev: dp, cur: nd }); dp = nd;
+    }
+    return { dp, layers, N, INF };
+  }
+  function mixPicks(M, u, f) {
+    const picks = [];
+    for (let i = M.layers.length - 1; i >= 0; i--) {
+      const L = M.layers[i], k = L.pick[u][f];
+      if (!k) continue;
+      const pu = u - k * L.it.units; let pf = -1;
+      for (let x = 0; x <= M.N; x++) if (L.prev[pu][x] < M.INF && Math.min(M.N, x + k * L.fs) === f && Math.abs(L.prev[pu][x] + k * L.it.cost - L.cur[u][f]) < 1e-6) { pf = x; break; }
+      if (pf < 0) return null;
+      picks.push({ ...L.it, n: k }); u = pu; f = pf;
+    }
+    // merge "owned" and "bought" copies of the same item
+    return picks.reverse().reduce((a, p) => { const x = a.find((y) => y.name === p.name); if (x) { x.n += p.n; x.ownN += p.owned ? p.n : 0; } else a.push({ ...p, ownN: p.owned ? p.n : 0 }); return a; }, []);
+  }
+
   function jumpPlanner(ctx, { have = {}, gold = null, en, fo }) {
     if (!en || !ctx.recipes?.length) return null;
     const Emax = en.max || 100, Fmax = fo?.max || 100;
+    const boons = ctx.boons?.ranks || {}, iron = boons.ironstomach || 0, disc = boons.discipline || 0;
+    const SL = slotsFor(iron);
     const valueOf = ctx.valueOf || (() => 0);
     const effOf = (r) => String(r.effect || NT.items.shortEffect(r));
     const mats = (r) => (r.needs || []).filter((n) => !/^(Worn|Journeyman's|Artisan's|Master's) /.test(n.name));
-    const priced = (r) => ({ gold: NT.items.goldOf(r.price), matV: mats(r).reduce((a, n) => a + (valueOf(n.name) || 0) * n.qty, 0),
-      byMats: mats(r).length ? Math.min(...mats(r).map((n) => Math.floor((have[n.name] || 0) / n.qty))) : Infinity });
+    const priced = (r) => ({ gold: NT.items.goldOf(r.price), matV: mats(r).reduce((a, n) => a + (valueOf(n.name) || 0) * n.qty, 0) });
     const reach = (r) => NT.items.reachOf(r, { skills: ctx.skills, level: ctx.level }).ok;
     const sweets = [], tonics = [];
     for (const r of ctx.recipes) {
@@ -195,118 +234,112 @@
       const e = effOf(r), cd = NT.items.cooldownMin(r.stats), p = priced(r);
       if (p.gold == null || !reach(r)) continue;
       let m;
-      if ((m = e.match(/\+\s*([\d,]+)\s*focus/i))) sweets.push({ name: r.name, r, focus: +m[1].replace(/,/g, ''), units: Math.max(1, Math.round((cd || 30) / SLOT)), cost: p.gold + p.matV, gold: p.gold, max: SLOTS, own: have[r.name] || 0 });
-      else if ((m = e.match(/\+\s*([\d,]+)\s*energy/i))) tonics.push({ name: r.name, r, energy: +m[1].replace(/,/g, ''), units: Math.max(1, Math.round((cd || 120) / SLOT)), cost: p.gold + p.matV, gold: p.gold, own: have[r.name] || 0 });
+      const base = { name: r.name, r, cost: p.gold + p.matV, gold: p.gold, tol: tolOf(r), own: have[r.name] || 0 };
+      if ((m = e.match(/\+\s*([\d,]+)\s*focus/i))) sweets.push({ ...base, kind: 'sweet', focus: +m[1].replace(/,/g, ''), units: Math.max(1, Math.round((cd || 30) / SLOT)), max: SL });
+      else if ((m = e.match(/\+\s*([\d,]+)\s*energy/i))) tonics.push({ ...base, kind: 'tonic', energy: +m[1].replace(/,/g, ''), units: Math.max(1, Math.round((cd || 120) / SLOT)), max: SL });
     }
     if (!sweets.length) return null;
-    // focus you'd add, in 25-steps, up to 3,000 above max (the wiki table stops at 3,000)
-    const STEP = 25, N = Math.ceil(Math.max(3000, Fmax + 5000) / STEP) - Math.floor(Fmax / STEP) + 1;   // up to 5,000 focus over your max
-    // one DP for every (slots used, focus added) pair; sweets you own cost nothing
-    const items = []; for (const x of sweets) { if (x.own) items.push({ ...x, cost: 0, gold: 0, max: x.own, owned: true }); items.push(x); }
-    const INF = 1e15;
-    let dp = Array.from({ length: SLOTS + 1 }, () => new Float64Array(N + 1).fill(INF)); dp[0][0] = 0;
-    for (const it of items) {
-      const nd = dp.map((row) => Float64Array.from(row)), fs = Math.max(1, Math.round(it.focus / STEP));
-      for (let u = 0; u <= SLOTS; u++) for (let f = 0; f <= N; f++) {
-        if (dp[u][f] >= INF) continue;
-        for (let k = 1; k <= it.max; k++) { const uu = u + k * it.units; if (uu > SLOTS) break; const ff = Math.min(N, f + k * fs), c = dp[u][f] + k * it.cost; if (c < nd[uu][ff]) nd[uu][ff] = c; if (ff === N) break; }
-      }
-      dp = nd;
+    const withOwned = (list) => list.flatMap((x) => (x.own ? [{ ...x, cost: 0, gold: 0, max: x.own, owned: true }, x] : [x]));
+    // focus you could add (25-steps, up to 5,000 over your max) and energy (25-steps, up to the 1,000 cap)
+    const STEP = 25, NS = Math.ceil(Math.max(3000, Fmax + 5000) / STEP) - Math.floor(Fmax / STEP) + 1, NE = Math.max(0, Math.floor((1000 - Emax) / STEP));
+    const SD = mixDP(withOwned(sweets), SL, NS, 'focus', STEP);
+    const TD = tonics.length ? mixDP(withOwned(tonics), SL, NE, 'energy', STEP) : null;
+    // cheapest sweets for f focus within L slots (and which slot count gives it)
+    const spm = [], spu = [];
+    for (let L = 0; L <= SL; L++) {
+      spm[L] = new Float64Array(NS + 1); spu[L] = new Int16Array(NS + 1);
+      for (let f = 0; f <= NS; f++) { const c = SD.dp[L][f], prev = L ? spm[L - 1][f] : SD.INF; if (c < prev) { spm[L][f] = c; spu[L][f] = L; } else { spm[L][f] = prev; spu[L][f] = L ? spu[L - 1][f] : 0; } }
     }
-    const bestWithin = (L, f) => { let c = INF; for (let u = 0; u <= L; u++) c = Math.min(c, dp[u][f]); return c; };
     const base = trainGain(Emax, Fmax).g;   // a normal day: full bar at full focus
+    const G = new Map(), gain = (e, f) => { const k = e * 10000 + f; if (!G.has(k)) G.set(k, trainGain(Emax + e * STEP, Fmax + f * STEP).g); return G.get(k); };
     const cands = [];
-    const tlist = tonics.length ? tonics : [null];
-    for (const t of tlist) {
-      const tMax = t ? Math.min(Math.floor(SLOTS / t.units), Math.floor((1000 - Emax) / t.energy)) : 0;
-      for (let n = 0; n <= tMax; n++) {
-        const left = SLOTS - n * (t ? t.units : 0), E = Emax + n * (t ? t.energy : 0);
-        const ownT = t ? Math.min(n, t.own) : 0, tCost = t ? (n - ownT) * t.cost : 0;
-        for (let f = 0; f <= N; f += 1) {
-          const sc = f ? bestWithin(left, f) : 0;
-          if (sc >= INF) continue;
-          const F = Fmax + f * STEP, g = trainGain(E, F).g, extra = g - base;
-          if (extra <= 0.5 || (!n && !f)) continue;
-          const cost = tCost + sc;
-          cands.push({ t, n, left, f, E, F, cost, extra, total: g, per: cost / extra });
-        }
+    for (let ts = 0; ts <= SL; ts++) for (let e = 0; e <= (TD ? NE : 0); e++) {
+      const tc = e ? TD.dp[ts][e] : (ts ? SD.INF : 0);
+      if (tc >= SD.INF) continue;
+      const left = SL - ts;
+      for (let f = 0; f <= NS; f++) {
+        const sc = f ? spm[left][f] : 0;
+        if (sc >= SD.INF || (!e && !f)) continue;
+        const extra = gain(e, f) - base;
+        if (extra <= 0.5) continue;
+        cands.push({ ts, e, f, left, E: Emax + e * STEP, F: Fmax + f * STEP, cost: tc + sc, extra, per: (tc + sc) / extra });
       }
     }
     if (!cands.length) return null;
     // best value = the jump that beats spending the same gold on plain energy (cheapest tonic, trained at full
     // natural focus) by the most. A single cake is cheaper per stat, but it's a nibble, not a jump.
-    // Without tonics: the biggest within 5% of the cheapest rate.
     const tb = [...tonics].sort((a, b) => a.cost / a.energy - b.cost / b.energy)[0];
     const bench = tb ? (tb.cost / (tb.energy / 5)) / focusMult(Fmax) : null;
     const pickBest = (list) => {
       if (!list.length) return null;
-      // net gain over spending the same gold on plain energy – maximising it stops where the next gold would do
-      // better as tonics
       if (bench) { const b = [...list].sort((a, c) => (c.extra - c.cost / bench) - (a.extra - a.cost / bench))[0]; if (b.extra - b.cost / bench > 0) return b; }
       const min = Math.min(...list.map((c) => c.per)); return list.filter((c) => c.per <= min * 1.05).sort((a, b) => b.extra - a.extra)[0];
     };
     const cheapest = pickBest(cands);
     const biggest = [...cands].sort((a, b) => b.extra - a.extra || a.cost - b.cost)[0];
     const affordable = gold != null ? pickBest(cands.filter((c) => c.cost <= gold)) : null;
-    // spell out the sweets (re-run the small optimiser for the chosen ones)
+    // spell a candidate out: which tonics and sweets, what to buy, cooldown used, tolerance added
     const spell = (c) => {
       if (!c) return null;
-      const sol = c.f ? cheapestSweets(items, c.f * STEP, c.left) : { picks: [], cost: 0 };
-      const picks = (sol?.picks || []).reduce((a, p) => { const x = a.find((y) => y.name === p.name); if (x) { x.n += p.n; x.ownN = (x.ownN || 0) + (p.owned ? p.n : 0); } else a.push({ ...p, ownN: p.owned ? p.n : 0 }); return a; }, []);
-      const toBuyGold = (c.t ? Math.max(0, c.n - c.t.own) * c.t.gold : 0) + picks.reduce((a, p) => a + (p.n - p.ownN) * (p.gold || p.r && NT.items.goldOf(p.r.price) || 0), 0);
-      const slotsUsed = c.n * (c.t ? c.t.units : 0) + picks.reduce((a, p) => a + p.n * p.units, 0);
-      return { ...c, picks, toBuyGold, slotsUsed, sessions: Math.floor(c.E / 5), endFocus: Math.max(0, c.F - Math.floor(c.E / 5) * FOCUS_PER_SESSION),
-               matNeeds: picks.flatMap((p) => mats(p.r).map((m) => ({ name: m.name, qty: m.qty * (p.n - p.ownN), have: have[m.name] || 0 }))).filter((m) => m.qty > 0) };
+      const tonicsP = c.e ? (mixPicks(TD, c.ts, c.e) || []) : [];
+      const picks = c.f ? (mixPicks(SD, spu[c.left][c.f], c.f) || []) : [];
+      const all = [...tonicsP, ...picks];
+      const E = Math.min(1000, Emax + tonicsP.reduce((a, p) => a + p.energy * p.n, 0)), F = Fmax + picks.reduce((a, p) => a + p.focus * p.n, 0);
+      const toBuyGold = all.reduce((a, p) => a + (p.n - p.ownN) * (NT.items.goldOf(p.r.price) || 0), 0);
+      const slotsUsed = all.reduce((a, p) => a + p.n * p.units, 0);
+      return { ...c, E, F, tonics: tonicsP, picks, items: all, n: tonicsP.reduce((a, p) => a + p.n, 0), toBuyGold, slotsUsed, tol: all.reduce((a, p) => a + p.tol * p.n, 0),
+               sessions: Math.floor(E / 5), endFocus: Math.max(0, F - Math.floor(E / 5) * FOCUS_PER_SESSION),
+               matNeeds: all.flatMap((p) => mats(p.r).map((m) => ({ name: m.name, qty: m.qty * (p.n - p.ownN), have: have[m.name] || 0 }))).filter((m) => m.qty > 0) };
     };
-    const now = Math.floor((ctx.now || Date.now()) / 1000);
-    const cdLeftMin = Math.max(0, ((ctx.snap?.cds?.booster?.end || 0) - now) / 60);
     const best = spell(cheapest);
     // ---- why this kit: the numbers behind the choice, for the (i) guide ----
     const why = { sweets: [], kits: [] };
-    for (const x of sweets) {
-      const pm = priced(x.r);
-      why.sweets.push({ name: x.name, focus: x.focus, gold: x.gold, matV: pm.matV, mats: mats(x.r), perFocus: (x.gold + pm.matV) / x.focus, slots: x.units, own: x.own });
-    }
+    for (const x of sweets) why.sweets.push({ name: x.name, focus: x.focus, gold: x.gold, matV: x.cost - x.gold, mats: mats(x.r), perFocus: x.cost / x.focus, slots: x.units, own: x.own });
     why.sweets.sort((a, b) => a.perFocus - b.perFocus);
-    const evalKit = (t, n, picks, label) => {
-      const slots = n * (t ? t.units : 0) + picks.reduce((a, p) => a + p.n * p.s.units, 0);
-      if (slots > SLOTS + 0) return null;
-      const E = Math.min(1000, Emax + n * (t ? t.energy : 0)), F = Fmax + picks.reduce((a, p) => a + p.n * p.s.focus, 0);
+    const evalKit = (list, label) => {
+      const slots = list.reduce((a, p) => a + p.n * p.s.units, 0); if (slots > SL) return null;
+      const E = Math.min(1000, Emax + list.reduce((a, p) => a + (p.s.energy || 0) * p.n, 0)), F = Fmax + list.reduce((a, p) => a + (p.s.focus || 0) * p.n, 0);
       const extra = trainGain(E, F).g - base; if (extra <= 0) return null;
-      const cost = (t ? n * t.cost : 0) + picks.reduce((a, p) => a + p.n * p.s.cost, 0);
-      const gold = (t ? n * t.gold : 0) + picks.reduce((a, p) => a + p.n * p.s.gold, 0);
-      return { label, kit: [n && t ? `${n}× ${t.name}` : '', ...picks.filter((p) => p.n).map((p) => `${p.n}× ${p.s.name}`)].filter(Boolean).join(' + ') || '–', E, F, extra, cost, gold, per: cost / extra, slots };
+      const cost = list.reduce((a, p) => a + p.n * p.s.cost, 0), goldK = list.reduce((a, p) => a + p.n * p.s.gold, 0);
+      return { label, kit: list.filter((p) => p.n).map((p) => `${p.n}× ${p.s.name}`).join(' + ') || '–', E, F, extra, cost, gold: goldK, per: cost / extra, slots };
     };
+    const asList = (c) => c.items.map((p) => ({ s: [...sweets, ...tonics].find((x) => x.name === p.name), n: p.n }));
     if (best) {
-      const bt = best.t, bn = best.n, addF = best.F - Fmax;
-      why.kits.push({ ...evalKit(bt, bn, best.picks.map((p) => ({ s: sweets.find((x) => x.name === p.name) || p, n: p.n })), 'Chosen'), chosen: true });
-      // the same focus with each other sweet
+      why.kits.push({ ...evalKit(asList(best), 'Chosen'), chosen: true });
+      const addF = best.F - Fmax, bestT = best.tonics.map((p) => ({ s: tonics.find((x) => x.name === p.name), n: p.n }));
+      const tSlots = best.tonics.reduce((a, p) => a + p.n * p.units, 0);
       for (const sw of sweets) {
         if (best.picks.length === 1 && best.picks[0].name === sw.name) continue;
         const n = Math.ceil(addF / sw.focus); if (!n) continue;
-        const k = evalKit(bt, bn, [{ s: sw, n }], `Same focus with ${sw.name}`); if (k) why.kits.push(k);
-        // …and if that frees cooldown, spend it on more tonics + more of that sweet
-        if (bt && n * sw.units < best.slotsUsed - bn * bt.units) {
+        const k = evalKit([...bestT, { s: sw, n }], `Same focus with ${sw.name}`); if (k) why.kits.push(k);
+        // …and if that frees cooldown, spend it on more of the cheapest tonic + more of that sweet
+        if (tb && tSlots + n * sw.units < SL) {
           let bestK = null;
-          for (let tn = bn; tn <= Math.min(Math.floor(SLOTS / bt.units), Math.floor((1000 - Emax) / bt.energy)); tn++) {
-            const left = SLOTS - tn * bt.units, sn = Math.min(Math.floor(left / sw.units), sw.max || 48);
-            for (let m = n; m <= sn; m++) { const kk = evalKit(bt, tn, [{ s: sw, n: m }], `All 48 slots with ${sw.name}`); if (kk && (!bestK || kk.extra - kk.cost / (bench || Infinity) > bestK.extra - bestK.cost / (bench || Infinity))) bestK = kk; }
+          for (let extraT = 0; extraT * tb.units + tSlots <= SL; extraT++) {
+            const left = SL - tSlots - extraT * tb.units;
+            for (let m = n; m * sw.units <= left; m++) {
+              const kk = evalKit([...bestT.map((x) => ({ ...x, n: x.s.name === tb.name ? x.n + extraT : x.n })), ...(bestT.some((x) => x.s.name === tb.name) || !extraT ? [] : [{ s: tb, n: extraT }]), { s: sw, n: m }], `All ${SL} slots with ${sw.name}`);
+              if (kk && (!bestK || kk.extra - kk.cost / (bench || Infinity) > bestK.extra - bestK.cost / (bench || Infinity))) bestK = kk;
+            }
           }
           if (bestK && bestK.kit !== k?.kit) why.kits.push(bestK);
         }
       }
-      if (bt) { const tm = Math.min(Math.floor(SLOTS / bt.units), Math.floor((1000 - Emax) / bt.energy)); const k = evalKit(bt, tm, [], 'Tonics only'); if (k) why.kits.push(k); }
-      const so = pickBest(cands.filter((c) => !c.n));
-      if (so) { const sp = spell(so); const k = evalKit(null, 0, sp.picks.map((p) => ({ s: sweets.find((x) => x.name === p.name) || p, n: p.n })), 'Sweets only'); if (k) why.kits.push(k); }
+      const to = pickBest(cands.filter((c) => !c.f)); if (to) { const k = evalKit(asList(spell(to)), 'Tonics only'); if (k) why.kits.push(k); }
+      const so = pickBest(cands.filter((c) => !c.e)); if (so) { const k = evalKit(asList(spell(so)), 'Sweets only'); if (k) why.kits.push(k); }
     }
     const chosenK = why.kits[0];
     for (const k of why.kits.slice(1)) { k.dExtra = k.extra - chosenK.extra; k.dCost = k.cost - chosenK.cost; k.marg = k.dExtra > 0 ? k.dCost / k.dExtra : null; }
+    const now = Math.floor((ctx.now || Date.now()) / 1000);
+    const cdLeftMin = Math.max(0, ((ctx.snap?.cds?.booster?.end || 0) - now) / 60);
     // ready? everything in your inventory, booster cooldown has room for it all, bars full
-    const ownsAll = best && (!best.t || (have[best.t.name] || 0) >= best.n) && best.picks.every((p) => (have[p.name] || 0) >= p.n);
-    const roomOk = best && cdLeftMin + (best.slotsUsed - 1) * SLOT < 1440;
+    const ownsAll = best && best.items.every((p) => (have[p.name] || 0) >= p.n);
+    const roomOk = best && cdLeftMin + (best.slotsUsed - 1) * SLOT * (1 - 0.03 * iron) < 1440;
     const barsFull = en.cur >= Emax && (!fo || fo.cur >= Fmax);
+    const statPer = ctx.cal?.base ? ctx.cal.base * (ctx.train?.prog || ctx.cal.prog || 1) * (1 + 0.005 * disc) : null;
     return { why, Emax, Fmax, base, bench, best, biggest: spell(biggest), affordable: affordable && affordable !== cheapest ? spell(affordable) : null,
-             gold, cdLeftMin, ownsAll, roomOk, barsFull, ready: !!(ownsAll && roomOk && barsFull), statPer: ctx.cal?.base ? ctx.cal.base * (ctx.train?.prog || ctx.cal.prog || 1) : null, prog: ctx.train?.prog || null };
+             gold, cdLeftMin, ownsAll, roomOk, barsFull, ready: !!(ownsAll && roomOk && barsFull), statPer, prog: ctx.train?.prog || null,
+             slots: SL, iron, disc, boonsKnown: !!ctx.boons, tolLimit: 5760 };
   }
 
   // a section's guide text lives behind an (i) button in its header: hover, focus or click to read
@@ -319,17 +352,17 @@
     if (!J?.best) return { html: '<div class="tp-n">Open the Apothecary and The Honeycomb once so NullTools knows the tonics and sweets.</div>', info: '' };
     const B = J.best, st = (u) => (J.statPer ? `${fmt(Math.round(u * J.statPer))} stats` : `${fmt(Math.round(u))} sessions' worth`);
     const per = (c) => (J.statPer ? `${fmt(Math.round(c.per / J.statPer))}g per stat` : `${fmt(Math.round(c.per))}g per session's worth`);
-    const kit = (c) => [c.n ? `${c.n}× ${esc(c.t.name)}` : '', ...c.picks.map((p) => `${p.n}× ${esc(p.name)}`)].filter(Boolean).join(' + ') || '–';
+    const kit = (c) => c.items.map((p) => `${p.n}× ${esc(p.name)}`).join(' + ') || '–';
     const have = J.gold != null ? Math.min(100, Math.round((J.gold / Math.max(1, B.toBuyGold)) * 100)) : null;
     // "Track kit": puts every item of the kit on your tracking list (Tracker tab / Items hub)
     const trackBtn = (c) => {
-      const list = [c.n ? { name: c.t.name, qty: c.n } : null, ...c.picks.map((p) => ({ name: p.name, qty: p.n }))].filter(Boolean);
+      const list = c.items.map((p) => ({ name: p.name, qty: p.n }));
       const done = list.every((x) => NT.items.trackedQty(NT.items.TRACKED, x.name) >= x.qty);
       const star = NT.ICONS ? NT.ICONS.span('xp') : '';
       return `<button type="button" class="hj-trk ${done ? 'on' : ''}" data-trkkit='${esc(JSON.stringify(list))}' aria-pressed="${done}" title="${done ? 'Every item of this kit is on your tracking list' : 'Add every item of this kit to your tracking list'}">${star}${done ? 'Kit is on your tracking list' : 'Add kit to tracking list'}</button>`;
     };
     let h = `<div class="hj-kit"><b class="hj-k">${kit(B)}</b><div class="hj-gain"><b>+${fmt(Math.round(J.statPer ? B.extra * J.statPer : B.extra))}</b><span>${J.statPer ? 'stats' : "sessions' worth"} · ${J.statPer ? fmt(Math.round(B.per / J.statPer)) : fmt(Math.round(B.per))}g each</span></div>
-      <small>${fmt(B.E)} energy and ${fmt(B.F)} focus, then Train max: ${B.sessions} sessions</small>${trackBtn(B)}</div>`;
+      <small>${fmt(B.E)} energy and ${fmt(B.F)} focus, then Train max: ${B.sessions} sessions${B.tol ? ` · adds ${fmt(B.tol)} tolerance` : ''}</small>${trackBtn(B)}</div>`;
     if (J.ready) h += `<div class="tp-v">Ready: it's all in your inventory, your bars are full and the cooldown has room. Use it right after a quarter hour, then <b>Train max</b>.</div>`;
     else h += `<div class="hj-gold"><span>${B.toBuyGold ? `Kit costs <b>${fmt(B.toBuyGold)}g</b>` : 'Kit is in your inventory'}${B.matNeeds.length ? ` + ${B.matNeeds.map((m) => `${m.qty}× ${esc(m.name)}`).join(', ')}` : ''}</span>${have != null && B.toBuyGold ? `<span class="nt-pb"><i style="width:${have}%"></i></span><span>${fmt(J.gold)}g on hand</span>` : ''}</div>`;
     const alt = [];
@@ -346,20 +379,21 @@
       const plain = J.bench ? g(J.bench) : null;
       return `<p><b>Why this kit</b></p><ul class="why-s">${sw}</ul>
         ${!focusMultKnown(C.F) ? `<p>Above ${fmt(PTS[PTS.length - 1][0])} focus the multiplier is an estimate (the wiki table stops there); it firms up as the Training Hall shows NullTools real values.</p>` : ''}
-      <p>Every sweet costs half an hour of booster cooldown whatever its size, so bigger sweets only win when cooldown is the limit. Each kit below is checked against a normal day; "plain energy" (more tonics at your normal focus) costs ${plain ? plain + 'g per ' + unit : '–'}. The chosen kit beats spending its gold on plain energy by the most – anything beyond it costs more per extra ${unit} than plain energy would.</p>
+      <p>Every sweet costs the same cooldown slot whatever its size, so bigger sweets only win when cooldown is the limit. Tonics of different kinds can be mixed to reach the 1,000-energy cap. Each kit below is checked against a normal day; "plain energy" (more tonics at your normal focus) costs ${plain ? plain + 'g per ' + unit : '–'}. The chosen kit beats spending its gold on plain energy by the most – anything beyond it costs more per extra ${unit} than plain energy would.</p>
         <ul class="why-k">${rows}</ul>`;
     };
     const info = `<b>A happy jump, Nullvald style</b>
       <ol>
-        <li>Buy the kit: ${[B.n ? 'tonics at Willowmere Apothecary' : '', B.picks.length ? 'sweets at The Honeycomb' : ''].filter(Boolean).join(', ')}. It keeps until you use it.</li>
-        <li>Wait for an empty booster cooldown: no ales, tonics or sweets for a day${J.cdLeftMin > 1 ? ` (yours has ${Math.floor(J.cdLeftMin / 60)}h ${Math.round(J.cdLeftMin % 60)}m left)` : ''}. The kit uses ${B.slotsUsed} of its 48 half-hour slots.</li>
+        <li>Buy the kit: ${[B.tonics.length ? 'tonics at Willowmere Apothecary' : '', B.picks.length ? 'sweets at The Honeycomb' : ''].filter(Boolean).join(', ')}. It keeps until you use it.</li>
+        <li>Wait for an empty booster cooldown: no ales, tonics or sweets for a day${J.cdLeftMin > 1 ? ` (yours has ${Math.floor(J.cdLeftMin / 60)}h ${Math.round(J.cdLeftMin % 60)}m left)` : ''}. The kit uses ${B.slotsUsed} of the ${J.slots} half-hour slots it has${J.iron ? ` (${J.slots} thanks to Iron stomach rank ${J.iron})` : ''}.</li>
         <li>Let energy reach ${fmt(J.Emax)} and focus ${fmt(J.Fmax)}. Don't train in between.</li>
-        <li>Just after :00, :15, :30 or :45, use the kit in bulk from your Inventory: ${B.n ? 'tonics first, then the sweets' : 'the sweets'}. Not in the Temple.</li>
+        <li>Just after :00, :15, :30 or :45, use the kit in bulk from your Inventory: ${B.tonics.length ? 'tonics first, then the sweets' : 'the sweets'}. Not in the Temple.</li>
         <li>Train max straight away, before the next quarter hour fades the extra focus.</li>
       </ol>
       ${whyHtml()}
       <p><b>Extra</b> is on top of a normal day: ${fmt(J.Emax)} energy at ${fmt(J.Fmax)} focus. It's worked out again whenever your bars, programme, prices or the shops change.</p>
-      <p>${J.statPer ? 'Stats come from your calibration in the training calculator.' : `<a href="#" ${calcAttr}>Calibrate in the training calculator</a> to see stats instead of sessions' worth.`} Every jump adds tolerance, so cleanse at the Temple now and then (free below level 10).</p>`;
+      <p><b>Boons:</b> ${J.boonsKnown ? `Iron stomach rank ${J.iron} (${J.slots} slots instead of 48), Discipline rank ${J.disc} (+${(J.disc * 0.5).toFixed(1)}% gains) are counted.` : 'open your Boons page once so Iron stomach and Discipline are counted.'} Tolerance: this kit adds ${fmt(B.tol || 0)}; boosters stop working at ${fmt(J.tolLimit)} (more with Constitution) until you cleanse at the Temple – about ${B.tol ? fmt(Math.max(1, Math.floor(J.tolLimit / B.tol))) : '–'} jumps from zero.</p>
+      <p>${J.statPer ? 'Stats come from your calibration in the training calculator.' : `<a href="#" ${calcAttr}>Calibrate in the training calculator</a> to see stats instead of sessions' worth.`} Cleansing is free below level 10.</p>`;
     return { html: h, info };
   }
 
@@ -370,7 +404,8 @@
     const now = Math.floor((ctx.now || Date.now()) / 1000);
     const cdLeftMin = Math.max(0, ((ctx.snap?.cds?.booster?.end || 0) - now) / 60);
     const room = Math.max(0, 1440 - cdLeftMin);
-    const units = room > 0 ? Math.min(48, Math.floor((room + 29) / 30)) : 0;   // the last booster may push past 24 h
+    const ironF = 1 - 0.03 * Math.min(10, ctx.boons?.ranks?.ironstomach || 0);
+    const units = room > 0 ? Math.min(96, Math.floor(room / (30 * ironF) - 1e-9) + 1) : 0;   // the last booster may push past 24 h
     // sweets you have, then sweets you can make (materials in your storage) or buy outright
     const sweets = [];
     for (const r of ctx.recipes || []) {
@@ -506,8 +541,7 @@
     // 2. the happy jump kit you're saving for (minus what you already have)
     const B = hj?.best;
     if (B && !opt) {
-      if (B.n && B.t) { const need = Math.max(0, B.n - (have[B.t.name] || 0)); if (need) out.push(build(B.t.r, { qty: need, icon: '⚡', label: 'Happy jump', why: `${B.n} for the jump, you have ${have[B.t.name] || 0}`, planned: true })); }
-      for (const p of B.picks) { const need = Math.max(0, p.n - (have[p.name] || 0)); if (need) out.push(build(p.r, { qty: need, icon: '🎯', label: 'Happy jump', why: `${p.n} for the jump, you have ${have[p.name] || 0}`, planned: true })); }
+      for (const p of B.items) { const need = Math.max(0, p.n - (have[p.name] || 0)); if (need) out.push(build(p.r, { qty: need, icon: p.kind === 'tonic' ? '⚡' : '🎯', label: 'Happy jump', why: `${p.n} for the jump, you have ${have[p.name] || 0}`, planned: true })); }
     }
     // 3. recipes you track
     for (const t of Object.values(NT.items.TRACKED || {})) {
@@ -543,7 +577,7 @@
     const tp = trainingPlan(ctx, { have, gold, en, fo });
     ctx.level = level;
     const hj = jumpPlanner(ctx, { have, gold, en, fo });
-    if (hj?.ready) add({ cat: 'now', icon: '🎯', title: `Happy jump ready: ${[hj.best.n ? `${hj.best.n}× ${hj.best.t.name}` : '', ...hj.best.picks.map((p) => `${p.n}× ${p.name}`)].filter(Boolean).join(' + ')}, then Train max`,
+    if (hj?.ready) add({ cat: 'now', icon: '🎯', title: `Happy jump ready: ${hj.best.items.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then Train max`,
       why: `Everything's in your inventory, bars are full and the booster cooldown has room. Do it right after a quarter hour – ${hj.best.sessions} sessions.`, link: 'inventory', score: 97 });
     if (tp?.verdict === 'jump') {
       const o = tp.now.best;
@@ -695,5 +729,5 @@
 .nt-why{color:var(--soft2)} .nt-why .nt-gd{color:var(--soft);font-weight:600}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
-  NT.planner = { setFocusPoints, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  NT.planner = { slotsFor, setFocusPoints, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);

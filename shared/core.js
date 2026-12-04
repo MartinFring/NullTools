@@ -399,6 +399,12 @@
   /* ---------- Gathering skills (/gathering) ----------
    * <div class="skill-tile"><div class="skill-head">…<b>Mining</b><small>Level 2</small></div> …
    *   <div class="muted small">185 / 252 to level 3</div> <div class="skill-tool small"><img src="…"> Worn Pickaxe <span class="condition" title="Condition: 100%"> */
+  /* Boons page: <article class="boon" id="boon-ironstomach"> … <p class="small muted">Rank 3 / 10</p> */
+  function parseBoons(html) {
+    const ranks = {};
+    for (const m of html.matchAll(/<article class="boon[^"]*"\s+id="boon-([\w-]+)"[\s\S]*?Rank\s+(\d+)\s*\/\s*\d+/g)) ranks[m[1]] = +m[2];
+    return Object.keys(ranks).length ? { at: Date.now(), ranks } : null;
+  }
   /* Training Hall: focus multiplier, current programme, next programme and trained stats */
   function parseTraining(html) {
     if (!/class="gym-meta"/.test(html)) return null;
@@ -577,13 +583,13 @@
     bossClaims: 'nt_boss_claims', bossSeen: 'nt_boss_seen', alerted: 'nt_alerted',
     missions: 'nt_missions', icons: 'nt_icons', lastSync: 'nt_lastsync',
     prices: 'nt_prices', inventory: 'nt_inventory', fullImport: 'nt_fullimport', syncStatus: 'nt_syncstatus',
-    marketAt: 'nt_market_at', guild: 'nt_guild', shops: 'nt_shops', skills: 'nt_skills', gold: 'nt_gold', tracked: 'nt_tracked', train: 'nt_train', cal: 'nt_cal', focusPts: 'nt_focus_pts',
+    marketAt: 'nt_market_at', guild: 'nt_guild', shops: 'nt_shops', skills: 'nt_skills', gold: 'nt_gold', tracked: 'nt_tracked', train: 'nt_train', cal: 'nt_cal', focusPts: 'nt_focus_pts', boons: 'nt_boons',
   };
 
   g.NT = {
     ORIGIN, DEFAULT_CFG, KEYS, MED_CAP, MED_ITEMS, BOSS_CLAIM_CD,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
-    SHOP_PAGES, parseShop, parseTraining, sellNow, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice,
+    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice,
     fmtDur, clock, esc, fmtNum, abs, slug, num, decode, stripTags, now,
   };
 })(typeof self !== 'undefined' ? self : this);

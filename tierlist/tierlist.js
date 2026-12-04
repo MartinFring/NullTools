@@ -465,7 +465,7 @@ function plannerCtx() {
   return {
     snap: data[KEYS.snap] || {}, fights: data[KEYS.fights] || {}, monsters: data[KEYS.mons] || {}, inv: data[KEYS.inventory],
     valueOf: sellValueFn(), priceOf: (n) => marketValue(prices[n]), gold: goldNow(), skills: mySkills() || {}, catalog: data[KEYS.shops],
-    deeds: data[NT.KEYS.deeds]?.list || null, deedHist: data[NT.KEYS.deedHist] || {}, guild: data[KEYS.guild], bossClaims: data[KEYS.bossClaims] || {}, train: data[KEYS.train], cal: data[KEYS.cal],
+    deeds: data[NT.KEYS.deeds]?.list || null, deedHist: data[NT.KEYS.deedHist] || {}, guild: data[KEYS.guild], bossClaims: data[KEYS.bossClaims] || {}, train: data[KEYS.train], cal: data[KEYS.cal], boons: data[KEYS.boons],
     recipes: recipeList(), cfg,
   };
 }
@@ -580,10 +580,10 @@ let calc = (() => { try { return JSON.parse(localStorage.getItem('nt_calc') || '
 function calcMine() {
   const snap = data[KEYS.snap] || {}, tr = data[KEYS.train] || {};
   const bar = (k) => { const b = snap.bars?.[k]; if (!b) return null; const p = NT.projectBar(b); return { cur: p.cur ?? b.cur, max: b.max }; };
-  return { en: bar('energy'), fo: bar('focus'), prog: tr.prog || 1 };
+  return { en: bar('energy'), fo: bar('focus'), prog: tr.prog || 1, disc: data[KEYS.boons]?.ranks?.discipline || 0 };
 }
 function calcState() {
-  if (!calc) { const m = calcMine(); calc = { energy: m.en?.cur || 100, focus: m.fo?.cur || 100, per: 2.5, prog: m.prog, disc: 0, sweets: {}, calGain: '', calFocus: m.fo?.max || 100 }; }
+  if (!calc) { const m = calcMine(); calc = { energy: m.en?.cur || 100, focus: m.fo?.cur || 100, per: 2.5, prog: m.prog, disc: m.disc, sweets: {}, calGain: '', calFocus: m.fo?.max || 100 }; }
   return calc;
 }
 const calcSave = () => {

@@ -959,7 +959,7 @@
     const recipes = Object.values(load(KEYS.shops)?.items || {}).map((it) => ({ ...it, effect: self.NT.items.shortEffect(it) }));
     const P = self.NT.planner.plan({ snap: snap || load(KEYS.snap) || {}, fights, monsters: load(KEYS.mons, {}), inv: load(KEYS.inventory), valueOf,
       priceOf: (n) => marketValue(byName[n]), gold: load(KEYS.gold)?.g ?? null, skills: load(KEYS.skills)?.skills || {}, catalog: load(KEYS.shops),
-      deeds: load(self.NT.KEYS.deeds)?.list || null, deedHist: load(self.NT.KEYS.deedHist, {}), guild: load(KEYS.guild), bossClaims: load(KEYS.bossClaims, {}), train: load(KEYS.train), cal: load(KEYS.cal), recipes, cfg });
+      deeds: load(self.NT.KEYS.deeds)?.list || null, deedHist: load(self.NT.KEYS.deedHist, {}), guild: load(KEYS.guild), bossClaims: load(KEYS.bossClaims, {}), train: load(KEYS.train), cal: load(KEYS.cal), boons: load(KEYS.boons), recipes, cfg });
     planCache = { at: Date.now(), P };
     return P;
   }
@@ -991,8 +991,8 @@
 
     if (P.jump) {
       const x = PL.jumpHtml(P.jump, { esc, fmt: NT.fmtNum }), B = P.jump.best;
-      const kit = B ? [B.n ? `${B.n}× ${B.t.name}` : '', ...B.picks.map((p) => `${p.n}× ${p.name}`)].filter(Boolean).join(' + ') : '';
-      const onList = B && [B.n ? { name: B.t.name, qty: B.n } : null, ...B.picks.map((p) => ({ name: p.name, qty: p.n }))].filter(Boolean).every((k) => self.NT.items.trackedQty(load(KEYS.tracked, {}), k.name) >= k.qty);
+      const kit = B ? B.items.map((p) => `${p.n}× ${p.name}`).join(' + ') : '';
+      const onList = B && B.items.map((p) => ({ name: p.name, qty: p.n })).every((k) => self.NT.items.trackedQty(load(KEYS.tracked, {}), k.name) >= k.qty);
       h += sec('craft', 'Happy jump', '', x.html, x.info, B ? `${P.jump.ready ? '<b>Ready</b> · ' : ''}${esc(kit)}${onList ? ' · on your tracking list' : ''}` : '');
     }
 
@@ -1683,6 +1683,7 @@
     const html = document.documentElement.outerHTML;
     const g = self.NT.parseGoldOnHand(html); if (g != null) save(KEYS.gold, { g, at: Date.now() });
     if (/^\/gathering/.test(path)) { const sk = self.NT.parseGathering(html); if (sk) save(KEYS.skills, sk); }
+    if (/^\/boons/.test(path)) { const bo = self.NT.parseBoons(html); if (bo) save(KEYS.boons, bo); }
     if (/^\/training-hall/.test(path)) { const tr = self.NT.parseTraining(html); if (tr) { save(KEYS.train, tr); if (tr.focus > 0 && tr.focusMult) save(KEYS.focusPts, { ...load(KEYS.focusPts, {}), [tr.focus]: tr.focusMult }); } }
   });
   if (cfg.mods.items !== false) { safe(shopPage); safe(gatheringPage); }
