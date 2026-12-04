@@ -1242,7 +1242,11 @@
       if (e.target.closest('button') || ui.dock !== 'free') return;
       drag = { dx: e.clientX - ui.x, dy: e.clientY - ui.y }; e.preventDefault();
     });
-    document.addEventListener('mousemove', (e) => { if (drag) { ui.x = e.clientX - drag.dx; ui.y = e.clientY - drag.dy; place(); } });
+    document.addEventListener('mousemove', (e) => {
+      if (!drag) return;
+      const r = win.getBoundingClientRect();
+      ui.x = Math.min(Math.max(0, e.clientX - drag.dx), Math.max(0, innerWidth - r.width)); ui.y = Math.min(Math.max(0, e.clientY - drag.dy), Math.max(0, innerHeight - 40)); place();
+    });
     document.addEventListener('mouseup', () => { if (drag) { drag = null; saveUi(); } });
     window.addEventListener('resize', place);
     place(); applyVis();
@@ -1272,10 +1276,12 @@
       return;
     }
     win.style.right = '';
+    // keep it on screen, but only clamp where it is drawn: the saved position survives a briefly small browser window
     const r = win.getBoundingClientRect();
-    ui.x = Math.min(Math.max(0, ui.x), Math.max(0, innerWidth - r.width));
-    ui.y = Math.min(Math.max(0, ui.y), Math.max(0, innerHeight - 40));
-    win.style.left = (ui.x / ui.scale) + 'px'; win.style.top = (ui.y / ui.scale) + 'px';
+    if (!innerWidth || !innerHeight || !r.width) return;
+    const x = Math.min(Math.max(0, ui.x), Math.max(0, innerWidth - r.width));
+    const y = Math.min(Math.max(0, ui.y), Math.max(0, innerHeight - 40));
+    win.style.left = (x / ui.scale) + 'px'; win.style.top = (y / ui.scale) + 'px';
   }
   /* ⋯ view menu: size, text, opacity, docking, which tabs, hotkey */
   function renderMenu() {

@@ -1,6 +1,63 @@
+<p align="center">
+  <img src="docs/images/hero.webp" alt="NullTools – the companion for Nullvald" width="100%">
+</p>
+
+<p align="center">
+  <img alt="Version" src="https://img.shields.io/github/manifest-json/v/MartinFring/NullTools?label=version&color=e3b65c&labelColor=2c231b">
+  <img alt="Chrome MV3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-e3b65c?labelColor=2c231b&logo=googlechrome&logoColor=f0d08a">
+  <img alt="No automation" src="https://img.shields.io/badge/automation-none-8fd16f?labelColor=2c231b">
+  <img alt="Themes" src="https://img.shields.io/badge/themes-4-7fb0ff?labelColor=2c231b">
+</p>
+
 # NullTools
 
-This extension is for the online text-based game [Nullvald](https://www.nullvald.com). It helps with visuals and statistics: a TornTools-style companion that shows what to do next, at a glance, while you play. It is read-only: it reads game pages and never clicks or plays for you.
+This extension is for the online text-based game [Nullvald](https://www.nullvald.com). It helps with visuals and statistics: a TornTools-style companion that shows what to do next, at a glance, while you play. It never plays for you: it reads game pages, and only acts (pack, use, equip) when you click a button.
+
+## A quick tour
+
+### The in-game window
+Floats over every game page. You can drag it, resize it, dock it to an edge, or hide it with <kbd>Alt</kbd>+<kbd>N</kbd>. The side rail shows a badge wherever something needs you.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/images/window-overview.webp" alt="Overview tab"><br><b>Overview</b><br><sub>Next-up card, live bars, status chips</sub></td>
+    <td align="center" width="33%"><img src="docs/images/window-planner.webp" alt="Planner tab"><br><b>Planner</b><br><sub>Your best next moves, ranked</sub></td>
+    <td align="center" width="33%"><img src="docs/images/window-inventory.webp" alt="Inventory tab"><br><b>Inventory &amp; travel pack</b><br><sub>Use, pack, unpin, save a loadout</sub></td>
+  </tr>
+</table>
+
+### Toolbar popup and window settings
+<table>
+  <tr>
+    <td align="center" width="45%"><img src="docs/images/popup.webp" alt="Toolbar popup" width="340"><br><b>Popup</b><br><sub>Quick links, next-up card and every timer, one click away</sub></td>
+    <td align="center" width="55%"><img src="docs/images/window-settings.webp" alt="Window settings" width="400"><br><b>Make it yours</b><br><sub>Theme, fonts, density, size, opacity, docking and which tabs to show</sub></td>
+  </tr>
+</table>
+
+### The Items hub
+A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, a market check and your farming list.
+
+<p align="center"><img src="docs/images/hub-planner.webp" alt="Planner in the Items hub" width="100%"><br><sub><b>Planner</b>: best hunt, gathering spot, upgrades, missions and deeds, ranked from your character</sub></p>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/images/hub-materials.webp" alt="Materials tier list"><br><b>Materials</b><br><sub>S/A/B/C tiers: what to keep, what to sell, and what it makes</sub></td>
+    <td align="center" width="50%"><img src="docs/images/hub-market.webp" alt="Market check"><br><b>Market</b><br><sub>Fair prices from real trades, trends and odd trades flagged</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/images/hub-tools.webp" alt="Tool upgrades" width="70%"><br><b>Tools</b><br><sub>Every gathering tool upgrade: what you have, what's missing and where to get it</sub></td>
+  </tr>
+</table>
+
+### Four themes
+<p align="center">
+  <img src="docs/images/themes-loop.webp" alt="Themes cycling" width="280">
+  &nbsp;&nbsp;
+  <img src="docs/images/themes.webp" alt="Brass, Midnight, Parchment and High contrast" width="640">
+</p>
+<p align="center"><sub>Brass · Midnight · Parchment · High contrast. Switch them in the window's ⋯ menu, the hub sidebar or Settings.</sub></p>
+
+> Screenshots use sample data. Game artwork is left out.
 
 ## Features
 - **In-game window** (draggable, resizable, dockable):

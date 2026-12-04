@@ -2,6 +2,11 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.16.1
+- README: screenshots of the window, popup, Items hub and themes.
+- Window: a smaller browser window no longer moves the saved window position.
+- Items hub: section headings line up with their icons.
+
 ## 0.16.0 – credits & licence
 - "Icons by Icons8" credit links in Settings → About & credits, the popup footer, the Items page sidebar and the in-game window's ⋯ menu.
 - The interface icons now live only inside the code (`shared/icons.js`). No separate icon image files are shipped.

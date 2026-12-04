@@ -216,3 +216,7 @@ html.nt-light .pr, html.nt-light .pnext, html.nt-light .bvbox, html.nt-light .bv
 .pnext h3 { justify-content: flex-start; } .pnext h3 > span { margin-left: auto; } .pnext h3 .ni { width: 18px; height: 18px; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #d9a441; outline-offset: 1px; }
 .sidefoot a.credit { font-size: 11px; color: #968670; text-decoration: underline; padding-top: 2px; } .sidefoot a.credit:hover { color: #f0d08a; }
+/* headings that start with an icon: keep icon + title together, extras to the right */
+.shop > h3, .bvbox h3 { justify-content: flex-start; gap: 8px; }
+.shop > h3 > span:last-child, .shop > h3 > a:last-child, .bvbox h3 > span:last-child { margin-left: auto; }
+.shop > h3 .ni, .bvbox h3 .ni { width: 18px; height: 18px; }
