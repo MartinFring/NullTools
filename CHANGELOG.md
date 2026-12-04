@@ -2,6 +2,9 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.23.1
+- Tracker: once your inventory holds the tracked amount, an item moves to **Obtained (done)** ("✓ 12 / 12 in your inventory"). It no longer counts towards "Still to buy" or "Materials to get". Remove items one by one with ×, or all at once with **Clear**.
+
 ## 0.23.0 – Exact kits at every level
 - **Boons are read** from your Boons page (every 6 hours, or when you open it):
   - **Iron stomach** makes each booster add less cooldown, so more items fit: 48 slots at rank 0, 53 at rank 3, 69 at rank 10. The happy jump, today's sweets and the "ready" check all use it.
