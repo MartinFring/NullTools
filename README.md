@@ -45,7 +45,8 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
     <td align="center" width="50%"><img src="docs/images/hub-market.webp" alt="Market check"><br><b>Market</b><br><sub>Fair prices from real trades, trends and odd trades flagged</sub></td>
   </tr>
   <tr>
-    <td align="center" colspan="2"><img src="docs/images/hub-tools.webp" alt="Tool upgrades" width="70%"><br><b>Tools</b><br><sub>Every gathering tool upgrade: what you have, what's missing and where to get it</sub></td>
+    <td align="center" width="50%"><img src="docs/images/hub-calc.webp" alt="Training calculator"><br><b>Training calculator</b><br><sub>Check a focus jump session by session, calibrated to your own gains</sub></td>
+    <td align="center" width="50%"><img src="docs/images/hub-tools.webp" alt="Tool upgrades"><br><b>Tools</b><br><sub>Every gathering tool upgrade: what you have, what's missing and where to get it</sub></td>
   </tr>
 </table>
 
@@ -69,6 +70,7 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
   - **Planner:** what to do now, a focus-jump training calculator (sweets + saved energy, Torn-style), the best monsters for gold and XP, a shopping list with where every material comes from, gathering and upgrades.
   - **Materials tier list:** what to keep and what to sell.
   - **Recipes:** sorting, progression stages, best value for your gold.
+  - **Training calc:** focus-jump calculator – energy, focus, programme, sweets, session by session.
   - **Tools:** gathering tool upgrade tracker.
   - **Market:** fair prices, trends, and flags for odd trades.
   - **Tracked:** recipes you're farming for.

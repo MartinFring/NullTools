@@ -99,6 +99,28 @@
     return FOCUS_PTS[FOCUS_PTS.length - 1][1];
   }
   const FOCUS_PER_SESSION = 2.5;
+  // wiki: Training Hall programmes
+  const PROGRAMMES = [['Basic Drills', 1, 0], ['Weighted Drills', 1.25, 2500], ['Sparring Bouts', 1.6, 25e3], ['Combat Forms', 2.1, 90e3], ["Veteran's Regimen", 2.8, 200e3],
+    ['Battlefield Conditioning', 3.5, 350e3], ['Master-at-Arms Tutelage', 4.3, 600e3], ['Iron Rig Training', 5.2, 900e3], ['Endurance Trials', 6.2, 1.2e6],
+    ["Champion's Regimen", 7.3, 1.5e6], ['Legendary Techniques', 8.5, 2e6], ['Mythic Mastery', 10, 2.5e6]];
+  /* Training calculator: session by session.
+   * in: { energy, focus, perSession (focus used), prog, discipline (rank 0–10), base (stat per session at ×1, optional) }
+   * Without `base` the result is in "sessions' worth" (gain of one session at ×1.00 focus, before programme).
+   * With `base` each session's gain is rounded up to a whole stat, as the game does. */
+  function calcTraining({ energy = 0, focus = 0, perSession = FOCUS_PER_SESSION, prog = 1, discipline = 0, base = null }) {
+    const n = Math.floor(Math.max(0, energy) / 5), k = prog * (1 + 0.005 * Math.min(10, Math.max(0, discipline)));
+    const rows = []; let f = focus, units = 0, stats = 0;
+    for (let i = 0; i < n; i++) {
+      const m = focusMult(f), u = m * k;
+      const st = base ? Math.ceil(base * u) : null;
+      units += u; if (st != null) stats += st;
+      rows.push({ i: i + 1, focus: f, mult: m, units: u, stats: st });
+      f = Math.max(0, f - perSession);
+    }
+    return { n, rows, units, stats: base ? stats : null, endFocus: f, avgMult: n ? rows.reduce((a, r) => a + r.mult, 0) / n : 0, k };
+  }
+  // calibrate: you saw +gain on one session at this focus (and programme) → stat per session at ×1
+  const calibrate = (gain, focus, prog = 1, discipline = 0) => (gain > 0 ? gain / (focusMult(focus) * prog * (1 + 0.005 * discipline)) : null);
   function trainGain(energy, focus) {   // sum of multipliers over every session, focus draining as you go
     const n = Math.floor(Math.max(0, energy) / 5); let g = 0, f = focus;
     for (let i = 0; i < n; i++) { g += focusMult(f); f = Math.max(0, f - FOCUS_PER_SESSION); }
@@ -214,7 +236,7 @@
     return { E, Emax, F, Fmax, mult: focusMult(F), cdLeftMin, units, sweets, bench, tonic, now: nowO, save: saveO, saved, prog, verdict, tonicN, tonicGold, stats: tr?.stats || null, total: tr?.total || null, progMult: tr?.prog || null };
   }
 
-  function trainHtml(T, { esc, fmt, href }) {
+  function trainHtml(T, { esc, fmt, href, calcAttr = 'data-tl="calc"' }) {
     const r2 = (x) => x.toFixed(2), qh = () => { const d = new Date(); const m = d.getMinutes(); return ':' + String((Math.floor(m / 15) + 1) * 15 % 60).padStart(2, '0'); };
     const sw = (o) => o.picks.map((p) => `${p.n}× ${esc(p.name)}${p.own ? ' (yours)' : ''}`).join(', ');
     let h = `<div class="tp-st"><span>Energy <b>${fmt(T.E)}</b>/${T.Emax} · ${Math.floor(T.E / 5)} sessions</span><span>Focus <b>${Math.round(T.F)}</b>/${T.Fmax} · ×${r2(T.mult)}</span>${T.progMult ? `<span>Programme <b>×${T.progMult}</b></span>` : ''}${T.total ? `<span>Stats <b>${fmt(T.total)}</b></span>` : ''}${T.cdLeftMin > 1 ? `<span>Booster cooldown <b>${Math.floor(T.cdLeftMin / 60)}h ${Math.round(T.cdLeftMin % 60)}m</b></span>` : ''}</div>`;
@@ -236,6 +258,7 @@
       h += `<table class="tpo"><tr><th>Focus</th><th>Sweets</th><th>Gold</th><th>Boost</th><th>g / extra</th></tr>${rows.map((o) => `<tr class="${o === O.best ? 'best' : ''}"><td>${fmt(o.T)} ×${r2(o.mult)}</td><td class="sw">${sw(o)}</td><td>${fmt(o.gold)}</td><td>+${Math.round(o.pct * 100)}%</td><td>${fmt(Math.round(o.perExtra))}</td></tr>`).join('')}</table>`;
       h += `<div class="tp-n">${T.verdict === 'save' ? `With ${fmt(T.saved)} energy (${Math.floor(T.saved / 5)} sessions)` : `With your ${fmt(T.E)} energy`}. ${T.verdict === 'save' && T.tonicGold ? `Gold includes ${fmt(T.tonicGold)}g of tonics. ` : ''}Boost = extra stats vs training the same energy at your current focus. ★ = the biggest boost you can pay for with the gold you carry that's still cheaper per session than buying energy.</div>`;
     }
+    h += `<div class="tp-n"><a href="#" ${calcAttr}>Check it in the training calculator</a> – session by session, with your own numbers.</div>`;
     if (T.prog) h += `<div class="tp-n">🏋 <b>${esc(T.prog.name)}</b> ×${T.prog.mult} costs ${fmt(T.prog.price)}g and adds <b>+${Math.round(T.prog.gain * 100)}%</b> to every session for good${T.prog.canBuy ? ' – you can afford it, learn it before spending on sweets.' : ' – save for it; it beats any single jump.'}</div>`;
     else h += `<div class="tp-n">Open the <a href="${esc(href)}">Training Hall</a> once so NullTools knows your programme and stats.</div>`;
     return h;
@@ -471,5 +494,5 @@
 .nt-why{color:var(--soft2)} .nt-why .nt-gd{color:var(--soft);font-weight:600}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
-  NT.planner = { trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  NT.planner = { PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);

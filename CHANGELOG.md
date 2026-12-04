@@ -2,6 +2,15 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.19.0 – Training calculator
+- New **Training calc** view in the Items hub, to check a focus jump session by session:
+  - Inputs: energy, starting focus, focus used per session (2/2.5/3), programme, Discipline Boon rank, and how many of each sweet you eat first.
+  - Results: total and extra gain, the sweets' cost, gold per extra session's worth (compared with plain energy from tonics) and the booster cooldown used.
+  - Also shows a chart of the focus multiplier per session, a session-by-session table and the formula.
+  - **Calibrate** with one real session ("+3 at focus 88") to see stats instead of "sessions' worth". Each session is rounded up to a whole stat, as the game does.
+  - "Use my numbers" fills in your current energy, focus and programme.
+- The planner's Training section links to it.
+
 ## 0.18.1
 - Training plan: the saved-energy jump now counts the regen you lose while sitting above max energy and waiting for booster room for the sweets (5 energy per 15 min). Torn's training guides warn about the same cost of stacking.
 
