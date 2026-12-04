@@ -452,7 +452,7 @@ function plannerCtx() {
   return {
     snap: data[KEYS.snap] || {}, fights: data[KEYS.fights] || {}, monsters: data[KEYS.mons] || {}, inv: data[KEYS.inventory],
     valueOf: sellValueFn(), priceOf: (n) => marketValue(prices[n]), gold: goldNow(), skills: mySkills() || {}, catalog: data[KEYS.shops],
-    deeds: data[NT.KEYS.deeds]?.list || null, deedHist: data[NT.KEYS.deedHist] || {}, guild: data[KEYS.guild], bossClaims: data[KEYS.bossClaims] || {}, train: data[KEYS.train],
+    deeds: data[NT.KEYS.deeds]?.list || null, deedHist: data[NT.KEYS.deedHist] || {}, guild: data[KEYS.guild], bossClaims: data[KEYS.bossClaims] || {}, train: data[KEYS.train], cal: data[KEYS.cal],
     recipes: recipeList(), cfg,
   };
 }
@@ -469,6 +469,7 @@ function renderPlanner() {
   let h = `<section class="pnext"><h3>🧭 Best next things to do <span class="muted small">ranked from your level, bars, gold, inventory, fights, skills, missions and tracked recipes</span></h3><div class="plist">${P.recs.slice(0, 6).map((r) => card(r, true)).join('') || '<div class="empty">Play a little (open Hunting Grounds, Gathering, Inventory) and the planner fills up.</div>'}</div></section>`;
   // training: focus jump calculator
   if (P.train) h += `<section class="shop ptrain" data-cat="now"><h3>🏋 Training <span class="muted small">a focus jump – sweets push focus over max, then train a big pile of energy at once</span></h3><div class="tpw">${NT.planner.trainHtml(P.train, { esc, fmt: fmtNum, href: abs('training-hall'), calcAttr: 'data-view="calc"' })}</div></section>`;
+  if (P.jump) h += `<section class="shop pjump" data-cat="craft"><h3>🎯 Happy jump <span class="muted small">one full booster cooldown at once – the best gold per stat for where you are now</span></h3><div class="tpw">${NT.planner.jumpHtml(P.jump, { esc, fmt: fmtNum, calcAttr: 'data-view="calc"' })}</div></section>`;
   // shopping & crafting: only what the training plan or your tracked recipes call for
   if (P.crafts?.length) {
     h += `<section class="shop pcraft" data-cat="craft"><h3>🧪 Shopping &amp; crafting <span class="muted small">for your training plan and tracked recipes</span></h3><div class="crg">`;
@@ -572,7 +573,13 @@ function calcState() {
   if (!calc) { const m = calcMine(); calc = { energy: m.en?.cur || 100, focus: m.fo?.cur || 100, per: 2.5, prog: m.prog, disc: 0, sweets: {}, calGain: '', calFocus: m.fo?.max || 100 }; }
   return calc;
 }
-const calcSave = () => { try { localStorage.setItem('nt_calc', JSON.stringify(calc)); } catch (e) {} };
+const calcSave = () => {
+  try { localStorage.setItem('nt_calc', JSON.stringify(calc)); } catch (e) {}
+  // share the calibration with the planner (window, popup, hub) so it can show real stats
+  const b = calc.calGain ? NT.planner.calibrate(+calc.calGain, +calc.calFocus || 0, +calc.prog, +calc.disc) : null;
+  // planner units already include programme × Boon, so store the per-unit stat
+  chrome.storage.local.set({ [KEYS.cal]: b ? { base: b, at: Date.now(), gain: +calc.calGain, focus: +calc.calFocus, prog: +calc.prog } : null });
+};
 function sweetList() {
   return recipeList().map((r) => ({ r, focus: +((String(r.effect || NT.items.shortEffect(r)).match(/\+\s*([\d,]+)\s*focus/i) || [])[1] || '0').replace(/,/g, ''),
     gold: NT.items.goldOf(r.price) || 0, cd: NT.items.cooldownMin(r.stats) || 30 })).filter((x) => x.focus > 0).sort((a, b) => a.focus - b.focus);

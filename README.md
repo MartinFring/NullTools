@@ -21,7 +21,7 @@ Floats over every game page. You can drag it, resize it, dock it to an edge, or 
 <table>
   <tr>
     <td align="center" width="33%"><img src="docs/images/window-overview.webp" alt="Overview tab"><br><b>Overview</b><br><sub>Next-up card, live bars, status chips</sub></td>
-    <td align="center" width="33%"><img src="docs/images/window-planner.webp" alt="Planner tab"><br><b>Planner</b><br><sub>Do now, focus-jump training, best monsters</sub></td>
+    <td align="center" width="33%"><img src="docs/images/window-planner.webp" alt="Planner tab"><br><b>Planner</b><br><sub>Do now, happy jump, best monsters</sub></td>
     <td align="center" width="33%"><img src="docs/images/window-inventory.webp" alt="Inventory tab"><br><b>Inventory &amp; travel pack</b><br><sub>Use, pack, unpin, save a loadout</sub></td>
   </tr>
 </table>
@@ -67,7 +67,7 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
   - tabs: Planner, Inventory & travel pack (pack, unpack, pin, loadouts), Guild missions, Items keep/sell, Bosses, Deeds, Medical, Loot log
 - **Toolbar popup:** the same dashboard, quick links and foldable detail sections.
 - **Items hub:**
-  - **Planner:** what to do now, a focus-jump training calculator (sweets + saved energy, Torn-style), the best monsters for gold and XP, a shopping list with where every material comes from, gathering and upgrades.
+  - **Planner:** what to do now, a happy-jump planner (the best tonic + sweet kit for one full booster cooldown, Torn-style), the best monsters for gold and XP, a shopping list with where every material comes from, gathering and upgrades.
   - **Materials tier list:** what to keep and what to sell.
   - **Recipes:** sorting, progression stages, best value for your gold.
   - **Training calc:** focus-jump calculator – energy, focus, programme, sweets, session by session.

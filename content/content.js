@@ -857,7 +857,7 @@
     const recipes = Object.values(load(KEYS.shops)?.items || {}).map((it) => ({ ...it, effect: self.NT.items.shortEffect(it) }));
     const P = self.NT.planner.plan({ snap: snap || load(KEYS.snap) || {}, fights, monsters: load(KEYS.mons, {}), inv: load(KEYS.inventory), valueOf,
       priceOf: (n) => marketValue(byName[n]), gold: load(KEYS.gold)?.g ?? null, skills: load(KEYS.skills)?.skills || {}, catalog: load(KEYS.shops),
-      deeds: load(self.NT.KEYS.deeds)?.list || null, deedHist: load(self.NT.KEYS.deedHist, {}), guild: load(KEYS.guild), bossClaims: load(KEYS.bossClaims, {}), train: load(KEYS.train), recipes, cfg });
+      deeds: load(self.NT.KEYS.deeds)?.list || null, deedHist: load(self.NT.KEYS.deedHist, {}), guild: load(KEYS.guild), bossClaims: load(KEYS.bossClaims, {}), train: load(KEYS.train), cal: load(KEYS.cal), recipes, cfg });
     planCache = { at: Date.now(), P };
     return P;
   }
@@ -879,6 +879,8 @@
     // 1b. training – when a focus jump pays off (sweets push focus over max, then train a big pile of energy)
     const T = P.train;
     if (T) h += sec('now', 'Training', '', self.NT.planner.trainHtml(T, { esc, fmt: NT.fmtNum, href: abs('training-hall') }));
+
+    if (P.jump) h += sec('craft', 'Happy jump', '', self.NT.planner.jumpHtml(P.jump, { esc, fmt: NT.fmtNum }));
 
     // 2. monsters – gold and XP per courage, from your own fights
     const safe = P.hunts.filter((x) => x.win >= 0.6);
@@ -1135,8 +1137,14 @@
   .tp-v{border-left:3px solid var(--cc);background:color-mix(in srgb,var(--cc) 9%,transparent);border-radius:0 7px 7px 0;padding:6px 8px;font-size:12px;line-height:1.4;color:#e9dcc4;margin-bottom:6px}
   .tp-v b{color:var(--cc)} .tp-v.no{--cc:var(--dim)} .tp-v small{display:block;color:#b9a888;font-size:11px;margin-top:2px}
   table.tpo{width:100%;border-collapse:collapse;font-size:11.5px;margin:2px 0 6px} table.tpo th{font-weight:500;font-size:10.5px;color:#9c8b6c;text-align:right;padding:2px 4px;border-bottom:1px solid #3d3020}
-  table.tpo th:first-child,table.tpo td:first-child{text-align:left} table.tpo td{padding:3px 4px;border-bottom:1px solid #3d3020;text-align:right;color:#c9b894;font-variant-numeric:tabular-nums}
+  table.tpo th:first-child,table.tpo td:first-child,table.tpo th:nth-child(2){text-align:left} table.tpo td{padding:3px 4px;border-bottom:1px solid #3d3020;text-align:right;color:#c9b894;font-variant-numeric:tabular-nums}
   table.tpo tr.best td{color:#e9dcc4;font-weight:600} table.tpo tr.best td:first-child::before{content:"★ ";color:var(--cc)} table.tpo td.sw{font-size:10.5px;color:#b9a888;font-weight:400;text-align:left;white-space:normal}
+  .hj-kit{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;border-left:3px solid var(--cc);background:color-mix(in srgb,var(--cc) 9%,transparent);border-radius:0 7px 7px 0;padding:6px 8px;margin-bottom:6px}
+  .hj-main{display:flex;flex-direction:column;min-width:0} .hj-main b{font-size:12.5px;color:#e9dcc4;line-height:1.35} .hj-main small,.hj-num small{font-size:10.5px;color:#b9a888}
+  .hj-num{display:flex;flex-direction:column;align-items:flex-end;text-align:right;white-space:nowrap} .hj-num b{font-size:15px;color:var(--cc)}
+  .hj-gold{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:11.5px;color:#b9a888;margin:2px 0 6px} .hj-gold b{color:#e9dcc4} .hj-gold .nt-pb{flex:1;min-width:80px;margin:0}
+  details.tpd{margin:2px 0 6px} details.tpd summary{cursor:pointer;font-size:11.5px;color:#c9b894}
+  ol.hj-steps{margin:2px 0 6px;padding-left:18px;font-size:11.5px;color:#c9b894;line-height:1.45} ol.hj-steps b{color:#e9dcc4}
   .tp-n{font-size:11px;color:#9c8b6c;margin:2px 0 4px;line-height:1.4} .tp-n a{color:#e3c17a} .tp-n b{color:#e9dcc4}
   .ct{padding:7px 0;border-bottom:1px solid #3d3020} .ct:last-of-type{border-bottom:0}
   .ct-h{display:flex;gap:9px;align-items:flex-start;color:#e9dcc4;text-decoration:none} .ct-h:hover b.nt-tt{color:#f0d08a}

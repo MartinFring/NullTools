@@ -265,3 +265,13 @@ table.ct2 td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var
 .cchart .cl { display: flex; gap: 14px; font-size: 12px; margin-bottom: 4px; } .cl .la { color: var(--cdeed); } .cl .lb { color: var(--muted); }
 .cchart .gl { stroke: var(--line); stroke-width: 1; } .cchart .gt { fill: var(--muted); font-size: 11px; } .cchart polyline { fill: none; stroke-width: 2.5; vector-effect: non-scaling-stroke; } .cchart .pa { stroke: var(--cdeed); } .cchart .pb { stroke: var(--muted); stroke-dasharray: 5 4; }
 .cdet { margin: 6px 0; } .cdet summary { cursor: pointer; color: var(--soft); font-size: 13px; }
+
+/* planner: happy jump */
+.hj-kit { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; border-left: 3px solid var(--cc); background: color-mix(in srgb, var(--cc) 9%, transparent); border-radius: 0 8px 8px 0; padding: 8px 12px; margin-bottom: 8px; }
+.hj-main { display: flex; flex-direction: column; } .hj-main b { font-size: 15px; color: var(--text); } .hj-main small, .hj-num small { font-size: 12px; color: var(--soft2); }
+.hj-num { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; } .hj-num b { font-size: 22px; color: var(--cc); }
+.hj-gold { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; color: var(--soft2); margin: 4px 0 8px; } .hj-gold b { color: var(--text); }
+.hj-gold .nt-pb { flex: 1; min-width: 120px; max-width: 320px; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; } .hj-gold .nt-pb i { display: block; height: 100%; background: var(--cc); }
+ol.hj-steps { margin: 4px 0 8px; padding-left: 20px; font-size: 13px; color: var(--soft); line-height: 1.55; } ol.hj-steps b { color: var(--text); }
+details.tpd { margin: 4px 0 8px; } details.tpd summary { cursor: pointer; font-size: 13px; color: var(--soft); }
+table.tpo th:nth-child(2) { text-align: left; }

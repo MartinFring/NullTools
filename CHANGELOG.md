@@ -2,6 +2,15 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.20.0 – Happy jump planner
+- New **Happy jump** section in the planner (window and Items hub). It plans one full booster cooldown (48 half-hour slots) taken all at once: tonics for energy, then sweets for focus, then Train max before the quarter hour fades the focus. Taking them back to back means you never sit above max energy, so no regen is lost.
+- It tries every tonic count with every sweet mix. It picks the jump that beats spending the same gold on plain energy by the most, and also shows "with your gold now" and "biggest jump".
+- It shows the kit to buy, how far your gold on hand gets you, any materials you need, and the steps. When everything's in your inventory, your bars are full and the cooldown has room, it shows up under Do now as "Happy jump ready".
+- It recalculates as your energy and focus max, programme, prices and the shops change, so it grows with you.
+- Shopping & crafting lists what's still missing from the jump kit.
+- A calibration you enter in the training calculator now feeds the planner, so it can show real stats.
+- The Training section's per-target sweets table now folds away.
+
 ## 0.19.0 – Training calculator
 - New **Training calc** view in the Items hub, to check a focus jump session by session:
   - Inputs: energy, starting focus, focus used per session (2/2.5/3), programme, Discipline Boon rank, and how many of each sweet you eat first.
