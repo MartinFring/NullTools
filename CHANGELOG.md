@@ -2,6 +2,13 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.17.0 – Planner overhaul
+- The planner is now about what to do next: **Do now**, **Best monsters**, **Craft next**, **Gathering**, and **Upgrades & gold**.
+- **Best monsters:** a table of the monsters you've seen, with gold and XP per courage (sortable) and win chance. It marks the best gold and best XP targets and shows how many kills your open guild missions still need.
+- **Craft next:** for each consumable family (focus, energy, courage, health, Temple time) it picks the best-value recipe you can reach. It lists every missing material, where to get it (the monster that drops it, with your own drop rate, or the gathering spot) and a rough courage cost. Tracked recipes come first.
+- Deeds and separate guild-mission entries are gone from the planner: they have their own tabs. Handing in missions still shows under Do now.
+- The "best buy" suggestion is replaced by Craft next.
+
 ## 0.16.3
 - New Icons setting with four Icons8 packs: iOS outline (default), iOS filled, Fluent and Material. Each choice shows a preview, and switching repaints every icon straight away. It's in the window's ⋯ menu and in Settings, and it applies to every page.
 - Settings menu: selected options are easier to spot, "Done" is the main button, and the Alt+N line no longer looks like a heading.

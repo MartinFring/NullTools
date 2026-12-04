@@ -220,3 +220,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .shop > h3, .bvbox h3 { justify-content: flex-start; gap: 8px; }
 .shop > h3 > span:last-child, .shop > h3 > a:last-child, .bvbox h3 > span:last-child { margin-left: auto; }
 .shop > h3 .ni, .bvbox h3 .ni { width: 18px; height: 18px; }
+
+/* planner: craft next */
+.crg { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.crc { border: 1px solid var(--line); border-left: 3px solid var(--cc); border-radius: 8px; padding: 8px 10px; background: rgba(0,0,0,.2); }
+.crh { display: flex; gap: 10px; align-items: flex-start; color: var(--text); } .crh img { width: 32px; height: 32px; flex: none; }
+.crh > span:nth-child(2) { flex: 1; min-width: 0; } .crh b.fam { color: var(--cc); font-weight: 600; } .crs { color: var(--cc); font-size: 13px; } .crs .g { color: var(--good); }
+.crb { height: 3px; border-radius: 2px; background: var(--line2); margin: 6px 0 4px 42px; overflow: hidden; } .crb i { display: block; height: 100%; background: var(--cc); }
+.crc ul { list-style: none; margin: 4px 0 0 42px; padding: 0; font-size: 12px; } .crc li { padding: 1px 0; } .crc li a { color: var(--soft2); } .crc li a:hover { color: var(--text); }
+.crc li b { color: var(--text); } .crc li.blk b { color: var(--warn); }
+.tagt { font-size: 10px; font-weight: 600; color: var(--cdeed); background: color-mix(in srgb, var(--cdeed) 14%, transparent); padding: 0 6px; border-radius: 8px; }

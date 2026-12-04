@@ -1,6 +1,6 @@
 /* NullTools – Planner: "what's the best next thing to do?"
  * Combines your level, bars, gold, inventory, fight log, monster cards, gathering skills & tools,
- * deeds, guild missions, bosses, shop recipes and tracked recipes into ranked recommendations.
+ * guild missions, bosses, shop recipes and tracked recipes into ranked recommendations. Deeds have their own tab.
  * Wiki facts used: courage is spent by both hunting and gathering; stats only grow by training;
  * newcomer protection and free repairs end at level 10; carried gold can be taken (bank it);
  * tool tiers open zones 1/10 (Worn), 20/30, 40/50, 60/70, 80/90; bonus finds sell for 3× the main material;
@@ -82,6 +82,61 @@
     return out.sort((a, b) => b.vpc - a.vpc);
   }
 
+  /* ---------- craft targets ----------
+   * One pick per consumable family (focus, energy, courage, health, Temple): the recipe with the most effect
+   * per gold that you can reach now. For each missing material: the best monster you've seen drop it
+   * (drop rate from your own fights) or the gathering spot, with a rough courage cost. Tracked recipes come first. */
+  const FAM_ORDER = ['focus', 'energy', 'courage', 'health', 'temple'];
+  const FAM_ICON = { focus: '🎯', energy: '⚡', courage: '🔥', health: '❤', temple: '🧪' };
+  const FAM_LABEL = { focus: 'Focus', energy: 'Energy', courage: 'Courage', health: 'Health', temple: 'Temple time' };
+  function materialPlan(name, miss, { hunts, gathers, level }) {
+    const src = hunts.filter((h) => h.win >= 0.5 && h.drops.some((d) => d.name === name))
+      .map((h) => ({ h, per: h.drops.find((d) => d.name === name).per })).sort((a, b) => b.per / b.h.courage - a.per / a.h.courage)[0];
+    if (src) return { kind: 'hunt', where: `drops from ${src.h.name} (${Math.round(src.per * 100)}% per fight, ${Math.round(src.h.win * 100)}% win)`,
+      courage: Math.ceil(miss / src.per) * src.h.courage, link: 'hunting-grounds', open: true };
+    const gi = B.findMaterial(name);
+    if (gi) {
+      const s = gathers.find((x) => x.spot === gi.spot && x.skill === gi.skill);
+      const open = s ? s.open : null;
+      return { kind: 'gather', where: `${gi.bonus ? 'bonus find' : 'gather'} at ${gi.spot} (${gi.skill} ${gi.level}${open === false ? (s && !s.skillOk ? ' – skill too low' : ' – needs a better tool') : ''})`,
+        courage: gi.bonus ? null : miss * gi.courage, link: 'gathering', open };
+    }
+    const ls = NT.items.sourceOf(name);
+    const far = ls.level != null && level != null && ls.level > level + 5;
+    return { kind: 'loot', where: (ls.text || 'monster loot') + (far ? ' – too high for now, try the Marketplace' : ''), courage: null, link: far ? 'market' : 'hunting-grounds', open: !far };
+  }
+  function craftTargets(ctx, { have, hunts, gathers, gold, level }) {
+    if (!ctx.recipes?.length) return [];
+    const fams = NT.items.bestValue(ctx.recipes, { have, gold, valueOf: ctx.valueOf || (() => 0) });
+    const tracked = new Set(Object.values(NT.items.TRACKED || {}).map((t) => t.name));
+    const out = [];
+    const build = (x, fam) => {
+      const r = x.r, needs = (r.needs || []).filter((n) => !/^(Worn|Journeyman's|Artisan's|Master's) /.test(n.name));
+      const missing = needs.map((n) => ({ name: n.name, qty: n.qty, have: have[n.name] || 0, miss: Math.max(0, n.qty - (have[n.name] || 0)) }))
+        .filter((n) => n.miss > 0).map((n) => ({ ...n, ...materialPlan(n.name, n.miss, { hunts, gathers, level }) }));
+      const tot = needs.reduce((a, n) => a + n.qty, 0), got = needs.reduce((a, n) => a + Math.min(n.qty, have[n.name] || 0), 0);
+      const cour = missing.every((m) => m.courage != null) ? missing.reduce((a, m) => a + m.courage, 0) : null;
+      return { r, fam, icon: FAM_ICON[fam] || '🛠', famLabel: FAM_LABEL[fam], effect: r.effect || NT.items.shortEffect(r), gold: x.gold, per1k: x.per1k, cd: x.cd,
+               missing, pct: tot ? Math.round((got / tot) * 100) : 100, ready: !missing.length, afford: x.afford, courage: cour,
+               tracked: tracked.has(r.name), blocked: missing.some((m) => m.open === false) };
+    };
+    for (const fam of FAM_ORDER) {
+      const f = fams[fam]; if (!f) continue;
+      const reach = f.list.filter((x) => NT.items.reachOf(x.r, { skills: ctx.skills, level }).ok);
+      // prefer a recipe that needs materials – that's what's worth farming for; gold-only starters are the fallback
+      const withMats = (x) => (x.r.needs || []).some((n) => !/^(Worn|Journeyman's|Artisan's|Master's) /.test(n.name));
+      const pick = reach.find((x) => tracked.has(x.r.name)) || reach.find(withMats) || reach[0];
+      if (pick) out.push(build(pick, fam));
+    }
+    // tracked recipes that aren't a family pick (gear, other consumables)
+    for (const t of Object.values(NT.items.TRACKED || {})) {
+      if (out.some((c) => c.r.name === t.name)) continue;
+      const r = ctx.recipes.find((x) => x.name === t.name) || { ...t, price: t.price, needs: t.needs };
+      out.push(build({ r, gold: NT.items.goldOf(r.price), per1k: null, cd: null, afford: null }, null));
+    }
+    return out.sort((a, b) => (b.tracked - a.tracked) || (a.blocked - b.blocked) || (b.pct - a.pct));
+  }
+
   /* ---------- the plan ---------- */
   function plan(ctx) {
     const recs = [];
@@ -115,15 +170,8 @@
     const L = NT.missions && ctx.guild ? NT.missions.live(ctx.guild, ctx.fights, inv) : null;
     if (L && !L.stale) {
       if (L.ready) add({ cat: 'now', icon: '📜', title: `Hand in ${L.ready} guild mission${L.ready > 1 ? 's' : ''}`, why: `Ready now – each pays gold, XP and rank points. Handing in all of today's missions gives a Dawnbreak Elixir.`, link: 'adventurers-guild', score: 92 });
-      const open = L.missions.filter((m) => !m.handed && !m.ready);
-      for (const m of open.slice(0, 3)) {
-        const left = m.need - m.liveHave;
-        const hunt = m.kind === 'hunt' ? hunts.find((h) => h.name === m.target) : null;
-        const gi = m.kind !== 'hunt' ? B.findMaterial(m.target) : null;
-        add({ cat: 'missions', icon: '📜', title: `${m.kind === 'hunt' ? 'Beat' : m.kind === 'train' ? 'Train' : 'Get'} ${left} more ${m.target || ''}`.trim(),
-              why: `Guild mission · ${m.gold ? NT.fmtNum(m.gold) + 'g · ' : ''}${m.pts || 6} rank points${hunt ? ` · ~${Math.round(hunt.win * 100)}% win` : ''}${gi ? ` · ${gi.skill} at ${gi.spot}` : ''}`,
-              link: m.kind === 'hunt' ? 'hunting-grounds' : gi ? 'gathering' : m.kind === 'train' ? 'training-hall' : 'adventurers-guild',
-              score: 70 + (hunt && hunt.win < 0.5 ? -25 : 0) });
+      for (const m of L.missions.filter((x) => !x.handed && !x.ready && x.kind === 'hunt')) {
+        const h = hunts.find((x) => x.name === m.target); if (h) h.missionLeft = m.need - m.liveHave;
       }
     } else if (L && L.stale) add({ cat: 'missions', icon: '📜', title: "New day – pick up today's guild missions", why: '8 missions a day, reset at midnight UTC.', link: 'adventurers-guild', score: 75 });
 
@@ -192,14 +240,6 @@
       }
     }
 
-    /* 7. deeds */
-    if (ctx.deeds && NT.deeds) {
-      const groups = NT.deeds.assessAll(ctx.deeds, ctx.deedHist || {}, { level, monsters: ctx.monsters, fights: NT.deeds.fightRecord(ctx.fights) });
-      for (const r of [...(groups.close || []).slice(0, 3), ...(groups.quick || []).slice(0, 2)]) {
-        add({ cat: 'deeds', icon: '🏅', title: `${r.d.name} (${Math.round(r.d.pct)}%)`, why: `${r.a.why}${r.a.remaining != null ? ` · ${NT.fmtNum(r.a.remaining)} to go` : ''} · +${r.d.boons} Boon${r.d.boons > 1 ? 's' : ''}`, link: 'deeds', score: r.a.group === 'quick' ? 60 : 50 + Math.round(r.d.pct / 10) });
-      }
-    }
-
     /* 8. money */
     if (inv?.items?.length) {
       let sellG = 0, sellN = 0;
@@ -214,13 +254,6 @@
       if (level >= 10 && gold >= 2000) add({ cat: 'money', icon: '🏦', title: `Bank your ${NT.fmtNum(gold)}g`, why: 'Gold you carry can be taken by adventurers who beat you; gold in the Bank is safe.', link: 'bank', score: 76 });
       else if (level >= 8 && gold >= 2000) add({ cat: 'money', icon: '🏦', title: 'Newcomer protection ends at level 10', why: `You're Lv ${level} carrying ${NT.fmtNum(gold)}g – get used to banking it before then.`, link: 'bank', score: 35 });
     }
-    // best thing to buy with your gold right now
-    if (ctx.recipes?.length) {
-      const fams = NT.items.bestValue(ctx.recipes, { have, gold, valueOf: ctx.valueOf });
-      const want = co && co.pct < 0.3 ? 'courage' : en && en.pct < 0.3 ? 'energy' : 'focus';
-      const f = fams[want];
-      if (f?.bestNow) add({ cat: 'upgrade', icon: '🧪', title: `Best ${want} buy: ${f.bestNow.r.name}`, why: `${NT.fmtNum(Math.round(f.bestNow.per1k))} ${want} per 1,000g · you can make ×${f.bestNow.afford ?? '?'} now${f.bestCd && f.bestCd !== f.bestNow ? ` · when cooldown is the limit, ${f.bestCd.r.name} gives more per hour` : ''}`, link: f.bestNow.r.path + (f.bestNow.r.id ? '#nt-item-' + f.bestNow.r.id : ''), score: 42 });
-    }
     // tracked recipes ready
     for (const t of Object.values(NT.items.TRACKED || {})) {
       if (!t.needs?.length) continue;
@@ -229,13 +262,22 @@
       if (n >= 1 && (gold == null || gold >= g0)) add({ cat: 'upgrade', icon: '✅', title: `Make ${t.name} – materials ready`, why: `Tracked · you can make ×${n}${g0 ? ` · ${NT.fmtNum(g0)}g each` : ''}`, link: t.path + (t.id ? '#nt-item-' + t.id : ''), score: 68 });
     }
 
+    /* 9. craft targets – which consumables are worth making, and where their materials come from */
+    const crafts = craftTargets(ctx, { have, hunts, gathers, gold, level });
+    for (const c of crafts.slice(0, 2)) {
+      if (c.ready) continue;   // "materials ready" is covered by tracked recipes / the craft list itself
+      const m = c.missing[0];
+      if (m) add({ cat: 'craft', icon: c.icon, title: `${c.r.name}: get ${m.miss}× ${m.name}`, why: `${c.effect} · ${m.where}${c.missing.length > 1 ? ` · +${c.missing.length - 1} more material${c.missing.length > 2 ? 's' : ''}` : ''}`, link: m.link, score: c.tracked ? 64 : 47 });
+    }
+
     recs.sort((a, b) => b.score - a.score);
-    return { recs, hunts, gathers, level, region: curRegion, nextRegion };
+    const nextHunt = recs.find((r) => r.icon === '🧭') || null;
+    return { recs, hunts, gathers, crafts, level, region: curRegion, nextRegion, nextHunt };
   }
 
   /* ---------- how a suggestion looks: one colour per category ---------- */
-  const CAT = { now: 'Now', hunt: 'Hunt', gather: 'Gather', missions: 'Mission', upgrade: 'Upgrade', deeds: 'Deed', money: 'Gold' };
-  const CAT_VAR = { now: 'cnow', hunt: 'chunt', gather: 'cgath', missions: 'cmis', upgrade: 'cupg', deeds: 'cdeed', money: 'cmon' };
+  const CAT = { now: 'Now', hunt: 'Hunt', gather: 'Gather', craft: 'Craft', missions: 'Mission', upgrade: 'Upgrade', deeds: 'Deed', money: 'Gold' };
+  const CAT_VAR = { now: 'cnow', hunt: 'chunt', gather: 'cgath', craft: 'cdeed', missions: 'cmis', upgrade: 'cupg', deeds: 'cdeed', money: 'cmon' };
   // "Iron Body (54%)" → { t: 'Iron Body', pct: 54 }
   const splitPct = (title) => { const m = String(title).match(/^(.*?)\s*\((\d{1,3})%\)\s*$/); return m ? { t: m[1], pct: Math.min(100, +m[2]) } : { t: String(title), pct: null }; };
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -260,5 +302,5 @@
 .nt-why{color:var(--soft2)} .nt-why .nt-gd{color:var(--soft);font-weight:600}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
-  NT.planner = { CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  NT.planner = { FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);

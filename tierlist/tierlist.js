@@ -433,7 +433,7 @@ function sparkline(hist) {
 
 /* ---------- planner ---------- */
 const CATS = { now: ['⚡ Do now', 'Things that are ready or would waste regen'], hunt: ['⚔ Hunting', 'Where your courage earns the most'], gather: ['⛏ Gathering', 'Spots you can reach, value per courage'],
-  missions: ['📜 Guild missions', "Today's Adventurers' Guild"], upgrade: ['🛠 Upgrades & crafting', 'Tools, tracked recipes, best buys'], deeds: ['🏅 Deeds', 'Closest Boons'], money: ['🪙 Money', 'Selling and keeping your gold safe'] };
+  missions: ['📜 Guild missions', "Today's Adventurers' Guild"], upgrade: ['🛠 Upgrades', 'Tools, tracked recipes, best buys'], money: ['🪙 Money', 'Selling and keeping your gold safe'] };
 function plannerCtx() {
   const prices = priceByName();
   return {
@@ -453,7 +453,18 @@ function renderPlanner() {
     <div><i>Energy · Courage</i><b>${b('energy')}</b> <span class="muted">· ${b('courage')}</span></div>
     <div><i>Based on</i><b class="small">${Object.keys(data[KEYS.fights] || {}).length} fights · ${Object.keys(data[KEYS.mons] || {}).length} monsters · ${data[KEYS.inventory]?.items?.length || 0} items</b></div>`;
   const card = (r, big) => { const rp = NT.planner.recParts(r, { noCat: !big }); return `<a class="pr ${big ? 'big' : ''}" href="#" data-open="${esc(r.link || '')}" data-cat="${esc(r.cat)}">${rp.icon}<span class="pm">${rp.title}${rp.why}</span><span class="go">→</span></a>`; };
-  let h = `<section class="pnext"><h3>🧭 Best next things to do <span class="muted small">ranked from your level, bars, gold, inventory, fights, skills, deeds, missions and tracked recipes</span></h3><div class="plist">${P.recs.slice(0, 6).map((r) => card(r, true)).join('') || '<div class="empty">Play a little (open Hunting Grounds, Gathering, Inventory) and the planner fills up.</div>'}</div></section>`;
+  let h = `<section class="pnext"><h3>🧭 Best next things to do <span class="muted small">ranked from your level, bars, gold, inventory, fights, skills, missions and tracked recipes</span></h3><div class="plist">${P.recs.slice(0, 6).map((r) => card(r, true)).join('') || '<div class="empty">Play a little (open Hunting Grounds, Gathering, Inventory) and the planner fills up.</div>'}</div></section>`;
+  // craft next: consumables worth making and where their materials come from
+  if (P.crafts?.length) {
+    h += `<section class="shop pcraft" data-cat="craft"><h3>🧪 Craft next <span class="muted small">the best value per gold you can reach in each family · tracked recipes first</span></h3><div class="crg">`;
+    for (const c of P.crafts) {
+      h += `<div class="crc" data-cat="craft"><a href="#" data-open="${esc((c.r.path || 'shops') + (c.r.id ? '#nt-item-' + c.r.id : ''))}" class="crh">${img(c.r.icon ? abs(c.r.icon) : iconUrl(c.r.name)) || c.icon}<span><b>${esc(c.r.name)}</b>${c.tracked ? ' <span class="tagt">tracked</span>' : ''}<br><span class="muted small"><b class="fam">${esc(c.famLabel || 'Recipe')}</b> · ${esc(c.effect)}${c.gold ? ` · ${fmtNum(c.gold)}g` : ''}${c.per1k && isFinite(c.per1k) ? ` · ${fmtNum(Math.round(c.per1k))} per 1,000g` : ''}</span></span>
+        <span class="crs">${c.ready ? `<b class="g">${c.afford ? 'Make ×' + c.afford : 'Ready'}</b>` : `<b>${c.pct}%</b>`}</span></a>
+        ${c.ready ? '' : `<div class="crb"><i style="width:${c.pct}%"></i></div>`}
+        ${c.missing.length ? `<ul>${c.missing.map((m) => `<li class="${m.open === false ? 'blk' : ''}"><a href="#" data-open="${esc(m.link)}"><b>${m.miss}× ${esc(m.name)}</b> ${esc(m.where)}${m.courage ? ` · ~${m.courage} courage` : ''}</a></li>`).join('')}</ul>` : ''}</div>`;
+    }
+    h += '</div></section>';
+  }
   h += '<div class="pcols">';
   for (const [k, [title, sub]] of Object.entries(CATS)) {
     const top = new Set(P.recs.slice(0, 6));

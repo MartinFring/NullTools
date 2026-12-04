@@ -21,7 +21,7 @@ Floats over every game page. You can drag it, resize it, dock it to an edge, or 
 <table>
   <tr>
     <td align="center" width="33%"><img src="docs/images/window-overview.webp" alt="Overview tab"><br><b>Overview</b><br><sub>Next-up card, live bars, status chips</sub></td>
-    <td align="center" width="33%"><img src="docs/images/window-planner.webp" alt="Planner tab"><br><b>Planner</b><br><sub>Your best next moves, ranked</sub></td>
+    <td align="center" width="33%"><img src="docs/images/window-planner.webp" alt="Planner tab"><br><b>Planner</b><br><sub>Do now, best monsters, what to craft next</sub></td>
     <td align="center" width="33%"><img src="docs/images/window-inventory.webp" alt="Inventory tab"><br><b>Inventory &amp; travel pack</b><br><sub>Use, pack, unpin, save a loadout</sub></td>
   </tr>
 </table>
@@ -37,7 +37,7 @@ Floats over every game page. You can drag it, resize it, dock it to an edge, or 
 ### The Items hub
 A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, a market check and your farming list.
 
-<p align="center"><img src="docs/images/hub-planner.webp" alt="Planner in the Items hub" width="100%"><br><sub><b>Planner</b>: best hunt, gathering spot, upgrades, missions and deeds, ranked from your character</sub></p>
+<p align="center"><img src="docs/images/hub-planner.webp" alt="Planner in the Items hub" width="100%"><br><sub><b>Planner</b>: what to do now, the best monsters for gold and XP, and which consumables to craft next – with where every material comes from</sub></p>
 
 <table>
   <tr>
@@ -66,7 +66,7 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
   - tabs: Planner, Inventory & travel pack (pack, unpack, pin, loadouts), Guild missions, Items keep/sell, Bosses, Deeds, Medical, Loot log
 - **Toolbar popup:** the same dashboard, quick links and foldable detail sections.
 - **Items hub:**
-  - **Planner:** best next hunt, gathering spot, upgrades, deeds and missions.
+  - **Planner:** what to do now, the best monsters for gold and XP, which consumables to craft next and where their materials come from, gathering and upgrades.
   - **Materials tier list:** what to keep and what to sell.
   - **Recipes:** sorting, progression stages, best value for your gold.
   - **Tools:** gathering tool upgrade tracker.

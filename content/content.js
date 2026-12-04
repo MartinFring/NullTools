@@ -860,19 +860,56 @@
     planCache = { at: Date.now(), P };
     return P;
   }
+  let plSort = 'gold';
   function renderPlannerTab() {
-    const P = plannerNow();
-    if (!P.recs.length) return '<div class="empty">Play a little – open Hunting Grounds, Gathering and your Inventory – and the planner fills up.</div>';
+    const P = plannerNow(), PL = self.NT.planner;
+    if (!P.recs.length && !P.hunts.length) return '<div class="empty">Play a little – open Hunting Grounds, Gathering and your Inventory – and the planner fills up.</div>';
     let rp;
     const row = (r) => {
-      const href = r.link === 'tool' || r.link === 'tierlist' ? '#' : abs(r.link || '');
-      return `<a class="pl" href="${esc(href)}" ${r.link === 'tool' || r.link === 'tierlist' ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''} title="${esc(r.why)}" data-cat="${esc(r.cat)}">${(rp = self.NT.planner.recParts(r)).icon}<span class="pm">${rp.title}${rp.why}</span></a>`;
+      const tl = r.link === 'tool' || r.link === 'tierlist';
+      return `<a class="pl" href="${esc(tl ? '#' : abs(r.link || ''))}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''} title="${esc(r.why)}" data-cat="${esc(r.cat)}">${(rp = PL.recParts(r)).icon}<span class="pm">${rp.title}${rp.why}</span></a>`;
     };
-    let h = `<h6>Best next things</h6>${P.recs.slice(0, 5).map(row).join('')}`;
-    const more = P.recs.slice(5, 12);
-    if (more.length) h += `<h6>Also worth doing</h6>${more.map(row).join('')}`;
-    const g = P.hunts.filter((x) => x.win >= 0.6)[0], s = P.gathers.find((x) => x.open);
-    if (g || s) h += `<div class="grid">${g ? `<div class="stat"><i>Best hunt</i><b>${esc(g.name)}</b><div class="sub">${g.gpc.toFixed(1)}g / courage · ${Math.round(g.win * 100)}%</div></div>` : ''}${s ? `<div class="stat"><i>Best gathering</i><b>${esc(s.main)}</b><div class="sub">${s.vpc.toFixed(1)}g / courage · ${esc(s.spot)}</div></div>` : ''}</div>`;
+    const sec = (cat, title, sub, body) => body ? `<section class="pls" data-cat="${cat}"><h6>${title}${sub ? ` <span class="sub">${sub}</span>` : ''}</h6>${body}</section>` : '';
+    let h = '';
+
+    // 1. do now – full bars, missions to hand in, bosses, repairs
+    h += sec('now', 'Do now', '', P.recs.filter((r) => r.cat === 'now' || r.cat === 'missions').slice(0, 4).map(row).join(''));
+
+    // 2. monsters – gold and XP per courage, from your own fights
+    const safe = P.hunts.filter((x) => x.win >= 0.6);
+    const bestG = safe[0], bestX = [...safe].sort((a, b) => b.xpc - a.xpc)[0];
+    const list = [...P.hunts.filter((x) => x.win >= 0.35)].sort(plSort === 'xp' ? (a, b) => (b.win >= 0.6) - (a.win >= 0.6) || b.xpc - a.xpc : (a, b) => (b.win >= 0.6) - (a.win >= 0.6) || b.gpc - a.gpc).slice(0, 6);
+    if (list.length) {
+      const sortBtn = (k, l) => `<button data-plsort="${k}" class="${plSort === k ? 'on' : ''}" aria-pressed="${plSort === k}">${l}</button>`;
+      let t = `<div class="plh"><div class="seg sm">${sortBtn('gold', 'Gold / courage')}${sortBtn('xp', 'XP / courage')}</div></div><table class="mt"><tr><th>Monster</th><th>Win</th><th>Gold</th><th>XP</th></tr>`;
+      for (const x of list) {
+        const badge = x === bestG ? '<span class="bdg g">best gold</span>' : x === bestX ? '<span class="bdg x">best XP</span>' : '';
+        t += `<tr class="${x.win < 0.6 ? 'risky' : ''}"><td><a href="${esc(abs('hunting-grounds'))}">${ic('monster', x.name)}<span><b>${esc(x.name)}</b>${x.level ? ` <span class="sub">Lv ${x.level}</span>` : ''}${badge}${x.missionLeft ? `<span class="bdg m">📜 ${x.missionLeft} left</span>` : ''}</span></a></td>
+          <td class="${x.win >= 0.8 ? 'good' : x.win >= 0.6 ? '' : 'bad'}">${Math.round(x.win * 100)}%</td><td class="${plSort === 'gold' ? 'k' : ''}">${x.gpc.toFixed(1)}</td><td class="${plSort === 'xp' ? 'k' : ''}">${x.xpc.toFixed(2)}</td></tr>`;
+      }
+      t += `</table><div class="sub mtn">Per courage, incl. the loot you'd sell · ${list.some((x) => x.useHist) ? 'from your own fights' : 'card estimates – fight a few times for real numbers'}${list.some((x) => x.win < 0.6) ? ' · red = under 60% win' : ''}</div>`;
+      t += P.recs.filter((r) => r.cat === 'hunt' && (r.icon === '🧭' || r.icon === '🎯' || r.icon === '💀')).slice(0, 2).map(row).join('');
+      h += sec('hunt', 'Best monsters', '', t);
+    }
+
+    // 3. craft next – consumables worth making and where their materials come from
+    if (P.crafts?.length) {
+      let t = '';
+      for (const c of P.crafts.slice(0, 5)) {
+        const href = abs((c.r.path || 'shops') + (c.r.id ? '#nt-item-' + c.r.id : ''));
+        const head = `<a class="ct-h" href="${esc(href)}">${ic('item', c.r.name, c.r.icon) || `<span class="nt-ci">${c.icon || '🧪'}</span>`}<span class="pm"><b class="nt-tt">${esc(c.r.name)}${c.tracked ? ' <span class="bdg t">tracked</span>' : ''}</b>
+          <small class="nt-why"><span class="nt-cat">${esc(c.famLabel || 'Recipe')}</span>${esc(c.effect)}${c.gold ? ` · ${NT.fmtNum(c.gold)}g to make` : ''}</small></span>
+          <span class="ct-st">${c.ready ? `<b class="good">${c.afford ? 'Make ×' + c.afford : 'Ready'}</b>` : `<b>${c.pct}%</b>`}</span></a>`;
+        const bar = c.ready ? '' : `<span class="nt-pb"><i style="width:${c.pct}%"></i></span>`;
+        const mats = c.missing.slice(0, 3).map((m) => `<li class="${m.open === false ? 'blk' : ''}"><a href="${esc(abs(m.link))}"><b>${m.miss}× ${esc(m.name)}</b> <span>${esc(m.where)}${m.courage ? ` · ~${m.courage} courage` : ''}</span></a></li>`).join('');
+        t += `<div class="ct" data-cat="craft">${head}${bar}${mats ? `<ul>${mats}</ul>` : ''}</div>`;
+      }
+      h += sec('craft', 'Craft next', 'best value per gold you can reach', t + `<div class="sub mtn">Track recipes in the Items hub (Recipes) to put them first.</div>`);
+    }
+
+    // 4. gathering and 5. upgrades & gold
+    h += sec('gather', 'Gathering', '', P.recs.filter((r) => r.cat === 'gather').slice(0, 3).map(row).join(''));
+    h += sec('upgrade', 'Upgrades &amp; gold', '', P.recs.filter((r) => r.cat === 'upgrade' || r.cat === 'money').slice(0, 3).map(row).join(''));
     return h + `<div class="row-btns" style="margin-top:8px"><button data-act="planner">Open the full planner</button></div>`;
   }
 
@@ -1077,6 +1114,24 @@
   .dl-row{padding:4px 2px} .dl-ic{width:20px;height:20px}
   a.pl{display:flex;gap:9px;align-items:flex-start;padding:7px 6px;margin:0 -4px;border-radius:8px;border-bottom:1px solid #3d3020;color:#e9dcc4;text-decoration:none}
   a.pl:last-of-type{border-bottom:0}
+  .pls h6{display:flex;align-items:baseline;gap:6px;color:var(--cc)} .pls h6 .sub{font-family:Inter,system-ui,sans-serif;font-variant:normal;font-size:10.5px;color:#9c8b6c}
+  .plh{display:flex;justify-content:flex-end;margin:-2px 0 4px} .seg.sm button{font-size:10.5px;padding:2px 8px;flex:none}
+  table.mt{width:100%;border-collapse:collapse;font-size:12px} table.mt th{font-weight:500;font-size:10.5px;color:#9c8b6c;text-align:right;padding:2px 4px;border-bottom:1px solid #3d3020}
+  table.mt th:first-child{text-align:left} table.mt td{padding:4px;border-bottom:1px solid #3d3020;text-align:right;font-variant-numeric:tabular-nums;color:#c9b894;white-space:nowrap}
+  table.mt td:first-child{text-align:left;white-space:normal} table.mt td a{display:flex;align-items:center;gap:6px;color:#e9dcc4;text-decoration:none} table.mt td a:hover b{color:#f0d08a}
+  table.mt td a img.ic{width:22px;height:22px} table.mt td.k{color:#e9dcc4;font-weight:700} table.mt tr.risky td{opacity:.75}
+  td.good{color:#8fd16f} td.bad{color:#e07560}
+  .bdg{display:inline-block;margin-left:5px;font-size:9.5px;font-weight:600;padding:0 5px;border-radius:8px;vertical-align:1px;white-space:nowrap}
+  .bdg.g{color:var(--cmon);background:color-mix(in srgb,var(--cmon) 14%,transparent)} .bdg.x{color:var(--cupg);background:color-mix(in srgb,var(--cupg) 14%,transparent)}
+  .bdg.m{color:var(--cmis);background:color-mix(in srgb,var(--cmis) 14%,transparent)} .bdg.t{color:var(--cdeed);background:color-mix(in srgb,var(--cdeed) 14%,transparent)}
+  .mtn{margin:4px 0 6px}
+  .ct{padding:7px 0;border-bottom:1px solid #3d3020} .ct:last-of-type{border-bottom:0}
+  .ct-h{display:flex;gap:9px;align-items:flex-start;color:#e9dcc4;text-decoration:none} .ct-h:hover b.nt-tt{color:#f0d08a}
+  .ct-h img.ic{width:28px;height:28px;flex:none;border-radius:6px;background:color-mix(in srgb,var(--cc) 12%,transparent)} .ct-h .pm{flex:1;display:flex;flex-direction:column;min-width:0}
+  .ct-h b.nt-tt{font-size:13px} .ct-h small{font-size:11.5px} .ct-st{font-size:12px;color:var(--cc);white-space:nowrap} .ct-st .good{color:#8fd16f}
+  .ct .nt-pb{margin-left:37px;max-width:none}
+  .ct ul{list-style:none;margin:3px 0 0 37px;padding:0;font-size:11.5px} .ct li{padding:1px 0} .ct li a{color:#b9a888;text-decoration:none} .ct li a:hover span{color:#e9dcc4}
+  .ct li b{color:#e9dcc4;font-weight:600} .ct li.blk b{color:#e0a03a}
   a.pl:hover{background:color-mix(in srgb,var(--cc) 8%,transparent)} a.pl:focus-visible{outline:2px solid var(--cc);outline-offset:-2px}
   a.pl .pm{display:flex;flex-direction:column;gap:1px;min-width:0;padding-top:1px}
   a.pl b.nt-tt{font-size:13px;line-height:1.3} a.pl small{font-size:11.5px;line-height:1.35}
@@ -1232,6 +1287,7 @@
       const gt = e.target.closest('[data-gotab]'); if (gt) { e.preventDefault(); ui.tab = gt.dataset.gotab; saveUi(); redraw(true); return; }
       const dr = e.target.closest('a.dl-row');
       if (dr && /^\/deeds/.test(path)) { e.preventDefault(); focusDeed(dr.dataset.deed); return; }
+      const ps = e.target.closest('[data-plsort]'); if (ps) { plSort = ps.dataset.plsort; redraw(true); return; }
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.act === 'sync') syncFights(false);
       else if (t.dataset.act === 'syncall') syncFights(true);
