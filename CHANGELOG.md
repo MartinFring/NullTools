@@ -2,6 +2,13 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.18.0 – Training plan and honest sell values
+- **Training (focus jump):** a new planner section, like a happy jump in Torn. Using the wiki's focus multipliers (100 = ×1.35 up to 3,000 = ×2.72), it works out how many extra stats a pile of sweets buys for your energy right now, and with a saved-up bar plus a day of tonics.
+  - It only recommends a jump when the extra stats cost less per session than plain energy from tonics. It picks the cheapest mix of sweets that fits your booster cooldown.
+  - It reads your Training Hall (programme, next programme, stats) and suggests learning the next programme first, since that's a permanent boost.
+- **Shopping & crafting** replaces "Craft next": it lists only what the training plan or your tracked recipes need, instead of picking a recipe per family.
+- **Sell values** now count only what's certain: merchant price, buy orders, or a market price backed by enough real trades that isn't flagged as inflated. Asking prices on a young market no longer count. This changes "Sell spare items", loot value in the monster table and gathering value. The Materials tab shows the asking-price total separately.
+
 ## 0.17.0 – Planner overhaul
 - The planner is now about what to do next: **Do now**, **Best monsters**, **Craft next**, **Gathering**, and **Upgrades & gold**.
 - **Best monsters:** a table of the monsters you've seen, with gold and XP per courage (sortable) and win chance. It marks the best gold and best XP targets and shows how many kills your open guild missions still need.

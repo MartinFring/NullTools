@@ -399,6 +399,33 @@
   /* ---------- Gathering skills (/gathering) ----------
    * <div class="skill-tile"><div class="skill-head">…<b>Mining</b><small>Level 2</small></div> …
    *   <div class="muted small">185 / 252 to level 3</div> <div class="skill-tool small"><img src="…"> Worn Pickaxe <span class="condition" title="Condition: 100%"> */
+  /* Training Hall: focus multiplier, current programme, next programme and trained stats */
+  function parseTraining(html) {
+    if (!/class="gym-meta"/.test(html)) return null;
+    const num = (x) => +String(x).replace(/[^\d.]/g, '');
+    const kg = (x) => { const m = String(x).trim().match(/([\d.,]+)\s*(k|m)?/i); return m ? num(m[1]) * (m[2] ? (m[2].toLowerCase() === 'k' ? 1e3 : 1e6) : 1) : null; };
+    const out = { at: Date.now(), stats: {} };
+    let m;
+    if ((m = html.match(/class="focus-mult">\s*×\s*([\d.]+)/))) out.focusMult = +m[1];
+    if ((m = html.match(/<b>\s*([\d.]+)\s*×\s*<\/b>\s*<span>\s*gains/))) out.prog = +m[1];
+    if ((m = html.match(/Next:\s*(?:<b>)?\s*([^·<]+?)\s*(?:<\/b>)?\s*·\s*([\d.]+)\s*×\s*·\s*([\d.,]+\s*[km]?)/i))) out.next = { name: m[1].trim(), mult: +m[2], price: kg(m[3]) };
+    for (const st of ['Strength', 'Defense', 'Accuracy', 'Evasion']) {
+      const r = new RegExp('<h3>\\s*' + st + '\\s*</h3>\\s*<div class="stat-value"[^>]*>\\s*([\\d,]+)');
+      if ((m = html.match(r))) out.stats[st] = num(m[1]);
+    }
+    out.total = Object.values(out.stats).reduce((a, b) => a + b, 0) || null;
+    return out.prog ? out : null;
+  }
+  // what selling an item really brings: merchants and buy orders are certain, a market price only counts
+  // when there are enough real trades and it isn't flagged as inflated
+  function sellNow(p, inv, cfg) {
+    const tax = taxRate(cfg);
+    const mer = merchantPrice(p, inv) || 0;
+    const bo = p && p.buyOrder ? Math.floor(p.buyOrder * (1 - tax)) : 0;
+    let mk = 0;
+    if (p && (p.sales || p.hist)) { const a = assessMarket(p); if (a && a.value != null && a.conf !== 'low' && a.verdict !== 'inflated') mk = Math.floor(a.value * (1 - tax)); }
+    return Math.max(mer, bo, mk);
+  }
   function parseGathering(html) {
     const skills = {};
     for (const part of html.split(/<div class="skill-tile">/).slice(1)) {
@@ -549,13 +576,13 @@
     bossClaims: 'nt_boss_claims', bossSeen: 'nt_boss_seen', alerted: 'nt_alerted',
     missions: 'nt_missions', icons: 'nt_icons', lastSync: 'nt_lastsync',
     prices: 'nt_prices', inventory: 'nt_inventory', fullImport: 'nt_fullimport', syncStatus: 'nt_syncstatus',
-    marketAt: 'nt_market_at', guild: 'nt_guild', shops: 'nt_shops', skills: 'nt_skills', gold: 'nt_gold', tracked: 'nt_tracked',
+    marketAt: 'nt_market_at', guild: 'nt_guild', shops: 'nt_shops', skills: 'nt_skills', gold: 'nt_gold', tracked: 'nt_tracked', train: 'nt_train',
   };
 
   g.NT = {
     ORIGIN, DEFAULT_CFG, KEYS, MED_CAP, MED_ITEMS, BOSS_CLAIM_CD,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
-    SHOP_PAGES, parseShop, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice,
+    SHOP_PAGES, parseShop, parseTraining, sellNow, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice,
     fmtDur, clock, esc, fmtNum, abs, slug, num, decode, stripTags, now,
   };
 })(typeof self !== 'undefined' ? self : this);

@@ -82,6 +82,157 @@
     return out.sort((a, b) => b.vpc - a.vpc);
   }
 
+  /* ---------- training: the "focus jump" ----------
+   * Wiki (Training Hall / meters / consumables): a session costs 5 energy and 2–3 focus; focus multiplies the gain
+   * (0 ×1.00 · 100 ×1.35 · 250 ×1.63 · 500 ×1.90 · 1,000 ×2.20 · 2,000 ×2.52 · 3,000 ×2.72). Sweets push focus above
+   * max but the excess fades at the next quarter hour, so you eat them right before training. Tonics stack energy up
+   * to 1,000 and that never fades. Sweets and tonics share the 24 h booster cooldown.
+   * Same idea as a happy jump in Torn: save a big pile of energy, push focus high, train it all at once.
+   * Gains are counted in "sessions' worth" at ×1.00 – the game doesn't publish the stat formula. */
+  const FOCUS_PTS = [[0, 1], [100, 1.35], [250, 1.63], [500, 1.9], [1000, 2.2], [2000, 2.52], [3000, 2.72]];
+  function focusMult(f) {
+    if (f <= 0) return 1;
+    for (let i = 1; i < FOCUS_PTS.length; i++) {
+      const [f1, m1] = FOCUS_PTS[i], [f0, m0] = FOCUS_PTS[i - 1];
+      if (f <= f1) return m0 + ((f - f0) / (f1 - f0)) * (m1 - m0);
+    }
+    return FOCUS_PTS[FOCUS_PTS.length - 1][1];
+  }
+  const FOCUS_PER_SESSION = 2.5;
+  function trainGain(energy, focus) {   // sum of multipliers over every session, focus draining as you go
+    const n = Math.floor(Math.max(0, energy) / 5); let g = 0, f = focus;
+    for (let i = 0; i < n; i++) { g += focusMult(f); f = Math.max(0, f - FOCUS_PER_SESSION); }
+    return { n, g };
+  }
+  // cheapest mix of sweets that adds at least `need` focus within the booster-cooldown room (in 30-min units)
+  function cheapestSweets(items, need, units) {
+    const STEP = 25, N = Math.ceil(need / STEP), INF = 1e15;
+    if (N <= 0) return { cost: 0, picks: [] };
+    let dp = Array.from({ length: units + 1 }, () => new Float64Array(N + 1).fill(INF)); dp[0][0] = 0;
+    const layers = [];
+    for (const it of items) {
+      const nd = dp.map((row) => Float64Array.from(row)), pick = dp.map(() => new Int16Array(N + 1));
+      const fs = Math.max(1, Math.round(it.focus / STEP));
+      for (let u = 0; u <= units; u++) for (let f = 0; f <= N; f++) {
+        if (dp[u][f] >= INF) continue;
+        for (let k = 1; k <= it.max; k++) {
+          const uu = u + k * it.units; if (uu > units) break;
+          const ff = Math.min(N, f + k * fs), c = dp[u][f] + k * it.cost;
+          if (c < nd[uu][ff] - 1e-9) { nd[uu][ff] = c; pick[uu][ff] = k; }
+          if (f + k * fs >= N) break;   // already there – more of the same only costs more
+        }
+      }
+      layers.push({ it, fs, pick, prev: dp, cur: nd }); dp = nd;
+    }
+    let best = INF, u = -1;
+    for (let x = 0; x <= units; x++) if (dp[x][N] < best - 1e-9) { best = dp[x][N]; u = x; }
+    if (u < 0) return null;
+    const picks = []; let f = N;
+    for (let i = layers.length - 1; i >= 0; i--) {
+      const L = layers[i], k = L.pick[u][f];
+      if (!k || L.cur[u][f] >= L.prev[u][f] - 1e-9 && L.prev[u][f] < INF && L.cur[u][f] === L.prev[u][f]) continue;
+      const pu = u - k * L.it.units; let pf = -1;
+      for (let x = 0; x <= N; x++) if (L.prev[pu][x] < INF && Math.min(N, x + k * L.fs) === f && Math.abs(L.prev[pu][x] + k * L.it.cost - L.cur[u][f]) < 1e-6) { pf = x; break; }
+      if (pf < 0) return null;
+      picks.push({ ...L.it, n: k }); u = pu; f = pf;
+    }
+    return { cost: best, picks: picks.reverse() };
+  }
+
+  function trainingPlan(ctx, { have = {}, gold = null, en, fo }) {
+    const tr = ctx.train || null;
+    if (!en) return null;
+    const E = en.cur, Emax = en.max || 100, F = fo ? fo.cur : 0, Fmax = fo ? fo.max : 100;
+    const now = Math.floor((ctx.now || Date.now()) / 1000);
+    const cdLeftMin = Math.max(0, ((ctx.snap?.cds?.booster?.end || 0) - now) / 60);
+    const room = Math.max(0, 1440 - cdLeftMin);
+    const units = room > 0 ? Math.min(48, Math.floor((room + 29) / 30)) : 0;   // the last booster may push past 24 h
+    // sweets you have, then sweets you can make (materials in your storage) or buy outright
+    const sweets = [];
+    for (const r of ctx.recipes || []) {
+      const eff = r.effect || NT.items.shortEffect(r);
+      const mm = String(eff).match(/\+\s*([\d,]+)\s*focus/i); if (!mm) continue;
+      const focus = +mm[1].replace(/,/g, ''), cd = NT.items.cooldownMin(r.stats) || 30, g = NT.items.goldOf(r.price);
+      const u = Math.max(1, Math.round(cd / 30));
+      const own = have[r.name] || 0;
+      if (own) sweets.push({ name: r.name, r, focus, units: u, cost: 0, max: own, own: true });
+      if (g == null || r.locked === 'never') continue;
+      const needs = (r.needs || []);
+      const byMats = needs.length ? Math.min(...needs.map((n) => Math.floor((have[n.name] || 0) / n.qty))) : 48;
+      const matV = needs.reduce((a, n) => a + (ctx.valueOf?.(n.name) || 0) * n.qty, 0);
+      if (byMats > 0) sweets.push({ name: r.name, r, focus, units: u, cost: g + matV, gold: g, max: Math.min(48, byMats), needs });
+    }
+    // what one extra session's worth costs the cheap way: a Stamina Tonic is 25 energy = 5 sessions at full natural focus
+    const tonic = (ctx.recipes || []).filter((r) => /\+\s*\d+\s*energy/i.test(r.effect || NT.items.shortEffect(r)) && NT.items.goldOf(r.price) != null && !(r.needs || []).length)
+      .map((r) => ({ r, per: NT.items.goldOf(r.price) / (+String(r.effect || NT.items.shortEffect(r)).match(/(\d+)\s*energy/i)[1] / 5) }))
+      .sort((a, b) => a.per - b.per)[0];
+    const bench = (tonic ? tonic.per : 120) / focusMult(Fmax);
+    // energy: the pile you'd train; extraGold: what it cost to get there (tonics); vs: what you'd train without the plan
+    const option = (energy, extraGold = 0, vsEnergy = energy) => {
+      const base = trainGain(vsEnergy, F), plain = trainGain(energy, F);
+      const opts = [];
+      for (const T of [250, 500, 750, 1000, 1500, 2000, 3000]) {
+        if (T <= F + 25) continue;
+        const sol = units ? cheapestSweets(sweets, T - F, units) : null;
+        if (!sol || !sol.picks) continue;
+        const g = trainGain(energy, T), extra = g.g - base.g;
+        if (extra <= 0) continue;
+        const gold = sol.picks.reduce((a, p) => a + (p.gold || 0) * p.n, 0) + extraGold;
+        opts.push({ T, cost: sol.cost + extraGold, gold, picks: sol.picks, extra, pct: (g.g - plain.g) / plain.g, perExtra: (sol.cost + extraGold) / extra, mult: focusMult(T) });
+      }
+      const affordable = opts.filter((o) => gold == null || o.gold <= gold);
+      const good = affordable.filter((o) => o.perExtra <= bench);
+      const best = good.sort((a, b) => b.extra - a.extra)[0] || null;
+      return { energy, extraGold, sessions: plain.n, base: base.g, opts, best, cheapest: [...affordable].sort((a, b) => a.perExtra - b.perExtra)[0] || null };
+    };
+    const nowO = option(E);
+    // saving up: a full bar plus a day of tonics (12 × 25 energy) – their price counts against the jump
+    const tonicN = tonic ? Math.min(12, Math.floor((1000 - Math.max(Emax, E)) / 25)) : 0;
+    const tonicGold = tonic ? tonicN * NT.items.goldOf(tonic.r.price) : 0;
+    const saved = Math.min(1000, Math.max(Emax, E) + tonicN * 25);
+    const saveO = saved > E + 50 ? option(saved, tonicGold, E) : null;
+    // programme upgrade: a permanent multiplier – worth more than any single jump
+    let prog = null;
+    if (tr?.next && tr.prog) {
+      const gain = tr.next.mult / tr.prog - 1;                     // +28% for Weighted → Sparring
+      const weekly = 96 * 7 * focusMult(Fmax) * gain;               // 480 energy a day at full natural focus
+      prog = { ...tr.next, cur: tr.prog, gain, perExtra: tr.next.price / weekly, canBuy: gold != null && gold >= tr.next.price };
+    }
+    let verdict;
+    if (nowO.best && nowO.sessions >= 20) verdict = 'jump';
+    else if (saveO?.best) verdict = 'save';
+    else if (E >= 5) verdict = 'train';
+    else verdict = 'wait';
+    return { E, Emax, F, Fmax, mult: focusMult(F), cdLeftMin, units, sweets, bench, tonic, now: nowO, save: saveO, saved, prog, verdict, tonicN, tonicGold, stats: tr?.stats || null, total: tr?.total || null, progMult: tr?.prog || null };
+  }
+
+  function trainHtml(T, { esc, fmt, href }) {
+    const r2 = (x) => x.toFixed(2), qh = () => { const d = new Date(); const m = d.getMinutes(); return ':' + String((Math.floor(m / 15) + 1) * 15 % 60).padStart(2, '0'); };
+    const sw = (o) => o.picks.map((p) => `${p.n}× ${esc(p.name)}${p.own ? ' (yours)' : ''}`).join(', ');
+    let h = `<div class="tp-st"><span>Energy <b>${fmt(T.E)}</b>/${T.Emax} · ${Math.floor(T.E / 5)} sessions</span><span>Focus <b>${Math.round(T.F)}</b>/${T.Fmax} · ×${r2(T.mult)}</span>${T.progMult ? `<span>Programme <b>×${T.progMult}</b></span>` : ''}${T.total ? `<span>Stats <b>${fmt(T.total)}</b></span>` : ''}${T.cdLeftMin > 1 ? `<span>Booster cooldown <b>${Math.floor(T.cdLeftMin / 60)}h ${Math.round(T.cdLeftMin % 60)}m</b></span>` : ''}</div>`;
+    const benchTxt = `Benchmark: extra energy from ${T.tonic ? esc(T.tonic.r.name) + 's' : 'tonics'} costs ~${fmt(Math.round(T.bench))}g per session's worth.`;
+    if (T.verdict === 'jump') {
+      const o = T.now.best;
+      h += `<div class="tp-v">Focus jump now: <b>${sw(o)}</b> → focus ${fmt(o.T)} (×${r2(o.mult)}), then train all ${T.now.sessions} sessions. <b>≈ +${Math.round(o.pct * 100)}% stats</b> from the same energy${o.gold ? ` for ${fmt(o.gold)}g` : ''}.<small>Eat them right before you train – focus over your max fades at ${qh()}. ~${fmt(Math.round(o.perExtra))}g per extra session's worth. ${benchTxt}</small></div>`;
+    } else if (!T.units) {
+      h += `<div class="tp-v no">Booster cooldown is full – no sweets until it drops. Train at your natural focus for now.</div>`;
+    } else if (T.verdict === 'save') {
+      const o = T.save.best;
+      h += `<div class="tp-v">Not worth sweets for ${T.now.sessions} sessions${T.now.cheapest ? ` (~${fmt(Math.round(T.now.cheapest.perExtra))}g per extra session's worth)` : ''}. <b>Save up first:</b> fill your bar${T.tonicN ? ` and drink ${T.tonicN} ${esc(T.tonic.r.name)}s` : ''} to ${fmt(T.saved)} energy, then ${sw(o)} → focus ${fmt(o.T)}: <b>≈ +${Math.round(o.pct * 100)}%</b> on those ${Math.floor(T.saved / 5)} sessions, ${fmt(o.gold)}g in all.<small>Let energy fill, then drink tonics over a day – energy above max never fades (but doesn't refill either). Sweets and tonics share the 24 h booster cooldown, so leave room for the sweets. ${benchTxt}</small></div>`;
+    } else {
+      h += `<div class="tp-v no">Train at your natural focus – sweets wouldn't pay off yet${T.now.cheapest ? ` (~${fmt(Math.round(T.now.cheapest.perExtra))}g per extra session's worth vs ~${fmt(Math.round(T.bench))}g for plain energy)` : ''}. Keep focus near its max by not training it dry.</div>`;
+    }
+    const O = (T.verdict === 'save' ? T.save : T.now);
+    const rows = O.opts.filter((o) => o.T <= 3000).slice(0, 5);
+    if (rows.length) {
+      h += `<table class="tpo"><tr><th>Focus</th><th>Sweets</th><th>Gold</th><th>Boost</th><th>g / extra</th></tr>${rows.map((o) => `<tr class="${o === O.best ? 'best' : ''}"><td>${fmt(o.T)} ×${r2(o.mult)}</td><td class="sw">${sw(o)}</td><td>${fmt(o.gold)}</td><td>+${Math.round(o.pct * 100)}%</td><td>${fmt(Math.round(o.perExtra))}</td></tr>`).join('')}</table>`;
+      h += `<div class="tp-n">${T.verdict === 'save' ? `With ${fmt(T.saved)} energy (${Math.floor(T.saved / 5)} sessions)` : `With your ${fmt(T.E)} energy`}. ${T.verdict === 'save' && T.tonicGold ? `Gold includes ${fmt(T.tonicGold)}g of tonics. ` : ''}Boost = extra stats vs training the same energy at your current focus. ★ = the biggest boost you can pay for with the gold you carry that's still cheaper per session than buying energy.</div>`;
+    }
+    if (T.prog) h += `<div class="tp-n">🏋 <b>${esc(T.prog.name)}</b> ×${T.prog.mult} costs ${fmt(T.prog.price)}g and adds <b>+${Math.round(T.prog.gain * 100)}%</b> to every session for good${T.prog.canBuy ? ' – you can afford it, learn it before spending on sweets.' : ' – save for it; it beats any single jump.'}</div>`;
+    else h += `<div class="tp-n">Open the <a href="${esc(href)}">Training Hall</a> once so NullTools knows your programme and stats.</div>`;
+    return h;
+  }
+
   /* ---------- craft targets ----------
    * One pick per consumable family (focus, energy, courage, health, Temple): the recipe with the most effect
    * per gold that you can reach now. For each missing material: the best monster you've seen drop it
@@ -105,36 +256,38 @@
     const far = ls.level != null && level != null && ls.level > level + 5;
     return { kind: 'loot', where: (ls.text || 'monster loot') + (far ? ' – too high for now, try the Marketplace' : ''), courage: null, link: far ? 'market' : 'hunting-grounds', open: !far };
   }
-  function craftTargets(ctx, { have, hunts, gathers, gold, level }) {
-    if (!ctx.recipes?.length) return [];
-    const fams = NT.items.bestValue(ctx.recipes, { have, gold, valueOf: ctx.valueOf || (() => 0) });
+  function craftTargets(ctx, { have, hunts, gathers, level, tp }) {
     const tracked = new Set(Object.values(NT.items.TRACKED || {}).map((t) => t.name));
     const out = [];
-    const build = (x, fam) => {
-      const r = x.r, needs = (r.needs || []).filter((n) => !/^(Worn|Journeyman's|Artisan's|Master's) /.test(n.name));
-      const missing = needs.map((n) => ({ name: n.name, qty: n.qty, have: have[n.name] || 0, miss: Math.max(0, n.qty - (have[n.name] || 0)) }))
+    const build = (r, { qty = 1, why = '', icon = '🛠', label = null, gold = null, planned = false } = {}) => {
+      const needs = (r.needs || []).filter((n) => !/^(Worn|Journeyman's|Artisan's|Master's) /.test(n.name));
+      const missing = needs.map((n) => ({ name: n.name, qty: n.qty * qty, have: have[n.name] || 0, miss: Math.max(0, n.qty * qty - (have[n.name] || 0)) }))
         .filter((n) => n.miss > 0).map((n) => ({ ...n, ...materialPlan(n.name, n.miss, { hunts, gathers, level }) }));
-      const tot = needs.reduce((a, n) => a + n.qty, 0), got = needs.reduce((a, n) => a + Math.min(n.qty, have[n.name] || 0), 0);
-      const cour = missing.every((m) => m.courage != null) ? missing.reduce((a, m) => a + m.courage, 0) : null;
-      return { r, fam, icon: FAM_ICON[fam] || '🛠', famLabel: FAM_LABEL[fam], effect: r.effect || NT.items.shortEffect(r), gold: x.gold, per1k: x.per1k, cd: x.cd,
-               missing, pct: tot ? Math.round((got / tot) * 100) : 100, ready: !missing.length, afford: x.afford, courage: cour,
+      const tot = needs.reduce((a, n) => a + n.qty * qty, 0), got = needs.reduce((a, n) => a + Math.min(n.qty * qty, have[n.name] || 0), 0);
+      const g1 = NT.items.goldOf(r.price);
+      return { r, qty, why, icon, famLabel: label, effect: r.effect || NT.items.shortEffect(r), gold: gold ?? (g1 != null ? g1 * qty : null),
+               missing, pct: tot ? Math.round((got / tot) * 100) : 100, ready: !missing.length, planned,
+               courage: missing.every((m) => m.courage != null) ? missing.reduce((a, m) => a + m.courage, 0) : null,
                tracked: tracked.has(r.name), blocked: missing.some((m) => m.open === false) };
     };
-    for (const fam of FAM_ORDER) {
-      const f = fams[fam]; if (!f) continue;
-      const reach = f.list.filter((x) => NT.items.reachOf(x.r, { skills: ctx.skills, level }).ok);
-      // prefer a recipe that needs materials – that's what's worth farming for; gold-only starters are the fallback
-      const withMats = (x) => (x.r.needs || []).some((n) => !/^(Worn|Journeyman's|Artisan's|Master's) /.test(n.name));
-      const pick = reach.find((x) => tracked.has(x.r.name)) || reach.find(withMats) || reach[0];
-      if (pick) out.push(build(pick, fam));
+    // 1. the sweets for the recommended focus jump (what you don't already own)
+    const opt = tp && (tp.verdict === 'jump' ? tp.now.best : tp.verdict === 'save' ? tp.save.best : null);
+    for (const p of opt?.picks || []) {
+      if (p.own) continue;
+      out.push(build(p.r, { qty: p.n, icon: '🎯', label: 'Focus jump', why: `+${p.focus * p.n} focus for the jump`, planned: true }));
     }
-    // tracked recipes that aren't a family pick (gear, other consumables)
+    // 2. tonics to save energy for it
+    if (tp?.verdict === 'save' && tp.tonic) {
+      const n = tp.tonicN;
+      if (n > 0) out.push(build(tp.tonic.r, { qty: n, icon: '⚡', label: 'Save energy', why: `+${n * 25} energy above your max – it never fades`, planned: true }));
+    }
+    // 3. recipes you track
     for (const t of Object.values(NT.items.TRACKED || {})) {
       if (out.some((c) => c.r.name === t.name)) continue;
-      const r = ctx.recipes.find((x) => x.name === t.name) || { ...t, price: t.price, needs: t.needs };
-      out.push(build({ r, gold: NT.items.goldOf(r.price), per1k: null, cd: null, afford: null }, null));
+      const r = (ctx.recipes || []).find((x) => x.name === t.name) || { ...t };
+      out.push(build(r, { qty: t.qty || 1, icon: '🛠', label: 'Tracked' }));
     }
-    return out.sort((a, b) => (b.tracked - a.tracked) || (a.blocked - b.blocked) || (b.pct - a.pct));
+    return out;
   }
 
   /* ---------- the plan ---------- */
@@ -159,7 +312,13 @@
 
     /* 1. bars – use what's full (wiki: daily routine = train with energy, hunt with courage) */
     const en = bar('energy'), co = bar('courage'), fo = bar('focus'), he = bar('health');
-    if (en && en.pct >= 0.8) add({ cat: 'now', icon: '🏋', title: `Train – energy ${en.cur}/${en.max}`, why: `Stats decide every fight and training is the only way to raise them. ${Math.floor(en.cur / 5)} sessions available (5 energy each)${fo && fo.cur > fo.max ? ' – your focus is above max, train before the next quarter hour' : ''}.`, link: 'training-hall', score: 95 - (1 - en.pct) * 30 });
+    const tp = trainingPlan(ctx, { have, gold, en, fo });
+    if (tp?.verdict === 'jump') {
+      const o = tp.now.best;
+      add({ cat: 'now', icon: '🎯', title: `Focus jump: ${o.picks.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then train ${tp.now.sessions} sessions`,
+        why: `Focus ${Math.round(tp.F)} → ${o.T} (×${tp.mult.toFixed(2)} → ×${o.mult.toFixed(2)}) ≈ +${Math.round(o.pct * 100)}% stats from your ${tp.E} energy${o.gold ? ` for ${NT.fmtNum(o.gold)}g` : ''}. Eat them right before training – extra focus fades at the next quarter hour.`,
+        link: 'training-hall', score: 96 });
+    } else if (en && en.pct >= 0.8) add({ cat: 'now', icon: '🏋', title: `Train – energy ${en.cur}/${en.max}`, why: `Stats decide every fight and training is the only way to raise them. ${Math.floor(en.cur / 5)} sessions available (5 energy each)${fo && fo.cur > fo.max ? ' – your focus is above max, train before the next quarter hour' : ''}.`, link: 'training-hall', score: 95 - (1 - en.pct) * 30 });
     if (co && co.pct >= 0.8) {
       const target = bestGold && bestSpot && bestSpot.vpc > bestGold.gpc ? `gather at ${bestSpot.spot}` : bestGold ? `hunt ${bestGold.name}` : bestSpot ? `hunt, or gather at ${bestSpot.spot}` : 'hunt or gather';
       add({ cat: 'now', icon: '🔥', title: `Spend courage – ${co.cur}/${co.max}: ${target}`, why: 'Courage refills every 5 minutes; a full bar is wasted regen.', link: /gather/.test(target) ? 'gathering' : 'hunting-grounds', score: 90 - (1 - co.pct) * 30 });
@@ -248,7 +407,7 @@
         const a = NT.items.advise(it, cfg);
         if (a.sell) { sellN += a.sell; sellG += (ctx.valueOf(it.name) || 0) * a.sell; }
       }
-      if (sellG >= 100) add({ cat: 'money', icon: '🪙', title: `Sell ${sellN} spare items for ~${NT.fmtNum(sellG)}g`, why: "Nothing you track, craft or need for missions – see the Materials tab's “Safe to sell”.", link: 'tierlist', score: 50 + Math.min(20, sellG / 500) });
+      if (sellG >= 100) add({ cat: 'money', icon: '🪙', title: `Sell ${sellN} spare items for ~${NT.fmtNum(sellG)}g`, why: "What merchants and buy orders pay, or a market price backed by real trades. Nothing you track, craft or need for missions – see the Materials tab's “Safe to sell”.", link: 'tierlist', score: 50 + Math.min(20, sellG / 500) });
     }
     if (gold != null && level != null) {
       if (level >= 10 && gold >= 2000) add({ cat: 'money', icon: '🏦', title: `Bank your ${NT.fmtNum(gold)}g`, why: 'Gold you carry can be taken by adventurers who beat you; gold in the Bank is safe.', link: 'bank', score: 76 });
@@ -263,16 +422,18 @@
     }
 
     /* 9. craft targets – which consumables are worth making, and where their materials come from */
-    const crafts = craftTargets(ctx, { have, hunts, gathers, gold, level });
-    for (const c of crafts.slice(0, 2)) {
+    const crafts = craftTargets(ctx, { have, hunts, gathers, level, tp });
+    for (const c of crafts.filter((x) => x.tracked).slice(0, 2)) {
       if (c.ready) continue;   // "materials ready" is covered by tracked recipes / the craft list itself
       const m = c.missing[0];
-      if (m) add({ cat: 'craft', icon: c.icon, title: `${c.r.name}: get ${m.miss}× ${m.name}`, why: `${c.effect} · ${m.where}${c.missing.length > 1 ? ` · +${c.missing.length - 1} more material${c.missing.length > 2 ? 's' : ''}` : ''}`, link: m.link, score: c.tracked ? 64 : 47 });
+      if (m) add({ cat: 'craft', icon: c.icon, title: `${c.r.name}: get ${m.miss}× ${m.name}`, why: `${c.effect} · ${m.where}${c.missing.length > 1 ? ` · +${c.missing.length - 1} more material${c.missing.length > 2 ? 's' : ''}` : ''}`, link: m.link, score: 64 });
     }
+
+    if (tp?.prog && tp.prog.canBuy) add({ cat: 'upgrade', icon: '🏋', title: `Learn ${tp.prog.name} (${NT.fmtNum(tp.prog.price)}g)`, why: `+${Math.round(tp.prog.gain * 100)}% on every training session from now on – worth more than any one focus jump. Uses gold you carry first, then your bank.`, link: 'training-hall', score: 74 });
 
     recs.sort((a, b) => b.score - a.score);
     const nextHunt = recs.find((r) => r.icon === '🧭') || null;
-    return { recs, hunts, gathers, crafts, level, region: curRegion, nextRegion, nextHunt };
+    return { recs, hunts, gathers, crafts, train: tp, level, region: curRegion, nextRegion, nextHunt };
   }
 
   /* ---------- how a suggestion looks: one colour per category ---------- */
@@ -302,5 +463,5 @@
 .nt-why{color:var(--soft2)} .nt-why .nt-gd{color:var(--soft);font-weight:600}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
-  NT.planner = { FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  NT.planner = { trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);

@@ -205,6 +205,12 @@ async function syncShops(force) {
 }
 
 /* ---------------- gathering skills & tools (hourly) ---------------- */
+async function syncTraining(force) {
+  const cur = (await get(KEYS.train))[KEYS.train];
+  if (!force && cur && Date.now() - cur.at < 60 * 60000) return;
+  try { const t = NT.parseTraining(await getPage('training-hall')); if (t) await set({ [KEYS.train]: t }); }
+  catch (e) { console.warn('[NullTools] training sync failed', e); }
+}
 async function syncGathering(force) {
   const cur = (await get(KEYS.skills))[KEYS.skills];
   if (!force && cur && Date.now() - cur.at < 60 * 60000) return;
@@ -354,6 +360,7 @@ async function tick() {
   if (cfg.mods.deeds !== false) await syncDeeds(false);
   if (cfg.mods.missions !== false) await syncGuild(false);
   if (cfg.mods.items !== false) { await syncShops(false); await syncGathering(false); }
+  if (cfg.mods.planner !== false) await syncTraining(false);
 }
 
 /* ---------------- auto-update for the unpacked install ----------------
@@ -408,7 +415,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     else if (msg.type === 'tierlist') { chrome.tabs.create({ url: chrome.runtime.getURL('tierlist/tierlist.html' + (msg.view ? '#view=' + msg.view : '')) }); reply({ ok: true }); }
     else if (msg.type === 'options') { chrome.runtime.openOptionsPage(); reply({ ok: true }); }
     else if (msg.type === 'syncFights') { await syncFights(!!msg.full); reply({ ok: true }); }
-    else if (msg.type === 'syncShops') { await syncShops(true); await syncGathering(true); reply({ ok: true }); }
+    else if (msg.type === 'syncShops') { await syncShops(true); await syncGathering(true); await syncTraining(true); reply({ ok: true }); }
     else if (msg.type === 'syncGuild') { await syncGuild(true); reply({ ok: true }); }
     else if (msg.type === 'syncDeeds') { await syncDeeds(true); reply({ ok: true }); }
     else if (msg.type === 'storeDeeds') { await storeDeeds(msg.list); reply({ ok: true }); }

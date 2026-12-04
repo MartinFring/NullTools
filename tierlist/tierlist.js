@@ -94,7 +94,7 @@ function haveMap() { const h = {}; for (const it of data[KEYS.inventory]?.items 
 function sellValueFn() {
   const prices = priceByName(), tax = taxRate(cfg), invBy = {};
   for (const it of data[KEYS.inventory]?.items || []) invBy[it.name] = it;
-  return (name) => { const p = prices[name]; const mv = marketValue(p); return Math.max(mv != null ? Math.floor(mv * (1 - tax)) : 0, merchantPrice(p, invBy[name]) || 0); };
+  return (name) => NT.sellNow(prices[name], invBy[name], cfg);   // merchants, buy orders, or a market price backed by real trades
 }
 function priceByName() { const m = {}; for (const p of Object.values(data[KEYS.prices] || {})) if (p?.name) m[p.name] = p; return m; }
 
@@ -111,15 +111,15 @@ function renderMaterials() {
     return { ...x, p, net: mv != null ? Math.floor(mv * (1 - tax)) : null, mer: merchantPrice(p, x.inv), adv: x.inv ? NT.items.advise(x.inv, cfg) : null };
   });
 
-  let sellCount = 0, sellBest = 0, kinds = 0, keepKinds = 0;
+  let sellCount = 0, sellBest = 0, sellAsk = 0, kinds = 0, keepKinds = 0;
   for (const x of items) {
     if (!x.adv) continue;
-    if (x.adv.sell && x.inv.tradable !== false) { kinds++; sellCount += x.adv.sell; sellBest += Math.max(x.net ?? 0, x.mer ?? 0) * x.adv.sell; }
+    if (x.adv.sell && x.inv.tradable !== false) { kinds++; sellCount += x.adv.sell; sellBest += NT.sellNow(x.p, x.inv, cfg) * x.adv.sell; sellAsk += Math.max(x.net ?? 0, x.mer ?? 0) * x.adv.sell; }
     else if (x.adv.keep) keepKinds++;
   }
   $('#sum').innerHTML = inv?.items?.length
     ? `<div><i>Safe to sell</i><b>${sellCount}</b> <span class="muted">items · ${kinds} kinds</span></div>
-       <div><i>Worth (best of market / merchants)</i><b style="color:var(--gold2)">${fmtNum(sellBest)}g</b></div>
+       <div><i>Worth (merchants, buy orders, proven prices)</i><b style="color:var(--gold2)">${fmtNum(sellBest)}g</b>${sellAsk > sellBest * 1.2 ? ` <span class="muted">· up to ${fmtNum(sellAsk)}g if they sell at today's asks</span>` : ''}</div>
        <div><i>Keeping</i><b>${keepKinds}</b> <span class="muted">kinds</span></div>`
     : `<div><i>Your inventory</i><b>not read yet</b> <span class="muted">– open the Inventory once to personalise this list</span></div>`;
   const tn = NT.items.trackedNeeds();
@@ -439,7 +439,7 @@ function plannerCtx() {
   return {
     snap: data[KEYS.snap] || {}, fights: data[KEYS.fights] || {}, monsters: data[KEYS.mons] || {}, inv: data[KEYS.inventory],
     valueOf: sellValueFn(), priceOf: (n) => marketValue(prices[n]), gold: goldNow(), skills: mySkills() || {}, catalog: data[KEYS.shops],
-    deeds: data[NT.KEYS.deeds]?.list || null, deedHist: data[NT.KEYS.deedHist] || {}, guild: data[KEYS.guild], bossClaims: data[KEYS.bossClaims] || {},
+    deeds: data[NT.KEYS.deeds]?.list || null, deedHist: data[NT.KEYS.deedHist] || {}, guild: data[KEYS.guild], bossClaims: data[KEYS.bossClaims] || {}, train: data[KEYS.train],
     recipes: recipeList(), cfg,
   };
 }
@@ -454,12 +454,14 @@ function renderPlanner() {
     <div><i>Based on</i><b class="small">${Object.keys(data[KEYS.fights] || {}).length} fights · ${Object.keys(data[KEYS.mons] || {}).length} monsters · ${data[KEYS.inventory]?.items?.length || 0} items</b></div>`;
   const card = (r, big) => { const rp = NT.planner.recParts(r, { noCat: !big }); return `<a class="pr ${big ? 'big' : ''}" href="#" data-open="${esc(r.link || '')}" data-cat="${esc(r.cat)}">${rp.icon}<span class="pm">${rp.title}${rp.why}</span><span class="go">→</span></a>`; };
   let h = `<section class="pnext"><h3>🧭 Best next things to do <span class="muted small">ranked from your level, bars, gold, inventory, fights, skills, missions and tracked recipes</span></h3><div class="plist">${P.recs.slice(0, 6).map((r) => card(r, true)).join('') || '<div class="empty">Play a little (open Hunting Grounds, Gathering, Inventory) and the planner fills up.</div>'}</div></section>`;
-  // craft next: consumables worth making and where their materials come from
+  // training: focus jump calculator
+  if (P.train) h += `<section class="shop ptrain" data-cat="now"><h3>🏋 Training <span class="muted small">a focus jump – sweets push focus over max, then train a big pile of energy at once</span></h3><div class="tpw">${NT.planner.trainHtml(P.train, { esc, fmt: fmtNum, href: abs('training-hall') })}</div></section>`;
+  // shopping & crafting: only what the training plan or your tracked recipes call for
   if (P.crafts?.length) {
-    h += `<section class="shop pcraft" data-cat="craft"><h3>🧪 Craft next <span class="muted small">the best value per gold you can reach in each family · tracked recipes first</span></h3><div class="crg">`;
+    h += `<section class="shop pcraft" data-cat="craft"><h3>🧪 Shopping &amp; crafting <span class="muted small">for your training plan and tracked recipes</span></h3><div class="crg">`;
     for (const c of P.crafts) {
-      h += `<div class="crc" data-cat="craft"><a href="#" data-open="${esc((c.r.path || 'shops') + (c.r.id ? '#nt-item-' + c.r.id : ''))}" class="crh">${img(c.r.icon ? abs(c.r.icon) : iconUrl(c.r.name)) || c.icon}<span><b>${esc(c.r.name)}</b>${c.tracked ? ' <span class="tagt">tracked</span>' : ''}<br><span class="muted small"><b class="fam">${esc(c.famLabel || 'Recipe')}</b> · ${esc(c.effect)}${c.gold ? ` · ${fmtNum(c.gold)}g` : ''}${c.per1k && isFinite(c.per1k) ? ` · ${fmtNum(Math.round(c.per1k))} per 1,000g` : ''}</span></span>
-        <span class="crs">${c.ready ? `<b class="g">${c.afford ? 'Make ×' + c.afford : 'Ready'}</b>` : `<b>${c.pct}%</b>`}</span></a>
+      h += `<div class="crc" data-cat="craft"><a href="#" data-open="${esc((c.r.path || 'shops') + (c.r.id ? '#nt-item-' + c.r.id : ''))}" class="crh">${img(c.r.icon ? abs(c.r.icon) : iconUrl(c.r.name)) || c.icon}<span><b>${c.qty > 1 ? c.qty + '× ' : ''}${esc(c.r.name)}</b><br><span class="muted small"><b class="fam">${esc(c.famLabel || 'Recipe')}</b> · ${esc(c.why || c.effect)}${c.gold ? ` · ${fmtNum(c.gold)}g` : ''}</span></span>
+        <span class="crs">${c.ready ? `<b class="g">${(c.r.needs || []).length ? 'Ready' : 'Buy'}</b>` : `<b>${c.pct}%</b>`}</span></a>
         ${c.ready ? '' : `<div class="crb"><i style="width:${c.pct}%"></i></div>`}
         ${c.missing.length ? `<ul>${c.missing.map((m) => `<li class="${m.open === false ? 'blk' : ''}"><a href="#" data-open="${esc(m.link)}"><b>${m.miss}× ${esc(m.name)}</b> ${esc(m.where)}${m.courage ? ` · ~${m.courage} courage` : ''}</a></li>`).join('')}</ul>` : ''}</div>`;
     }

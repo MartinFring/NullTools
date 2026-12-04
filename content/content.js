@@ -852,11 +852,12 @@
     self.NT.items.useCatalog(load(KEYS.shops)); self.NT.items.setTracked(load(KEYS.tracked));
     const byName = {}; for (const p of Object.values(prices())) if (p?.name) byName[p.name] = p;
     const tax = taxRate(cfg);
-    const valueOf = (n) => { const p = byName[n]; const mv = marketValue(p); return Math.max(mv != null ? Math.floor(mv * (1 - tax)) : 0, merchantPrice(p) || 0); };
+    const invBy = {}; for (const it of load(KEYS.inventory)?.items || []) invBy[it.name] = it;
+    const valueOf = (n) => self.NT.sellNow(byName[n], invBy[n], cfg);   // what selling really brings – no inflated asks
     const recipes = Object.values(load(KEYS.shops)?.items || {}).map((it) => ({ ...it, effect: self.NT.items.shortEffect(it) }));
     const P = self.NT.planner.plan({ snap: snap || load(KEYS.snap) || {}, fights, monsters: load(KEYS.mons, {}), inv: load(KEYS.inventory), valueOf,
       priceOf: (n) => marketValue(byName[n]), gold: load(KEYS.gold)?.g ?? null, skills: load(KEYS.skills)?.skills || {}, catalog: load(KEYS.shops),
-      deeds: load(self.NT.KEYS.deeds)?.list || null, deedHist: load(self.NT.KEYS.deedHist, {}), guild: load(KEYS.guild), bossClaims: load(KEYS.bossClaims, {}), recipes, cfg });
+      deeds: load(self.NT.KEYS.deeds)?.list || null, deedHist: load(self.NT.KEYS.deedHist, {}), guild: load(KEYS.guild), bossClaims: load(KEYS.bossClaims, {}), train: load(KEYS.train), recipes, cfg });
     planCache = { at: Date.now(), P };
     return P;
   }
@@ -875,6 +876,10 @@
     // 1. do now – full bars, missions to hand in, bosses, repairs
     h += sec('now', 'Do now', '', P.recs.filter((r) => r.cat === 'now' || r.cat === 'missions').slice(0, 4).map(row).join(''));
 
+    // 1b. training – when a focus jump pays off (sweets push focus over max, then train a big pile of energy)
+    const T = P.train;
+    if (T) h += sec('now', 'Training', '', self.NT.planner.trainHtml(T, { esc, fmt: NT.fmtNum, href: abs('training-hall') }));
+
     // 2. monsters – gold and XP per courage, from your own fights
     const safe = P.hunts.filter((x) => x.win >= 0.6);
     const bestG = safe[0], bestX = [...safe].sort((a, b) => b.xpc - a.xpc)[0];
@@ -892,19 +897,19 @@
       h += sec('hunt', 'Best monsters', '', t);
     }
 
-    // 3. craft next – consumables worth making and where their materials come from
+    // 3. shopping & crafting – only what the training plan or your tracked recipes call for
     if (P.crafts?.length) {
       let t = '';
-      for (const c of P.crafts.slice(0, 5)) {
+      for (const c of P.crafts.slice(0, 6)) {
         const href = abs((c.r.path || 'shops') + (c.r.id ? '#nt-item-' + c.r.id : ''));
-        const head = `<a class="ct-h" href="${esc(href)}">${ic('item', c.r.name, c.r.icon) || `<span class="nt-ci">${c.icon || '🧪'}</span>`}<span class="pm"><b class="nt-tt">${esc(c.r.name)}${c.tracked ? ' <span class="bdg t">tracked</span>' : ''}</b>
-          <small class="nt-why"><span class="nt-cat">${esc(c.famLabel || 'Recipe')}</span>${esc(c.effect)}${c.gold ? ` · ${NT.fmtNum(c.gold)}g to make` : ''}</small></span>
-          <span class="ct-st">${c.ready ? `<b class="good">${c.afford ? 'Make ×' + c.afford : 'Ready'}</b>` : `<b>${c.pct}%</b>`}</span></a>`;
+        const head = `<a class="ct-h" href="${esc(href)}">${ic('item', c.r.name, c.r.icon) || `<span class="nt-ci">${c.icon}</span>`}<span class="pm"><b class="nt-tt">${c.qty > 1 ? c.qty + '× ' : ''}${esc(c.r.name)}</b>
+          <small class="nt-why"><span class="nt-cat">${esc(c.famLabel || 'Recipe')}</span>${esc(c.why || c.effect)}${c.gold ? ` · ${NT.fmtNum(c.gold)}g` : ''}</small></span>
+          <span class="ct-st">${c.ready ? `<b class="good">${(c.r.needs || []).length ? 'Ready' : 'Buy'}</b>` : `<b>${c.pct}%</b>`}</span></a>`;
         const bar = c.ready ? '' : `<span class="nt-pb"><i style="width:${c.pct}%"></i></span>`;
         const mats = c.missing.slice(0, 3).map((m) => `<li class="${m.open === false ? 'blk' : ''}"><a href="${esc(abs(m.link))}"><b>${m.miss}× ${esc(m.name)}</b> <span>${esc(m.where)}${m.courage ? ` · ~${m.courage} courage` : ''}</span></a></li>`).join('');
         t += `<div class="ct" data-cat="craft">${head}${bar}${mats ? `<ul>${mats}</ul>` : ''}</div>`;
       }
-      h += sec('craft', 'Craft next', 'best value per gold you can reach', t + `<div class="sub mtn">Track recipes in the Items hub (Recipes) to put them first.</div>`);
+      h += sec('craft', 'Shopping &amp; crafting', '', t);
     }
 
     // 4. gathering and 5. upgrades & gold
@@ -1125,6 +1130,14 @@
   .bdg.g{color:var(--cmon);background:color-mix(in srgb,var(--cmon) 14%,transparent)} .bdg.x{color:var(--cupg);background:color-mix(in srgb,var(--cupg) 14%,transparent)}
   .bdg.m{color:var(--cmis);background:color-mix(in srgb,var(--cmis) 14%,transparent)} .bdg.t{color:var(--cdeed);background:color-mix(in srgb,var(--cdeed) 14%,transparent)}
   .mtn{margin:4px 0 6px}
+  .tp-st{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 6px} .tp-st span{font-size:11px;color:#b9a888;background:rgba(0,0,0,.22);border:1px solid #3d3020;border-radius:10px;padding:1px 7px}
+  .tp-st b{color:#e9dcc4;font-weight:600}
+  .tp-v{border-left:3px solid var(--cc);background:color-mix(in srgb,var(--cc) 9%,transparent);border-radius:0 7px 7px 0;padding:6px 8px;font-size:12px;line-height:1.4;color:#e9dcc4;margin-bottom:6px}
+  .tp-v b{color:var(--cc)} .tp-v.no{--cc:var(--dim)} .tp-v small{display:block;color:#b9a888;font-size:11px;margin-top:2px}
+  table.tpo{width:100%;border-collapse:collapse;font-size:11.5px;margin:2px 0 6px} table.tpo th{font-weight:500;font-size:10.5px;color:#9c8b6c;text-align:right;padding:2px 4px;border-bottom:1px solid #3d3020}
+  table.tpo th:first-child,table.tpo td:first-child{text-align:left} table.tpo td{padding:3px 4px;border-bottom:1px solid #3d3020;text-align:right;color:#c9b894;font-variant-numeric:tabular-nums}
+  table.tpo tr.best td{color:#e9dcc4;font-weight:600} table.tpo tr.best td:first-child::before{content:"★ ";color:var(--cc)} table.tpo td.sw{font-size:10.5px;color:#b9a888;font-weight:400;text-align:left;white-space:normal}
+  .tp-n{font-size:11px;color:#9c8b6c;margin:2px 0 4px;line-height:1.4} .tp-n a{color:#e3c17a} .tp-n b{color:#e9dcc4}
   .ct{padding:7px 0;border-bottom:1px solid #3d3020} .ct:last-of-type{border-bottom:0}
   .ct-h{display:flex;gap:9px;align-items:flex-start;color:#e9dcc4;text-decoration:none} .ct-h:hover b.nt-tt{color:#f0d08a}
   .ct-h img.ic{width:28px;height:28px;flex:none;border-radius:6px;background:color-mix(in srgb,var(--cc) 12%,transparent)} .ct-h .pm{flex:1;display:flex;flex-direction:column;min-width:0}
@@ -1460,6 +1473,7 @@
     const html = document.documentElement.outerHTML;
     const g = self.NT.parseGoldOnHand(html); if (g != null) save(KEYS.gold, { g, at: Date.now() });
     if (/^\/gathering/.test(path)) { const sk = self.NT.parseGathering(html); if (sk) save(KEYS.skills, sk); }
+    if (/^\/training-hall/.test(path)) { const tr = self.NT.parseTraining(html); if (tr) save(KEYS.train, tr); }
   });
   if (cfg.mods.items !== false) { safe(shopPage); safe(gatheringPage); }
   every(10000, () => msg({ type: 'devcheck' }));   // wakes the worker so a new unpacked version is picked up
