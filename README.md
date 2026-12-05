@@ -118,4 +118,6 @@ Prices and inventory sync whenever you open the game, because Android may pause 
 
 **Game content:** item icons, monster pictures, and all game names and information belong to [Nullvald](https://www.nullvald.com). NullTools only reads and displays them from the game's own pages.
 
+**Code licence:** the NullTools source code is open source under the [MIT License](LICENSE) – anyone may use, fork and continue the project. The Icons8 icons and Nullvald's game content are not covered by it; see [LICENSE](LICENSE) for the details. Forks may keep the icons on Icons8's terms (keep the credits) or swap in their own.
+
 NullTools is a free fan-made helper. It is not affiliated with Nullvald or Icons8.
