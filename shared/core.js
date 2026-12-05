@@ -524,7 +524,7 @@
   const ACCENTS = { theme: ['Theme', null], gold: ['Gold', '#e3b65c'], amber: ['Amber', '#ff9d4d'], rose: ['Rose', '#f07fa0'], violet: ['Violet', '#a78bfa'],
     blue: ['Blue', '#7fb0ff'], teal: ['Teal', '#4fc9bf'], green: ['Green', '#7fcf6a'] };
   const LIGHT = new Set(['parchment', 'daylight']);
-  const LOOK_DEFAULT = { theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'ios7' };
+  const LOOK_DEFAULT = { theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'nullvald' };
   const HEX2VAR = Object.fromEntries(Object.entries(PAL).map(([k, v]) => [v.toLowerCase(), k]));
   const themed = (css) => css.replace(/#[0-9a-fA-F]{6}\b/g, (h) => (HEX2VAR[h.toLowerCase()] ? `var(--${HEX2VAR[h.toLowerCase()]})` : h))
     .replace(/Cinzel,\s*Georgia,\s*serif/g, 'var(--hfont)').replace(/Inter,\s*system-ui,\s*sans-serif/g, 'var(--bfont)').replace(/font-variant:\s*small-caps/g, 'font-variant:var(--hvar)');

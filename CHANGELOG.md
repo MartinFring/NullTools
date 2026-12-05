@@ -3,6 +3,8 @@
 All notable changes to NullTools, newest first.
 
 ## Unreleased
+- **The game's own icons.** New default icon set "Nullvald (game art)": energy, courage, health, focus, gold, hunt, gather, train, market, missions, inventory, loot, boss, potion, XP and materials use Nullvald's pixel icons, loaded from nullvald.com. Everything else keeps the iOS outline icons. Switch back any time in Look settings.
+- **Next up stands out.** The next-up card gets a thin ember-to-gold line along its top, like the fire in Nullvald's logo, and its button is the game's gold button.
 - **The default theme is now Nullvald itself.** "Brass" is renamed "Nullvald" and uses the game's own colours from nullvald.com: its near-black ground, panels, borders, text, gold headings, gold buttons and its success and danger colours. NullTools now looks like part of the game.
 - Button borders in the Nullvald theme are stronger (3.5:1 instead of about 2:1), so buttons stay visible on the dark panels.
 - The popup, Items hub and settings load Cinzel and Inter from Google Fonts, the same link the game uses; before, headings fell back to Georgia on most computers.

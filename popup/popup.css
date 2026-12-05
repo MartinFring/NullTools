@@ -112,3 +112,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
   .row, .alert, .cd { min-height: 40px; }
   button, .btn { min-height: 40px; }
 }
+
+/* NextUp signature (design system): ember inlay + the game's gold button */
+.nextup { position: relative; overflow: hidden; }
+.nextup::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 2px; background: linear-gradient(90deg, #e3632c, #f0c66e); }
+.nextup .go { background: linear-gradient(#c8963e, #a77a2c); border-color: #e0b45a; color: #1d1712; font-weight: 600; }
+.nextup .go:hover { background: linear-gradient(#e0b45a, #c8963e); color: #1d1712; }

@@ -42,7 +42,7 @@
   C.icons = normIcons(load(KEYS.icons));
   C.fights = load(KEYS.fights, {});
   Object.assign(ui, { x: 20, y: 120, min: false, closed: false, tab: 'meters', w: 360, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], hotkey: true,
-    theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'ios7' }, load(KEYS.ui, {}));
+    theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'nullvald' }, load(KEYS.ui, {}));
   if (ui.w < 300) ui.w = 300;   // the side rail needs a little more room than the old tab strip
   if (isMobile() && !load(KEYS.ui)) ui.closed = true;   // first run on a phone: start with just the round button, don't cover the game
   // item tooltips – on the game's pages and inside the window (the window's shadow root is open, so one listener covers both)

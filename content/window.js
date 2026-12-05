@@ -211,6 +211,8 @@
   .nextup .pm>small.nt-why{font-size:12.5px;line-height:1.35}
   .nextup .go{align-self:flex-start;margin-top:6px;background:#3a2c1c;border:1px solid #6b5432;color:#e3c17a;border-radius:6px;padding:3px 10px;font-size:12.5px;text-decoration:none}
   .nextup .go:hover{border-color:var(--cc);color:#f0d08a}
+  .nextup{position:relative;overflow:hidden} .nextup::before{content:'';position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,#e3632c,#f0c66e)}
+  .nextup .go{background:linear-gradient(#c8963e,#a77a2c);border-color:#e0b45a;color:#1d1712;font-weight:600} .nextup .go:hover{background:linear-gradient(#e0b45a,#c8963e);color:#1d1712}
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
   .tile{display:flex;flex-direction:column;gap:3px;padding:8px 9px;border:1px solid #4a3a25;border-radius:9px;background:rgba(0,0,0,.22);text-decoration:none;color:#e9dcc4;transition:border-color .15s}
   .tile:hover{border-color:#d9a441}
@@ -424,7 +426,7 @@
     if (t.dataset.set) { const v = t.dataset.v; ui[t.dataset.set] = isNaN(+v) ? v : +v; }
     else if (t.dataset.tabshow) { const k = t.dataset.tabshow; ui.hidden = t.checked ? ui.hidden.filter((x) => x !== k) : [...new Set([...ui.hidden, k])]; }
     else if (t.hasAttribute?.('data-hotkey')) ui.hotkey = t.checked;
-    else if (t.hasAttribute?.('data-reset')) Object.assign(ui, { x: 20, y: 120, w: 360, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'ios7' });
+    else if (t.hasAttribute?.('data-reset')) Object.assign(ui, { x: 20, y: 120, w: 360, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'nullvald' });
     else if (t.hasAttribute?.('data-opts')) { msg({ type: 'options' }); return; }
     else if (t.hasAttribute?.('data-hubopen')) { msg({ type: 'tierlist' }); C.win.querySelector('.menu').hidden = true; return; }
     else if (t.hasAttribute?.('data-closemenu')) { C.win.querySelector('.menu').hidden = true; return; }
