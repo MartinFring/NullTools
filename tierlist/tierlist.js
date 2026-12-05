@@ -668,19 +668,107 @@ function calcOut() {
 
 function render() {
   document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
-  $('#vtitle').textContent = ({ planner: 'Planner', calc: 'Training calculator', materials: 'Materials', recipes: 'Recipes', tools: 'Tools', market: 'Market', tracked: 'Tracked' }[view] || 'NullTools');
-  $('#vdesc').textContent = { planner: 'What to do next', calc: 'Check a focus jump session by session', materials: 'What to keep, what to sell', recipes: 'Everything the shops can make', tools: 'Gathering tool upgrades', market: 'Is the price legit?', tracked: 'Your farming list' }[view] || '';
-  document.title = 'NullTools · ' + ({ planner: 'Planner', calc: 'Training calculator', materials: 'Materials', recipes: 'Recipes', tools: 'Tools', market: 'Market', tracked: 'Tracked' }[view] || '');
+  $('#vtitle').textContent = ({ planner: 'Planner', calc: 'Training calculator', materials: 'Materials', recipes: 'Recipes', tools: 'Tools', market: 'Market', tracked: 'Tracked', stats: 'Hunting stats' }[view] || 'NullTools');
+  $('#vdesc').textContent = { planner: 'What to do next', calc: 'Check a focus jump session by session', materials: 'What to keep, what to sell', recipes: 'Everything the shops can make', tools: 'Gathering tool upgrades', market: 'Is the price legit?', tracked: 'Your farming list', stats: 'Gold, XP and loot from your Fight log' }[view] || '';
+  document.title = 'NullTools · ' + ({ planner: 'Planner', calc: 'Training calculator', materials: 'Materials', recipes: 'Recipes', tools: 'Tools', market: 'Market', tracked: 'Tracked', stats: 'Hunting stats' }[view] || '');
   const opts = SORTS[view];
   $('.sortl').style.display = opts ? '' : 'none';
   if (opts) $('#sort').innerHTML = opts.map(([k, l]) => `<option value="${k}" ${sortBy[view] === k ? 'selected' : ''}>${l}</option>`).join('');
   $('#tcount').textContent = Object.keys(tracked()).length ? `(${Object.keys(tracked()).length})` : '';
-  if (view === 'tools' || view === 'tracked' || view === 'planner' || view === 'market' || view === 'calc') $('#stages').innerHTML = '';
-  $('.bar').style.display = view === 'planner' || view === 'calc' ? 'none' : '';
+  if (view === 'tools' || view === 'tracked' || view === 'planner' || view === 'market' || view === 'calc' || view === 'stats') $('#stages').innerHTML = '';
+  $('.bar').style.display = view === 'planner' || view === 'calc' || view === 'stats' ? 'none' : '';
   $('#q').placeholder = view === 'recipes' ? 'Search recipes, effects, materials…' : view === 'tools' ? 'Search skills, tools, materials…' : 'Search items, effects, places…';
   const cat = data[KEYS.shops];
   $('#srcinfo').textContent = cat?.at ? `Shop data ${new Date(cat.at).toLocaleDateString()}` : 'Using wiki recipes until the shops are read (once a day)';
-  $('#list').innerHTML = view === 'recipes' ? renderRecipes() : view === 'tools' ? renderTools() : view === 'tracked' ? renderTracked() : view === 'planner' ? renderPlanner() : view === 'calc' ? renderCalc() : view === 'market' ? renderMarket() : renderMaterials();
+  $('#list').innerHTML = view === 'recipes' ? renderRecipes() : view === 'tools' ? renderTools() : view === 'tracked' ? renderTracked() : view === 'planner' ? renderPlanner() : view === 'calc' ? renderCalc() : view === 'market' ? renderMarket() : view === 'stats' ? renderStats() : renderMaterials();
   for (const id of ['#list', '#sum', '#filters', '#stages']) NT.ICONS.iconize($(id));
 }
 load();
+
+/* ---------- stats view: loot & fight statistics from the stored fight log ---------- */
+let sRange = (() => { try { return localStorage.getItem('nt_stats_range') || '7d'; } catch (e) { return '7d'; } })();
+let sSort = 'n';
+const sOpen = new Set();
+document.addEventListener('click', (e) => {
+  if (view !== 'stats') return;
+  const r = e.target.closest('[data-srange]'); if (r) { sRange = r.dataset.srange; try { localStorage.setItem('nt_stats_range', sRange); } catch (er) {} render(); return; }
+  const s = e.target.closest('[data-ssort]'); if (s) { e.preventDefault(); sSort = s.dataset.ssort; render(); return; }
+  const m = e.target.closest('[data-smon]'); if (m && !e.target.closest('a')) { const k = m.dataset.smon; sOpen.has(k) ? sOpen.delete(k) : sOpen.add(k); render(); }
+});
+// one shared hover tooltip for chart bars
+const sTip = document.createElement('div'); sTip.className = 'stip'; sTip.hidden = true; document.body.appendChild(sTip);
+document.addEventListener('mouseover', (e) => {
+  const b = e.target.closest?.('[data-stip]'); if (!b) { sTip.hidden = true; return; }
+  sTip.innerHTML = b.dataset.stip; sTip.hidden = false;
+  const r = b.getBoundingClientRect(), w = sTip.offsetWidth;
+  sTip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
+  sTip.style.top = Math.max(6, r.top - sTip.offsetHeight - 8) + scrollY + 'px';
+});
+function barChart(days, key, title, fmt) {
+  const W = 360, H = 110, n = days.length, max = Math.max(1, ...days.map((d) => d[key]));
+  const bw = W / n, gap = n > 40 ? 1 : 2;
+  const nice = (v) => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
+  const top = nice(max), y = (v) => H - (v / top) * H;
+  const short = (k) => { const [, m, d] = k.split('-'); return `${+d}/${+m}`; };
+  const bars = days.map((d, i) => {
+    const h = H - y(d[key]), x = i * bw;
+    const tip = `<b>${short(d.key)}</b> · ${fmt(d[key])}<br>${d.n} fights${d.n ? ` · ${Math.round((d.w / d.n) * 100)}% won` : ''}`;
+    return `<g data-stip="${esc(tip)}"><rect class="hit" x="${x}" y="0" width="${bw}" height="${H}"/>${d[key] ? `<rect class="bar" x="${x + gap / 2}" y="${y(d[key])}" width="${Math.max(1, bw - gap)}" height="${Math.max(1, h)}" rx="${Math.min(3, (bw - gap) / 3)}"/>` : ''}</g>`;
+  }).join('');
+  return `<div class="schart"><div class="sct">${title}</div><svg viewBox="0 -8 ${W} ${H + 24}">
+    <line class="gl" x1="0" x2="${W}" y1="${y(top / 2)}" y2="${y(top / 2)}"/><text class="gt" x="0" y="${y(top / 2) - 3}">${fmt(top / 2)}</text>
+    <line class="gl" x1="0" x2="${W}" y1="0" y2="0"/><text class="gt" x="0" y="-2">${fmt(top)}</text>
+    ${bars}<line class="base" x1="0" x2="${W}" y1="${H}" y2="${H}"/>
+    <text class="gt" x="0" y="${H + 14}">${short(days[0].key)}</text><text class="gt" x="${W}" y="${H + 14}" text-anchor="end">${short(days[n - 1].key)}</text></svg></div>`;
+}
+const invItem = (n) => (data[KEYS.inventory]?.items || []).find((i) => i.name === n);
+function renderStats() {
+  $('#filters').innerHTML = ''; $('#stages').innerHTML = '';
+  const mons = data[KEYS.mons] || {};
+  const S = NT.stats.compute(data[KEYS.fights], { range: sRange, valueOf: sellValueFn(), courageOf: (n) => mons[n]?.courage || null });
+  const T = S.tot, g = (v) => (v == null ? '–' : fmtNum(Math.round(v)) + 'g'), x = (v) => (v == null ? '–' : fmtNum(Math.round(v)));
+  const hrs = T.ms / 3600000;
+  const ranges = NT.stats.RANGES.map(([k, l]) => `<button data-srange="${k}" class="${sRange === k ? 'on' : ''}">${l}</button>`).join('');
+  $('#sum').innerHTML = !T.n ? '' : `<div><i>Fights</i><b>${fmtNum(T.n)}</b> <span class="muted">${Math.round((T.w / T.n) * 100)}% won</span></div>
+    <div><i>Gold</i><b style="color:var(--gold2)">${g(T.gold)}</b> <span class="muted" title="What the drops would sell for now (estimate)">+ ${g(T.loot)} loot*</span></div>
+    <div><i>XP</i><b>${x(T.xp)}</b></div>
+    <div><i>Gold / hour*</i><b style="color:var(--gold2)">${g(T.goldH)}</b> <span class="muted">${T.lootH ? '+ ' + g(T.lootH) + ' loot' : ''}</span></div>
+    <div><i>XP / hour*</i><b>${x(T.xpH)}</b></div>
+    <div><i>Hunting time*</i><b>${hrs >= 1 ? hrs.toFixed(1) + ' h' : Math.round(hrs * 60) + ' min'}</b> <span class="muted">${S.sessions} session${S.sessions === 1 ? '' : 's'}</span></div>`;
+  let h = `<div class="chips srange">${ranges}<span class="muted small">${fmtNum(S.stored)} fights stored · imported from your Fight log automatically</span></div>`;
+  if (!T.n) return h + `<div class="empty">${S.stored ? 'No fights in this time range.' : 'No fights stored yet. Open the game once with NullTools on and your Fight log is imported in the background.'}</div>`;
+
+  // trends over days
+  if (S.days.length >= 2) {
+    h += `<section class="shop"><h3><span>📅 Day by day <span class="muted small">days follow your computer's clock${sRange === 'all' && S.days.length >= 60 ? ' · last 60 days' : ''}</span></span></h3><div class="scharts">
+      ${barChart(S.days, 'gold', 'Gold per day', g)}${barChart(S.days, 'xp', 'XP per day', x)}${barChart(S.days, 'n', 'Fights per day', x)}</div>
+      <details class="cdet sdays"><summary>As a table</summary><table class="pt"><tr><th>Day</th><th>Fights</th><th>Won</th><th>Gold</th><th>Loot*</th><th>XP</th><th>Hunting time*</th><th>Gold / h*</th></tr>
+      ${[...S.days].reverse().map((d) => `<tr><td>${d.key}</td><td>${d.n || ''}</td><td>${d.n ? Math.round((d.w / d.n) * 100) + '%' : ''}</td><td>${d.n ? g(d.gold) : ''}</td><td>${d.n ? g(d.loot) : ''}</td><td>${d.n ? x(d.xp) : ''}</td><td>${d.n ? Math.round(d.ms / 60000) + ' min' : ''}</td><td>${d.ms ? g(d.gold / (d.ms / 3600000)) : ''}</td></tr>`).join('')}</table></details></section>`;
+  }
+
+  // per monster
+  const key = { n: (m) => -m.n, goldH: (m) => -((m.goldH || 0) + (m.lootH || 0)), xpH: (m) => -(m.xpH || 0), goldC: (m) => -(m.goldC ?? -1), name: (m) => m.name };
+  const list = [...S.mons].sort((a, b) => { const p = key[sSort](a), q = key[sSort](b); return typeof p === 'string' ? p.localeCompare(q) : p - q; });
+  const sp = (k, l) => `<a href="#" data-ssort="${k}" class="${sSort === k ? 'on' : ''}">${l}</a>`;
+  const monIcon = (n) => img(icons().monsters?.[n]);
+  h += `<section class="shop"><h3><span>⚔ Per monster <span class="muted small">click a row for its drops</span></span><span class="muted small">sort: ${sp('n', 'most fought')} · ${sp('goldH', 'gold / h')} · ${sp('xpH', 'XP / h')} · ${sp('goldC', 'gold / courage')} · ${sp('name', 'name')}</span></h3>
+    <div class="sscroll"><table class="pt smon"><tr><th>Monster</th><th>Fights</th><th>Won</th><th>Gold / fight</th><th>Loot / fight*</th><th>XP / fight</th><th>Gold / h*</th><th>XP / h*</th><th title="Gold + loot value per courage spent. Needs the monster card from the Hunting Grounds.">Gold / courage</th></tr>`;
+  for (const m of list) {
+    const few = m.n < 5, open = sOpen.has(m.name);
+    h += `<tr class="sm ${few ? 'few' : ''} ${open ? 'open' : ''}" data-smon="${esc(m.name)}" title="${few ? 'Fewer than 5 fights – numbers are rough' : ''}"><td><span class="tw">${open ? '▾' : '▸'}</span>${monIcon(m.name)}<a href="#" data-open="hunting-grounds">${esc(m.name)}</a>${m.boss ? ' <span class="bosst">Boss</span>' : ''} <span class="muted small">${esc(m.region || '')}</span></td>
+      <td>${m.n}</td><td class="${m.w / m.n < 0.6 ? 'b' : ''}">${Math.round((m.w / m.n) * 100)}%</td><td>${g(m.gold / m.n)}</td><td>${m.loot ? g(m.loot / m.n) : '–'}</td><td>${x(m.xp / m.n)}</td>
+      <td>${m.boss ? '<span class="muted" title="Boss fights are limited by a claim cooldown, so per hour means little">–</span>' : g(m.goldH)}</td><td>${m.boss ? '–' : x(m.xpH)}</td><td>${m.goldC != null ? (m.goldC < 10 ? m.goldC.toFixed(1) : fmtNum(Math.round(m.goldC))) + 'g' : '–'}</td></tr>`;
+    if (open) h += `<tr class="sdrops"><td colspan="9">${m.dropList.length ? `<table class="pt"><tr><th>Drop</th><th>Total</th><th>Per won fight</th><th>Worth each*</th></tr>${m.dropList.map((d) => `<tr><td>${img(iconUrl(d.name))}<a href="#" data-open="${esc(itemLink(d.name, invItem(d.name)))}">${esc(d.name)}</a></td><td>${fmtNum(d.n)}</td><td>${d.perWin >= 1 ? d.perWin.toFixed(2) : (d.perWin * 100).toFixed(1) + '%'}</td><td>${d.value ? g(d.value) : '–'}</td></tr>`).join('')}</table>` : '<div class="empty">No drops in this range.</div>'}</td></tr>`;
+  }
+  h += '</table></div></section>';
+
+  // most valuable drops
+  if (S.drops.length) {
+    h += `<section class="shop"><h3><span>🎒 Loot collected <span class="muted small">most valuable first</span></span></h3><div class="sscroll"><table class="pt"><tr><th>Item</th><th>Got</th><th>Worth each*</th><th>Total*</th><th>From</th></tr>
+      ${S.drops.slice(0, 40).map((d) => `<tr><td>${img(iconUrl(d.name))}<a href="#" data-open="${esc(itemLink(d.name, invItem(d.name)))}">${esc(d.name)}</a></td><td>${fmtNum(d.n)}</td><td>${d.value ? g(d.value) : '–'}</td><td>${d.value ? `<b style="color:var(--gold2)">${g(d.value * d.n)}</b>` : '–'}</td>
+      <td class="muted small">${Object.entries(d.from).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${esc(k)} ${v}`).join(' · ')}</td></tr>`).join('')}</table></div>${S.drops.length > 40 ? `<div class="note">${S.drops.length - 40} more items not shown.</div>` : ''}</section>`;
+  }
+  h += `<div class="note">* Estimates. <b>Hunting time</b>: the game doesn't log how long a fight takes, so each fight counts as the time since the fight before it. A pause over ${NT.stats.SESSION_GAP / 60000} min starts a new session, and the first fight of a session counts as your typical gap (${Math.max(1, Math.round(S.typical / 1000))} s). Per-hour numbers are per hour of hunting, not per hour of the day.
+    <b>Loot</b> is what the drops would sell for now (merchants, buy orders or proven market prices, after tax), not what you sold them for. Fights without a time are counted but left out of the day charts.${T.noTime ? ` (${T.noTime} here.)` : ''}</div>`;
+  return h;
+}
