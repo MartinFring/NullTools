@@ -9,7 +9,7 @@
 (async function () {
   'use strict';
   const { KEYS, mergeCfg, parseSnapshot, projectBar, nextQuarterHour, fmtDur, clock, esc, fmtNum, abs, slug, num,
-          MED_CAP, MED_ITEMS, BOSS_CLAIM_CD, now, parseFightLog, parseInventory, parseMarketList, parseMarketView,
+          now, parseFightLog, parseInventory, parseMarketList, parseMarketView,
           taxRate, marketValue, merchantPrice } = self.NT;
 
   /* ---------------- storage (sync cache over chrome.storage.local) ---------------- */

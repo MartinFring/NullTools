@@ -45,7 +45,7 @@
 
   /* ---------- page → snapshot ---------- */
   function parseSnapshot(html) {
-    const snap = { at: Date.now(), loggedIn: false, bars: {}, bosses: [], cds: {}, badges: {} };
+    const snap = { at: Date.now(), loggedIn: false, bars: {}, cds: {}, badges: {} };
     // Top bar meters: <a class="top-stat bar-row" href="training-hall" data-bar="energy" data-label="Energy" data-cur= data-max= data-per= data-next= data-every=>
     for (const m of html.matchAll(/<a\b[^>]*\bdata-bar="(\w+)"[^>]*>/g)) {
       const tag = m[0];
@@ -68,17 +68,7 @@
     if ((m = html.match(/<a class="location"[^>]*>([\s\S]*?)<\/a>/))) snap.location = stripTags(m[1]);
     snap.inFight = /You(?:&#0?39;|')re in a fight/i.test(html);
 
-    // Bosses in the sidebar
-    for (const b of html.matchAll(/<a class="nav-boss"([^>]*)>([\s\S]*?)<\/a>/g)) {
-      const title = attr(b[1], 'title') || '';
-      const end = num((b[2].match(/data-countdown="(\d+)"/) || [])[1]);
-      const t = title.match(/Boss awake:\s*(.+?) in (.+?) \(level (\d+)\),\s*(\d+) of (\d+) left/i);
-      snap.bosses.push(t
-        ? { name: t[1].trim(), region: t[2].trim(), level: +t[3], left: +t[4], total: +t[5], end, href: attr(b[1], 'href') || 'hunting-grounds' }
-        : { name: stripTags(b[2]).replace(/\d+[hms].*$/, '').trim(), region: '', level: null, left: null, total: null, end, href: attr(b[1], 'href') || 'hunting-grounds' });
-    }
-
-    // Cooldowns: <a class="top-cd" title="Medical cooldown …"> <span class="top-cd-label">Medical</span> <span class="top-cd-val"><span data-countdown="…">
+    // Cooldowns: <a class="top-cd" title="Booster cooldown …"> <span class="top-cd-label">Booster</span> <span class="top-cd-val"><span data-countdown="…">
     for (const c of html.matchAll(/<a class="top-cd([^"]*)"([^>]*)>([\s\S]*?)<\/a>/g)) {
       const label = stripTags((c[3].match(/<span class="top-cd-label">([\s\S]*?)<\/span>/) || [])[1] || '').toLowerCase();
       if (!label) continue;
@@ -629,18 +619,6 @@
   const slug = (s) => String(s || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
   /* ---------- game knowledge (from the Nullvald wiki) ---------- */
-  const MED_CAP = 6 * 3600;
-  const MED_ITEMS = [
-    { name: 'Minor Healing Draught', short: 'Minor draught', heal: 40, cd: 15 },
-    { name: 'Greater Healing Draught', short: 'Greater draught', heal: 150, cd: 30 },
-    { name: 'Superior Healing Draught', short: 'Superior draught', heal: 500, cd: 45 },
-    { name: 'Elixir of Life', short: 'Elixir of Life', heal: 1500, cd: 60 },
-    { name: 'Healing Salve', short: 'Healing Salve', salve: 15, cd: 30 },
-    { name: 'Nettle Poultice', short: 'Nettle Poultice', salve: 45, cd: 45 },
-    { name: "Healer's Balm", short: "Healer's Balm", salve: 90, cd: 60 },
-    { name: 'Ashlily Unguent', short: 'Ashlily Unguent', salve: 180, cd: 75 },
-  ];
-  const BOSS_CLAIM_CD = 4 * 3600;
 
   /* ---------- storage keys ---------- */
   const KEYS = {
@@ -651,7 +629,7 @@
   };
 
   g.NT = {
-    ORIGIN, DEFAULT_CFG, KEYS, MED_CAP, MED_ITEMS, BOSS_CLAIM_CD,
+    ORIGIN, DEFAULT_CFG, KEYS,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
     SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice,
     fmtDur, clock, esc, fmtNum, abs, slug, num, decode, stripTags, now,

@@ -6,7 +6,7 @@
   <img alt="Version" src="https://img.shields.io/github/manifest-json/v/MartinFring/NullTools?label=version&color=e3b65c&labelColor=2c231b">
   <img alt="Chrome MV3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-e3b65c?labelColor=2c231b&logo=googlechrome&logoColor=f0d08a">
   <img alt="No automation" src="https://img.shields.io/badge/automation-none-8fd16f?labelColor=2c231b">
-  <img alt="Themes" src="https://img.shields.io/badge/themes-4-7fb0ff?labelColor=2c231b">
+  <img alt="Themes" src="https://img.shields.io/badge/themes-8-7fb0ff?labelColor=2c231b">
 </p>
 
 # NullTools
