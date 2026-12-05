@@ -106,6 +106,7 @@ Prices and inventory sync whenever you open the game, because Android may pause 
   - `core.js`: parsers, the market check and the theme engine
   - `planner.js`, `items.js`, `missions.js`, `deeds.js`, `bestiary.js`
   - `icons.js`: the embedded Icons8 icons
+- Tests: `node --test` (Node 22+, no npm install). Each page parser runs on a saved game page in `tests/fixtures/` and must match `tests/expected/<page>.json`. After a deliberate parser change, run `UPDATE=1 node --test` and read the JSON diff before committing. To cover a real page, save it from the game with Ctrl+S ("Webpage, HTML only") into `tests/fixtures/`, named after the page (for example `inventory-2.html`). GitHub Actions runs the tests on every push and pull request.
 - `icons8.json` records which Icons8 pack and icon ids are used. Keep new icons in the same pack.
 - See [CHANGELOG.md](CHANGELOG.md) for the version history.
 

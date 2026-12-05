@@ -1,0 +1,59 @@
+{
+  "rows": [
+    {
+      "id": "90211",
+      "monster": "Orchard Wasp Swarm",
+      "region": "Nullvald Outskirts",
+      "boss": false,
+      "won": true,
+      "result": "Won",
+      "gold": 34,
+      "xp": 18,
+      "items": [
+        {
+          "name": "Wasp Stinger",
+          "n": 2
+        },
+        {
+          "name": "Copper Trinket",
+          "n": 1
+        }
+      ],
+      "ts": 1796418300000,
+      "icon": "assets/monsters/orchard_wasp_swarm.png"
+    },
+    {
+      "id": "90207",
+      "monster": "Grimtusk the Boar King",
+      "region": "Nullvald Outskirts",
+      "boss": true,
+      "won": false,
+      "result": "Lost",
+      "gold": 0,
+      "xp": 0,
+      "items": [],
+      "ts": 1796416800000,
+      "icon": "assets/monsters/grimtusk.png"
+    },
+    {
+      "id": "90150",
+      "monster": "Bog Zombie",
+      "region": "Mirefen Marsh",
+      "boss": false,
+      "won": true,
+      "result": "Victory",
+      "gold": 1204,
+      "xp": 2050,
+      "items": [
+        {
+          "name": "Marsh Reed",
+          "n": 12
+        }
+      ],
+      "ts": 1796289300000,
+      "icon": "assets/monsters/bog_zombie.png"
+    }
+  ],
+  "page": 2,
+  "pages": 7
+}

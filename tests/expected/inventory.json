@@ -1,0 +1,50 @@
+[
+  {
+    "id": "12",
+    "name": "Iron Greatsword",
+    "qty": 1,
+    "type": "weapon",
+    "category": "Weapon",
+    "icon": "assets/icons/iron_greatsword.png",
+    "tradable": false,
+    "equipped": true,
+    "merchant": null,
+    "dropFrom": null
+  },
+  {
+    "id": "97",
+    "name": "Copper Trinket",
+    "qty": 9,
+    "type": "material",
+    "category": "Loot",
+    "icon": "assets/icons/gold.png",
+    "tradable": true,
+    "equipped": false,
+    "merchant": 58,
+    "dropFrom": "20|Orchard Wasp Swarm|Nullvald Outskirts|2"
+  },
+  {
+    "id": "282",
+    "name": "Nettle Bundle",
+    "qty": 1240,
+    "type": "material",
+    "category": "Foraging",
+    "icon": "assets/icons/nettle_bundle.png",
+    "tradable": true,
+    "equipped": false,
+    "merchant": 1200,
+    "dropFrom": null
+  },
+  {
+    "id": "300",
+    "name": "Bob's \"Famous\" Ale",
+    "qty": 3,
+    "type": "consumable",
+    "category": "Booster",
+    "icon": "assets/icons/ale.png",
+    "tradable": false,
+    "equipped": false,
+    "merchant": null,
+    "dropFrom": null
+  }
+]
