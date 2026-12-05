@@ -108,18 +108,7 @@ function render() {
     } catch (e) { console.warn('[NullTools] planner', e); }
   }
 
-  // ---- bars as tiles + status chips (same layout as the in-game window) ----
-  const META = { energy: ['⚡', 'Energy'], courage: ['🔥', 'Courage'], health: ['❤️', 'Health'], focus: ['🎯', 'Focus'] };
-  top += '<div class="tiles">';
-  for (const key of ['energy', 'courage', 'health', 'focus']) {
-    const b = snap.bars[key]; if (!b) continue;
-    const p = projectBar(b, t); const full = p.cur >= b.max;
-    top += `<a href="#" class="tile ${key} ${full ? 'full' : ''}" data-open="${esc(b.href)}" title="${esc(`${b.label} ${p.cur}/${b.max}${full ? '' : ' · full at ' + clock(p.fullAt)}`)}">
-      <span class="tl1">${META[key][0]} ${META[key][1]}</span>
-      <span class="big">${p.cur}<small>/${b.max}</small></span><span class="tb"><i style="width:${Math.min(100, (p.cur / b.max) * 100)}%"></i></span>
-      <span class="tl2">${full ? (p.over ? 'FULL +' + p.over : 'FULL') : 'full in ' + fmtDur(p.fullAt - t)}</span></a>`;
-  }
-  top += '</div>';
+  // v0.37: the popup is a launcher – Next up, what needs you, and the way into NullTools. The full dashboard lives in the in-game window (Now).
   {
     const chips = [];
     const L = cfg.mods.missions !== false ? NT.missions.live(data[KEYS.guild], data[KEYS.fights], data[KEYS.inventory]) : null;
@@ -134,97 +123,7 @@ function render() {
   }
   h = `<div class="dash">${top}</div>` + h;
 
-  // ---- cooldowns ----
-  const cds = snap.cds || {};
-  const cdBox = (label, key, capH, link) => {
-    const c = cds[key]; if (!c) return '';
-    let val, pct;
-    if (key === 'tolerance') { val = c.pct != null ? c.pct + '%' : '—'; pct = c.pct || 0; }
-    else {
-      const left = c.end ? Math.max(0, c.end - t) : 0;
-      val = left ? fmtDur(left) : 'none'; pct = (left / ((capH || c.capH || 6) * 3600)) * 100;
-    }
-    return `<div class="cd" data-open="${link}" title="${label}"><i>${label}</i><b>${val}</b><div class="mini"><div style="width:${Math.min(100, pct)}%"></div></div></div>`;
-  };
-  h += `<h3>Cooldowns</h3><div class="cds">${cdBox('Booster', 'booster', 24, 'inventory')}${cdBox('Tolerance', 'tolerance', 0, 'temple#cleansing')}</div>`;
-  // ---- Adventurers' Guild missions ----
-  if (cfg.mods.missions !== false) {
-    const L = NT.missions.live(data[KEYS.guild], data[KEYS.fights], data[KEYS.inventory]);
-    if (L) {
-      h += `<h3>Guild missions <small>${L.stale ? 'new day – open the guild' : `${L.handed}/${L.total} handed in · ${L.ready} ready`}</small></h3>
-        <div class="missions">${NT.missions.render(L, { compact: true, icon: abs, link: (p) => p, ctx: { monsters: data[KEYS.mons], inv: data[KEYS.inventory] } })}</div>`;
-    }
-  }
-
-  // ---- today ----
-  const fights = Object.values(data[KEYS.fights] || {});
-  const dayStart = Math.floor(Date.now() / 86400000) * 86400000; // midnight UTC = game day reset
-  const today = fights.filter((f) => f.ts && f.ts >= dayStart);
-  if (today.length) {
-    const w = today.filter((f) => f.won).length;
-    const gold = today.reduce((s, f) => s + f.gold, 0), xp = today.reduce((s, f) => s + f.xp, 0);
-    const drops = {};
-    today.forEach((f) => f.items.forEach((i) => (drops[i.name] = (drops[i.name] || 0) + i.n)));
-    h += `<h3>Today <small>game day resets in ${fmtDur((dayStart + 86400000 - Date.now()) / 1000)}</small></h3>
-      <div class="grid2"><div class="stat"><i>Fights</i><b>${today.length}</b> <span class="muted">${Math.round((w / today.length) * 100)}% won</span></div>
-      <div class="stat"><i>Gold · XP</i><b>${fmtNum(gold)}g</b> <span class="muted">${fmtNum(xp)} XP</span></div></div>`;
-    const dl = Object.entries(drops).sort((a, b) => b[1] - a[1]);
-    if (dl.length) h += `<div class="pills" style="margin-top:6px">${dl.map(([n, c]) => `<span class="pill" data-open="inventory">${icon('item', n, 'assets/icons/ui/crate.png')}<b>${c}</b> ${esc(n)}</span>`).join('')}</div>`;
-  }
-
-  // ---- deeds ----
-  const dd = data[NT.KEYS.deeds];
-  if (cfg.mods.deeds !== false && dd?.list) {
-    const mons = {};
-    for (const [n, m] of Object.entries(data[KEYS.mons] || {})) if (m?.win != null) mons[n] = { win: m.win };
-    const groups = NT.deeds.assessAll(dd.list, data[NT.KEYS.deedHist] || {}, { level: snap.level, monsters: mons, fights: NT.deeds.fightRecord(data[KEYS.fights]) });
-    const cnt = (k) => (groups[k] || []).length;
-    h += `<h3>Deeds <small>${cnt('close')} almost done · ${cnt('quick')} quick wins</small></h3>
-      <div class="deeds">${NT.deeds.renderGroups(groups, { only: ['close', 'quick', 'suited'], limit: { close: 3, quick: 3, suited: 2 }, compact: true, link: (id) => 'deeds#deed-' + id, icon: abs })}</div>`;
-  }
-
-  // ---- inventory value ----
-  const inv = data[KEYS.inventory];
-  if (cfg.market && inv?.items?.length) {
-    const prices = data[KEYS.prices] || {};
-    const tax = taxRate(cfg);
-    let mkt = 0, mer = 0, missing = 0; const vals = [];
-    for (const it of inv.items.filter((i) => i.tradable)) {
-      const p = prices[it.id];
-      const m = merchantPrice(p, it);
-      if (m) mer += m * it.qty;
-      if (!p || !(p.cheapest || p.buyOrder || p.sales || p.hist)) { missing++; mkt += (m || 0) * it.qty; continue; }
-      const v = NT.sellPlan(p, it, cfg, it.qty).total;   // realistic: only what really sells goes to the Marketplace
-      mkt += v; vals.push([it, v]);
-    }
-    vals.sort((a, b) => b[1] - a[1]);
-    const st = (data[KEYS.syncStatus] || {}).prices?.msg || '';
-    h += `<h3>Inventory value <small>${esc(st)}</small></h3>
-      <div class="grid2"><div class="stat"><i>Realistic value</i><b>${fmtNum(mkt)}g</b></div>
-      <div class="stat"><i>Merchants</i><b>${fmtNum(mer)}g</b>${missing ? ` <span class="muted">${missing} unpriced</span>` : ''}</div></div>`;
-    if (cfg.mods.items !== false) {
-      NT.items.useCatalog(data[KEYS.shops]); NT.items.setTracked(data[KEYS.tracked], data[KEYS.inventory]);
-      let sellN = 0, sellG = 0;
-      for (const it of inv.items.filter((i) => i.tradable && NT.items.isMaterial(i))) {
-        const a = NT.items.advise(it, cfg); if (!a.sell) continue;
-        sellN += a.sell;
-        sellG += NT.sellPlan(prices[it.id], it, cfg, a.sell).total;
-      }
-      h += `<div class="row click" data-tier="1"><span class="nm">📦 <span>Safe to sell: <b>${sellN}</b> materials &amp; loot<small>Tier list – what to keep and what to sell</small></span></span><span class="r"><b>~${fmtNum(sellG)}g</b></span></div>`;
-    }
-    for (const [it, v] of vals.slice(0, 4)) {
-      h += `<div class="row click" data-open="market?view=${esc(it.id)}"><span class="nm">${icon('item', it.name, 'assets/icons/ui/crate.png')}<span>${esc(it.name)} <span class="muted">×${it.qty}</span></span></span><span class="r"><b>${fmtNum(v)}g</b></span></div>`;
-    }
-  }
-
-  // ---- badges ----
-  const bd = snap.badges || {};
-  const pills = [['messages', '✉ Messages', 'messages'], ['events', '📣 Events', 'events'], ['boons', '✨ Boons', 'boons']]
-    .filter(([k]) => bd[k] > 0)
-    .map(([k, label, path]) => `<span class="pill hot" data-open="${path}">${label} <b>${bd[k]}</b></span>`).join('');
-  if (pills) h += `<h3>Waiting for you</h3><div class="pills">${pills}</div>`;
-
-  $('#main').innerHTML = sections(h); NT.ICONS.iconize($('#main'));
+  $('#main').innerHTML = h; NT.ICONS.iconize($('#main'));
   $('#updated').textContent = `Updated ${ago(snap.at)}${snap.source === 'background' ? ' (background)' : ''}`;
 }
 

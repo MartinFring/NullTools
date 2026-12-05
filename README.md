@@ -71,8 +71,8 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
   - **✎ Customise** (title bar): move sections and Now cards with ↑ ↓, hide any section, view or card, turn the keep/sell tags off, reset with undo. The buttons only show while ✎ is on.
   - **Settings** (⚙ in the title bar) right in the window: look, window size and position
   - item tooltips: hover any material or consumable for what it's used for, its S–C grade and why
-- **Toolbar popup:** the same dashboard, quick links and foldable detail sections.
-- **Items hub:**
+- **Toolbar popup:** a launcher: Next up, what needs you, quick links, the Library and Open NullTools.
+- **Library** (the old Items hub): look-up views first (Items tier list, Recipes, Tools, Market prices), then the wider versions of window views (Plan, Training calc, Hunting stats, Tracked):
   - **Planner:** what to do now, a happy-jump planner (the best tonic + sweet kit for one full booster cooldown, Torn-style), the best monsters for gold and XP, a shopping list with where every material comes from, gathering and upgrades.
   - **Materials tier list:** what to keep and what to sell.
   - **Recipes:** sorting, progression stages, best value for your gold.

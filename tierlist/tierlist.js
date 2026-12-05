@@ -668,9 +668,9 @@ function calcOut() {
 
 function render() {
   document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
-  $('#vtitle').textContent = ({ planner: 'Planner', calc: 'Training calculator', materials: 'Materials', recipes: 'Recipes', tools: 'Tools', market: 'Market', tracked: 'Tracked', stats: 'Hunting stats' }[view] || 'NullTools');
-  $('#vdesc').textContent = { planner: 'What to do next', calc: 'Check a focus jump session by session', materials: 'What to keep, what to sell', recipes: 'Everything the shops can make', tools: 'Gathering tool upgrades', market: 'Is the price legit?', tracked: 'Your farming list', stats: 'Gold, XP and loot from your Fight log' }[view] || '';
-  document.title = 'NullTools · ' + ({ planner: 'Planner', calc: 'Training calculator', materials: 'Materials', recipes: 'Recipes', tools: 'Tools', market: 'Market', tracked: 'Tracked', stats: 'Hunting stats' }[view] || '');
+  $('#vtitle').textContent = ({ planner: 'Plan', calc: 'Training calculator', materials: 'Items', recipes: 'Recipes', tools: 'Tools', market: 'Market prices', tracked: 'Tracked', stats: 'Hunting stats' }[view] || 'NullTools');
+  $('#vdesc').textContent = { planner: 'What to do next', calc: 'Check a focus jump session by session', materials: 'Every material: what to keep, what to sell', recipes: 'Everything the shops can make', tools: 'Gathering tool upgrades', market: 'Is the price legit?', tracked: 'Your farming list', stats: 'Gold, XP and loot from your Fight log' }[view] || '';
+  document.title = 'NullTools Library · ' + ({ planner: 'Plan', calc: 'Training calculator', materials: 'Items', recipes: 'Recipes', tools: 'Tools', market: 'Market', tracked: 'Tracked', stats: 'Hunting stats' }[view] || '');
   const opts = SORTS[view];
   $('.sortl').style.display = opts ? '' : 'none';
   if (opts) $('#sort').innerHTML = opts.map(([k, l]) => `<option value="${k}" ${sortBy[view] === k ? 'selected' : ''}>${l}</option>`).join('');

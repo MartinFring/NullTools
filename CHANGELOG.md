@@ -2,6 +2,11 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.37.0
+- **The Items hub is now the Library.** Look-up views come first (Items, Recipes, Tools, Market prices), then the wider versions of window views (Plan, Training calc, Hunting stats, Tracked). Buttons that said "Items hub" now say "Library".
+- **The popup is a launcher.** It shows Next up, what needs you (missions, pack, boosters, a fight in progress) and quick links, with **Library** and **Open NullTools** at the bottom. The full dashboard lives in the in-game window's Now section, so the two no longer show the same things twice.
+- **Share your setup.** ✎ Customise → Share: **Copy my code** gives one line of text with your layout and your goals (priorities, what you don't do, ignored suggestions). Paste a guildmate's code and press **Use code** to try their setup, with Undo.
+
 ## 0.36.0
 - **Your goals steer the plan.** New **Goals → My goals**: put Training, Hunting & travel, Gathering, Gold & selling, Crafting & gear, XP & level and Deeds & missions in your own order, and suggestions for your top priorities come first. The default follows a normal day: spend energy, spend courage, then deal with what you got. Press **Change order** to move them; the ↑ ↓ buttons hide again with Done.
 - **I don't do.** Tick Hunting, Gathering, Crafting & forging, Happy jumps or Banking and NullTools stops suggesting them. "Spend courage" then only points where you actually go.

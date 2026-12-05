@@ -330,3 +330,8 @@ table.smon tr.sdrops > td { padding: 2px 10px 10px 34px; background: rgba(0, 0, 
 @media (max-width: 900px) { .scharts { grid-template-columns: 1fr; } }
 
 .hj-warn { color: var(--cc); }
+
+/* v0.37 – the hub is the Library: look-up views first, then the wider versions of window views */
+.vgl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 10px 14px 4px; }
+.vgl:first-child { padding-top: 2px; }
+@media (max-width: 720px) { .vgl { display: none; } }

@@ -303,6 +303,9 @@
   .cz .mrow{margin-top:10px}
   .hidrow{display:block;width:100%;margin-top:8px;padding:7px;border:1px dashed #4a3a25;border-radius:6px;background:none;color:#9c8b6c;font:inherit;font-size:12px;cursor:pointer;text-align:center} .hidrow:hover{color:#f0d08a;border-color:#9b7433}
   .w.mob .cz .zb button{width:36px;height:36px}
+  .zpaste{display:flex;gap:5px;margin-top:6px} .zpaste input{flex:1;min-width:0;background:#1a140f;color:#e9dcc4;border:1px solid #5e4a2c;border-radius:5px;padding:4px 6px;font:inherit;font-size:12px}
+  .zpaste button,.cz .mrow button{background:#3a2c1c;border:1px solid #6b5432;color:#e3c17a;border-radius:5px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+  .zmsg{font-size:12px;margin-top:4px;min-height:1em} .zmsg.good{color:#8fd16f} .zmsg.bad{color:#e07560}
   /* v0.36 – ⋯ on suggestions, My goals */
   .plw{position:relative;display:flex;align-items:flex-start} .plw>a.pl{flex:1;min-width:0}
   .rx{flex:none;width:26px;height:26px;margin:4px 0 0 2px;padding:0;border:0;border-radius:6px;background:none;color:#9c8b6c;cursor:pointer;font:inherit;font-size:16px;line-height:1;opacity:.55}
@@ -498,7 +501,7 @@
       <div class="mrow"><button data-reset="look" class="ghost">Reset look</button></div>`;
     }
     return h + `<div class="mh" style="margin-top:14px">More</div>
-      <div class="mrow"><button data-hubopen>Items hub</button><button data-opts class="prim">All settings…</button></div>
+      <div class="mrow"><button data-hubopen>Library</button><button data-opts class="prim">All settings…</button></div>
       <div class="tip">All settings: market numbers, which features run, background sync, backup and restore.</div>
       <div class="tip">NullTools v${esc(chrome.runtime.getManifest().version)} · <a href="https://icons8.com" target="_blank" rel="noopener" class="cr">Icons by Icons8</a></div></div>`;
   }
@@ -585,8 +588,40 @@
     no.forEach((k, i) => { const l = NOW_CARDS.find((x) => x[0] === k)[1]; const off = hidN.includes(k);
       h += `<div class="zr${off ? ' off' : ''}"><span>${esc(l)}</span><div class="zb">${mv('now', k, i, no.length)}${eye('now', k, off, false, l)}</div></div>`; });
     h += `<h6>Show</h6><label class="zt"><input type="checkbox" data-ztags ${ui.tags === false ? '' : 'checked'}> Keep/sell tags on items (Merchant, List, Keep)</label>
-      <div class="mrow"><button type="button" data-zreset class="ghost">Reset layout</button></div></div>`;
+      <div class="mrow"><button type="button" data-zreset class="ghost">Reset layout</button></div>
+      <h6>Share</h6><div class="note" style="margin:0 0 6px">One code holds your layout and your goals (priorities, what you don't do, ignored suggestions). Send it to your guild, or paste someone's code to try their setup.</div>
+      <div class="mrow"><button type="button" data-zcopy>Copy my code</button></div>
+      <div class="zpaste"><input type="text" data-zcode placeholder="Paste a NullTools code" aria-label="NullTools code" spellcheck="false"><button type="button" data-zuse>Use code</button></div>
+      <div class="zmsg" role="status"></div></div>`;
     return h;
+  }
+  /* one shareable code: layout + goals, as text so it can go in a guild chat */
+  const LAYOUT_KEYS = ['secOrder', 'nowOrder', 'hiddenSec', 'hidden', 'nowHidden', 'tags'];
+  function shareCode() {
+    const l = {}; for (const k of LAYOUT_KEYS) if (ui[k] != null) l[k] = ui[k];
+    const g = load(KEYS.goals, {});
+    return 'NT1.' + btoa(unescape(encodeURIComponent(JSON.stringify({ l, g: { prio: g.prio || [], skip: g.skip || {}, ignored: g.ignored || [] } }))));
+  }
+  const zmsg = (txt, bad) => { const m = C.body.querySelector('.zmsg'); if (m) { m.textContent = txt; m.className = 'zmsg' + (bad ? ' bad' : ' good'); } };
+  async function shareCopy() {
+    const code = shareCode(); const inp = C.body.querySelector('[data-zcode]');
+    try { await navigator.clipboard.writeText(code); zmsg('Copied. Paste it anywhere to share.'); }
+    catch (e) { if (inp) { inp.value = code; inp.select(); } zmsg('Your browser blocked copying. The code is in the box: select it and copy.'); }
+  }
+  function shareUse() {
+    const inp = C.body.querySelector('[data-zcode]'); const raw = (inp?.value || '').trim();
+    let d; try { if (!raw.startsWith('NT1.')) throw 0; d = JSON.parse(decodeURIComponent(escape(atob(raw.slice(4))))); } catch (e) { zmsg("That isn't a NullTools code. It starts with NT1.", true); return; }
+    const strs = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string').slice(0, 60) : []);
+    const before = { l: {}, g: load(KEYS.goals, {}) }; for (const k of LAYOUT_KEYS) before.l[k] = ui[k];
+    const l = d.l || {};
+    Object.assign(ui, { secOrder: strs(l.secOrder), nowOrder: strs(l.nowOrder), hiddenSec: strs(l.hiddenSec), hidden: strs(l.hidden), nowHidden: strs(l.nowHidden), tags: l.tags !== false });
+    const g = d.g || {}; const skip = {}; for (const [k] of self.NT.planner.SKIP) if (g.skip && g.skip[k] === true) skip[k] = true;
+    const ng = { prio: strs(g.prio), skip, ignored: (Array.isArray(g.ignored) ? g.ignored : []).filter((x) => x && typeof x.key === 'string').slice(0, 100).map((x) => ({ key: x.key.slice(0, 200), title: String(x.title || x.key).slice(0, 200) })) };
+    save(KEYS.goals, ng); C.cache[KEYS.goals] = ng; C.planCache = null; saveUi(); redraw(true);
+    zUndo = JSON.stringify({ ...before.l }); const gUndo = before.g;
+    const u = document.createElement('div'); u.className = 'trk-undo'; u.innerHTML = '<span>Code applied: layout and goals updated.</span><button type="button">Undo</button>';
+    u.querySelector('button').addEventListener('click', (ev) => { ev.stopPropagation(); Object.assign(ui, JSON.parse(zUndo)); save(KEYS.goals, gUndo); C.cache[KEYS.goals] = gUndo; C.planCache = null; zUndo = null; saveUi(); redraw(true); });
+    C.body.querySelector('.cz')?.prepend(u);
   }
   let zUndo = null;
   function editClick(e) {
@@ -599,6 +634,9 @@
       const key = { sec: 'hiddenSec', view: 'hidden', now: 'nowHidden' }[t.dataset.eye]; const k = t.dataset.k; const cur = ui[key] || [];
       ui[key] = cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k];
     } else if (t.hasAttribute('data-ztags')) { if (e.type === 'click') ui.tags = t.checked; }
+    else if (t.hasAttribute('data-zcopy')) { shareCopy(); return; }
+    else if (t.hasAttribute('data-zuse')) { shareUse(); return; }
+    else if (t.hasAttribute('data-zcode')) return;
     else if (t.hasAttribute('data-zreset')) { zUndo = JSON.stringify({ secOrder: ui.secOrder, nowOrder: ui.nowOrder, hiddenSec: ui.hiddenSec, hidden: ui.hidden, nowHidden: ui.nowHidden, tags: ui.tags });
       Object.assign(ui, { secOrder: [], nowOrder: [], hiddenSec: [], hidden: [], nowHidden: [], tags: true }); }
     else return;

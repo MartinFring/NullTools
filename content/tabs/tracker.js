@@ -50,7 +50,7 @@
     const names = catalogItems().map((x) => x.name).sort();
     h += `<div class="trk-add"><input list="nt-trk-names" placeholder="Add an item from the shops…" data-trkname aria-label="Item to track"><input type="number" min="1" value="1" data-trkn aria-label="How many"><button data-trkadd>Add</button>
       <datalist id="nt-trk-names">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist></div>${names.length ? '' : '<div class="sub">Open the shops once so NullTools knows what they sell.</div>'}`;
-    return h + `</section><div class="row-btns" style="margin-top:8px"><button data-act="tracked">Open in the Items hub</button></div>`;
+    return h + `</section><div class="row-btns" style="margin-top:8px"><button data-act="tracked">Open the full view</button></div>`;
   }
   onBody.change.push((e) => {
     const inp = e.target.closest('[data-trkset]'); if (!inp) return;

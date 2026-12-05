@@ -47,7 +47,7 @@
       // Nullvald's CSP (style-src 'self') blocks an inline <style> in Firefox, so the styles go in a constructed
       // sheet, as in window.js
       root.innerHTML = `<div class="ov"><section class="pn" role="dialog" aria-modal="true" aria-label="NullTools">
-        <div class="hd"><span class="tt">NullTools</span><button type="button" data-p="hub">Items hub</button><button type="button" data-p="settings">Settings</button>
+        <div class="hd"><span class="tt">NullTools</span><button type="button" data-p="hub">Library</button><button type="button" data-p="settings">Settings</button>
         <span class="sp"></span><button type="button" data-x>Back<span class="lg"> to the game</span></button></div><iframe title="NullTools"></iframe></section></div>`;
       try { const sh = new CSSStyleSheet(); sh.replaceSync(CSS); root.adoptedStyleSheets = [sh]; }
       catch (e) { const st = document.createElement('style'); st.textContent = CSS; root.prepend(st); }
