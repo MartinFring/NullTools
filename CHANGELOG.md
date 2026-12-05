@@ -2,6 +2,9 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.29.0
+- Happy jump now plans for the Dawnbreak Elixir (the Guild's reward for finishing a day of missions). It fills energy and focus to max but never above, so the planner shows it as a free second training round after Train max (sessions and stats), the "Happy jump ready" tip reminds you to drink it afterwards, and the how-it-works guide has the extra step. The kit choice itself is unchanged.
+
 ## 0.28.1
 - Tracking list now notices when you've got everything: the Shops "Tracking list" tab counts and shows only what's still to get (obtained items appear as green "Obtained" chips below), badges and buttons switch to "✓ Obtained", and it all updates the moment your inventory changes.
 - Obtained items no longer ask for materials: farm lists, material reserves, craft targets and "materials ready" planner tips only count what you still need. Quantity boxes in the Tracking list tab pre-fill with the amount still missing.

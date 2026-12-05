@@ -338,7 +338,10 @@
     const roomOk = best && cdLeftMin + (best.slotsUsed - 1) * SLOT * (1 - 0.03 * iron) < 1440;
     const barsFull = en.cur >= Emax && (!fo || fo.cur >= Fmax);
     const statPer = ctx.cal?.base ? ctx.cal.base * (ctx.train?.prog || ctx.cal.prog || 1) * (1 + 0.005 * disc) : null;
-    return { why, Emax, Fmax, base, bench, best, biggest: spell(biggest), affordable: affordable && affordable !== cheapest ? spell(affordable) : null,
+    // Dawnbreak Elixir (Guild reward for a full day of missions): fills energy and focus up to max, never above.
+    // So it's a free second training session after the jump has used your energy up – worth one normal day of bars.
+    const elixir = { owned: have['Dawnbreak Elixir'] || 0, sessions: Math.floor(Emax / 5), extra: base };
+    return { why, Emax, Fmax, base, bench, best, elixir, biggest: spell(biggest), affordable: affordable && affordable !== cheapest ? spell(affordable) : null,
              gold, cdLeftMin, ownsAll, roomOk, barsFull, ready: !!(ownsAll && roomOk && barsFull), statPer, prog: ctx.train?.prog || null,
              slots: SL, iron, disc, boonsKnown: !!ctx.boons, tolLimit: 5760 };
   }
@@ -366,6 +369,10 @@
       <small>${fmt(B.E)} energy and ${fmt(B.F)} focus, then Train max: ${B.sessions} sessions${B.tol ? ` · adds ${fmt(B.tol)} tolerance` : ''}</small>${trackBtn(B)}</div>`;
     if (J.ready) h += `<div class="tp-v">Ready: it's all in your inventory, your bars are full and the cooldown has room. Use it right after a quarter hour, then <b>Train max</b>.</div>`;
     else h += `<div class="hj-gold"><span>${B.toBuyGold ? `Kit costs <b>${fmt(B.toBuyGold)}g</b>` : 'Kit is in your inventory'}${B.matNeeds.length ? ` + ${B.matNeeds.map((m) => `${m.qty}× ${esc(m.name)}`).join(', ')}` : ''}</span>${have != null && B.toBuyGold ? `<span class="nt-pb"><i style="width:${have}%"></i></span><span>${fmt(J.gold)}g on hand</span>` : ''}</div>`;
+    if (J.elixir) {
+      const X = J.elixir, gain = J.statPer ? `about +${fmt(Math.round(X.extra * J.statPer))} stats` : `worth about ${fmt(Math.round(X.extra))} unboosted sessions`;
+      h += `<div class="tp-n hj-elixir"><b>Then a Dawnbreak Elixir</b> ${X.owned ? `(you have ${fmt(X.owned)})` : '(Guild reward for a full day of missions)'}: after <b>Train max</b> it refills energy to ${fmt(J.Emax)} and focus to ${fmt(J.Fmax)} – ${fmt(X.sessions)} more sessions, ${gain}, free. It only fills up to max, so never drink it while your energy is stacked.</div>`;
+    }
     const alt = [];
     if (J.affordable) alt.push(['With your gold now', J.affordable]);
     if (J.biggest && J.biggest.cost > B.cost) alt.push(['Biggest jump', J.biggest]);
@@ -390,6 +397,7 @@
         <li>Let energy reach ${fmt(J.Emax)} and focus ${fmt(J.Fmax)}. Don't train in between.</li>
         <li>Just after :00, :15, :30 or :45, use the kit in bulk from your Inventory: ${B.tonics.length ? 'tonics first, then the sweets' : 'the sweets'}. Not in the Temple.</li>
         <li>Train max straight away, before the next quarter hour fades the extra focus.</li>
+        <li>Then drink a Dawnbreak Elixir if you have one (the Guild's reward for finishing a day of missions). It fills energy and focus to max – never above – so it only pays once the jump has used your energy up. Train max again: ${fmt(J.elixir.sessions)} more sessions at ${fmt(J.Fmax)} focus.</li>
       </ol>
       ${whyHtml()}
       <p><b>Extra</b> is on top of a normal day: ${fmt(J.Emax)} energy at ${fmt(J.Fmax)} focus. It's worked out again whenever your bars, programme, prices or the shops change.</p>
@@ -582,7 +590,7 @@
     ctx.level = level;
     const hj = jumpPlanner(ctx, { have, gold, en, fo });
     if (hj?.ready) add({ cat: 'now', icon: '🎯', title: `Happy jump ready: ${hj.best.items.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then Train max`,
-      why: `Everything's in your inventory, bars are full and the booster cooldown has room. Do it right after a quarter hour – ${hj.best.sessions} sessions.`, link: 'inventory', score: 97 });
+      why: `Everything's in your inventory, bars are full and the booster cooldown has room. Do it right after a quarter hour – ${hj.best.sessions} sessions.${hj.elixir?.owned ? ` Afterwards drink your Dawnbreak Elixir: it refills energy to ${hj.Emax} and focus to ${hj.Fmax} for ${hj.elixir.sessions} more sessions.` : ''}`, link: 'inventory', score: 97 });
     if (tp?.verdict === 'jump') {
       const o = tp.now.best;
       add({ cat: 'now', icon: '🎯', title: `Focus jump: ${o.picks.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then train ${tp.now.sessions} sessions`,
