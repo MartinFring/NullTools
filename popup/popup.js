@@ -190,17 +190,17 @@ function render() {
     const tax = taxRate(cfg);
     let mkt = 0, mer = 0, missing = 0; const vals = [];
     for (const it of inv.items.filter((i) => i.tradable)) {
-      const mv = marketValue(prices[it.id]);
-      const m = merchantPrice(prices[it.id], it);
+      const p = prices[it.id];
+      const m = merchantPrice(p, it);
       if (m) mer += m * it.qty;
-      if (mv == null) { missing++; continue; }
-      const net = Math.floor(mv * (1 - tax)) * it.qty;
-      mkt += net; vals.push([it, net]);
+      if (!p || !(p.cheapest || p.buyOrder || p.sales || p.hist)) { missing++; mkt += (m || 0) * it.qty; continue; }
+      const v = NT.sellPlan(p, it, cfg, it.qty).total;   // realistic: only what really sells goes to the Marketplace
+      mkt += v; vals.push([it, v]);
     }
     vals.sort((a, b) => b[1] - a[1]);
     const st = (data[KEYS.syncStatus] || {}).prices?.msg || '';
     h += `<h3>Inventory value <small>${esc(st)}</small></h3>
-      <div class="grid2"><div class="stat"><i>Marketplace (after tax)</i><b>${fmtNum(mkt)}g</b></div>
+      <div class="grid2"><div class="stat"><i>Realistic value</i><b>${fmtNum(mkt)}g</b></div>
       <div class="stat"><i>Merchants</i><b>${fmtNum(mer)}g</b>${missing ? ` <span class="muted">${missing} unpriced</span>` : ''}</div></div>`;
     if (cfg.mods.items !== false) {
       NT.items.useCatalog(data[KEYS.shops]); NT.items.setTracked(data[KEYS.tracked], data[KEYS.inventory]);
@@ -208,8 +208,7 @@ function render() {
       for (const it of inv.items.filter((i) => i.tradable && NT.items.isMaterial(i))) {
         const a = NT.items.advise(it, cfg); if (!a.sell) continue;
         sellN += a.sell;
-        const mv = marketValue(prices[it.id]); const m = merchantPrice(prices[it.id], it);
-        sellG += Math.max(mv != null ? Math.floor(mv * (1 - tax)) : 0, m || 0) * a.sell;
+        sellG += NT.sellPlan(prices[it.id], it, cfg, a.sell).total;
       }
       h += `<div class="row click" data-tier="1"><span class="nm">📦 <span>Safe to sell: <b>${sellN}</b> materials &amp; loot<small>Tier list – what to keep and what to sell</small></span></span><span class="r"><b>~${fmtNum(sellG)}g</b></span></div>`;
     }

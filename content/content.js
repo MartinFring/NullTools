@@ -307,7 +307,24 @@
     const tax = taxRate(cfg);
     const net = mv != null ? Math.floor(mv * (1 - tax)) : null;
     const mer = merchantPrice(p, inv);
-    return { p, mv, net, mer, tax, a: self.NT.assessMarket(p), src: 'NullTools fair price' };
+    return { p, mv, net, mer, tax, a: self.NT.assessMarket(p), src: 'NullTools fair price', plan: (qty) => self.NT.sellPlan(p, inv, cfg, qty) };
+  }
+  // one line per item: what to do with it and why – the reasons are what makes a suggestion trustworthy
+  function routePills(pi, q, equipped) {
+    if (equipped) return '';
+    const pl = pi.plan(q), a = pl.a, G_ = G;
+    const out = [];
+    if (pl.orderQty) out.push(pill(`→ Buy order ×${pl.orderQty} · ${G_(pl.boNet)} each`, '#8fd16f', 'A buy order is waiting and pays more than merchants'));
+    if (pl.listQty) {
+      const gain = Math.round((pl.net - (pl.mer || 0)) * pl.listQty);
+      out.push(pill(`→ List ${pl.listQty}${pl.listQty < q ? ` of ${q}` : ''} on Marketplace · ~${pl.eta}d · ${G_(pl.net)} each${gain > 0 ? ` (+${G_(gain)})` : ''}`, '#8fd16f',
+        `About ${a.sold7} sold in the last 7 days (${a.perDay.toFixed(1)}/day), so this amount should clear in roughly ${pl.eta} day${pl.eta > 1 ? 's' : ''}`));
+    }
+    if (pl.merchQty) out.push(pill(`→ Merchants${pl.merchQty < q ? ` ×${pl.merchQty}` : ''} · ${G_(pl.mer)} each`, pl.listQty || pl.orderQty ? '#c9b894' : '#e0a03a',
+      'Certain and instant (20% of shop value)'));
+    if (pl.why.length && !pl.listQty && !pl.orderQty && !(a && a.phantom)) out.push(pill('ⓘ ' + pl.why[0], '#9c8b6c', pl.why.join('\n')));
+    else if (pl.why.length && pl.listQty && a && a.flags.includes('glut')) out.push(pill('ⓘ ' + pl.why[pl.why.length - 1], '#9c8b6c', pl.why.join('\n')));
+    return out.join('');
   }
   const pillCss = 'display:inline-block;padding:1px 7px;border-radius:10px;border:1px solid;background:rgba(0,0,0,.25);margin:2px 4px 0 0;font-size:12px';
   const pill = (txt, color, title) => `<span title="${esc(title || '')}" style="${pillCss};border-color:${color};color:${color}">${txt}</span>`;
@@ -316,7 +333,7 @@
     self.NT.items.useCatalog(load(KEYS.shops)); self.NT.items.setTracked(load(KEYS.tracked), load(KEYS.inventory));
     const inv = load(KEYS.inventory, { items: [] });
     const byId = Object.fromEntries((inv.items || []).map((i) => [i.id, i]));
-    let totMarket = 0, totMer = 0, missing = 0, gain = 0;
+    let totReal = 0, totMer = 0, missing = 0, gain = 0;
     for (const row of $$('.item-row[id^="item-"]')) {
       const id = row.id.slice(5);
       const it = byId[id];
@@ -324,34 +341,36 @@
       if (!row.dataset.ntItemRow && (self.NT.items.isMaterial(it) || /consumable/.test(row.dataset.type || it.type || ''))) { const nm = row.querySelector('.item-info b'); const icn = row.querySelector('.item-icon');
         for (const el of [nm, icn]) if (el) { el.dataset.ntItem = it.name; el.dataset.ntId = id; el.tabIndex = 0; }
         row.dataset.ntItemRow = '1'; }
-      const { mv, net, mer, tax, src } = priceInfo(id, it);
+      const pi = priceInfo(id, it); const { mv, net, mer, tax, src } = pi;
       const q = it.qty || 1;
       let html;
       // keep-or-sell tier (materials & loot only)
-      let tierHtml = '';
+      let tierHtml = '', routeQty = q;
       if (cfg.mods.items !== false && self.NT.items.isMaterial(it)) {
-        const a = self.NT.items.advise(it, cfg);
+        const a = self.NT.items.advise(it, cfg); routeQty = a.sell || 0;   // only the spare part is for sale
         const [, tl, , tc] = self.NT.items.TIERS.find((t) => t[0] === a.tier);
-        const best = Math.max(net ?? 0, mer ?? 0);
+        const best = Math.floor(pi.plan(1).each);
         const uses = a.uses.length ? 'Used for: ' + [...new Set(a.uses.map((u) => u.use))].slice(0, 5).join(', ') : tl;
         tierHtml = `<span${self.NT.itemTip.attr(it.name, id)} style="${pillCss};border-color:${tc};color:#1d1712;background:${tc};font-weight:700">${a.tier}</span>` +
           pill(a.label + (a.sell && best ? ` (~${G(best * a.sell)})` : ''), a.sell ? (a.tier === 'C' ? '#e07560' : '#e0a03a') : '#8fd16f', a.why.length ? 'Keeping for ' + a.why.join('; ') : tl);
       }
-      if (mv == null) {
+      if (mv == null && !(pi.p && (pi.p.cheapest || pi.p.buyOrder))) {
         missing++;
         html = tierHtml + pill('No market data yet', '#9c8b6c', 'NullTools checks prices for your items in the background') +
+          (mer ? pill(`→ Merchants · ${G(mer)} each`, '#e0a03a', 'Instant sale to a shop (20% of shop value)') : '') +
           `<a href="${abs('market?view=' + id)}" style="font-size:12px;color:#e3c17a">Market ↗</a>`;
-        if (mer) totMer += mer * q;
+        if (mer) { totMer += mer * q; totReal += mer * q; }
       } else {
-        totMarket += net * q; if (mer) totMer += mer * q;
-        const better = mer == null || net > mer;
-        if (mer != null && net > mer) gain += (net - mer) * q;
-        html = tierHtml + pill(`📈 ${G(mv)}`, '#e3c17a', `Market value (${src})`) +
-          pill(`after ${Math.round(tax * 1000) / 10}% tax ${G(net)}`, '#c9b894', 'What you receive per item when it sells on the Marketplace') +
-          (mer != null ? pill(`merchants ${G(mer)}`, '#c9b894', 'Instant sale to a shop (20% of shop value)') : '') +
-          (it.equipped ? '' : pill(better ? `→ Marketplace${mer != null ? ` (+${G((net - mer) * q)})` : ''}` : '→ Merchants', better ? '#8fd16f' : '#e0a03a',
-            better ? 'Listing on the Marketplace pays more than selling to merchants' : 'Merchants pay more than the market after tax')) +
-          (q > 1 ? pill(`×${q} = ${G(net * q)}`, '#f0d08a', 'Total after tax') : '') +
+        const pl = pi.plan(q), a = pi.a;
+        totMer += (mer || 0) * q; totReal += pl.total; if (pl.total > (mer || 0) * q) gain += pl.total - (mer || 0) * q;
+        const proven = a && a.fair && !a.flags.includes('slow') && a.conf !== 'low';
+        html = tierHtml +
+          (proven ? pill(`📈 ${G(a.fair)}`, '#e3c17a', `What it really sells for: ${a.sold7} sold in 7 days at about ${G(a.fair)}`) +
+            pill(`${a.sold7}/wk`, a.flags.includes('slow') ? '#e0a03a' : '#9c8b6c', 'Units sold on the Marketplace in the last 7 days') : '') +
+          (a && a.phantom ? pill(`⚠ ask ${G(a.ask)} not real`, '#e07560', 'The cheapest listing is far above anything that has actually sold. Treat it as a hopeful or false listing, not a price.') : '') +
+          (a && !proven && !a.phantom && a.fair ? pill(`${a.sold7}/wk · rarely sells`, '#e0a03a', `Only ${a.sold7} sold in 7 days, so a listing may sit for a long time`) : '') +
+          (routeQty > 0 ? routePills(pi, routeQty, it.equipped) : '') +
+          (routeQty > 1 && pl.total ? pill(`×${routeQty} ≈ ${G(pi.plan(routeQty).total)}`, '#f0d08a', 'What the whole stack realistically brings') : '') +
           ` <a href="${abs('market?view=' + id)}" style="font-size:12px;color:#e3c17a">Market ↗</a>`;
       }
       let box = row.querySelector('.nt-val');
@@ -378,13 +397,13 @@
       let sellN = 0, sellG = 0;
       if (cfg.mods.items !== false) for (const it of (inv.items || []).filter((i) => i.tradable && self.NT.items.isMaterial(i))) {
         const a = self.NT.items.advise(it, cfg); if (!a.sell) continue;
-        const pi = priceInfo(it.id, it); sellN += a.sell; sellG += Math.max(pi.net ?? 0, pi.mer ?? 0) * a.sell;
+        const pi = priceInfo(it.id, it); sellN += a.sell; sellG += pi.plan(a.sell).total;
       }
       const html = `<b style="font-family:Cinzel,Georgia,serif;color:#e3b65c">NullTools value</b>
         ${sellN ? `<span>📦 Safe to sell: <b>${sellN}</b> items ≈ <b>${G(sellG)}</b></span>` : ''}
-        <span>Marketplace (after tax): <b>${G(totMarket)}</b></span>
-        <span>Merchants: <b>${G(totMer)}</b></span>
-        ${gain > 0 ? `<span style="color:#8fd16f">Listing instead of merchanting: <b>+${G(gain)}</b></span>` : ''}
+        <span title="What your items realistically bring: merchants for what barely sells, the Marketplace only for what sells at a real pace">Realistic value: <b>${G(totReal)}</b></span>
+        <span>All to merchants: <b>${G(totMer)}</b></span>
+        ${gain > 0 ? `<span style="color:#8fd16f" title="Only counts items that actually sell">Worth listing: <b>+${G(gain)}</b></span>` : ''}
         ${missing ? `<span class="muted">${missing} item${missing > 1 ? 's' : ''} without market data</span>` : ''}
         <span class="muted small" style="margin-left:auto">${esc(st)}</span>
         <button class="btn btn-small" type="button" data-nt-tier>Tier list</button>
@@ -409,6 +428,13 @@
           if (deal * 100 >= cfg.dealPct) bits.push(pill(`🔥 ${Math.round(deal * 100)}% below avg`, '#8fd16f', `Cheapest offer is ${Math.round(deal * 100)}% under the 7-day average`));
           else if (deal < -0.3) bits.push(pill(`${Math.round(-deal * 100)}% above avg`, '#e07560', 'Cheapest offer is well above the 7-day average'));
         }
+      }
+      // false / hopeful listings: the cheapest ask has to be backed by real sales
+      {
+        const am = p.shop || p.avg7 || p.sales || p.hist ? self.NT.assessMarket(p) : null;
+        if (am && am.phantom) { bits.push(pill('⚠ ask not backed by sales', '#e07560', `Cheapest ask ${G(am.ask)} is ${am.askGap ? am.askGap.toFixed(1) + '× what it sells for' : 'far above shop value with no sales'} – likely a false or hopeful listing`)); deal = 0; }
+        else if (am && am.flags.includes('slow') && p.sold7 != null) bits.push(pill(`${p.sold7 || 0} sold/wk · slow`, '#e0a03a', 'Very few sales – a listing here may sit for a long time. Merchants are the safer sale.'));
+        else if (am && am.flags.includes('glut')) bits.push(pill(`${am.forSale} listed · ${am.sold7}/wk`, '#e0a03a', 'Far more listed than sells in a week'));
       }
       if (p.cheapest && p.shop && p.cheapest < p.shop * 0.2) bits.push(pill('💰 below merchant price', '#f0c060', 'Cheaper than what merchants pay – buy & sell to a shop for profit'));
       if (own[id]) bits.push(pill(`you own ${own[id]}`, '#7fb0ff', 'In your inventory'));
@@ -442,12 +468,22 @@
       if (a.avg7 && a.fair && Math.abs(a.avg7 / a.fair - 1) > 0.25) notes.push(`the game's 7-day average (${G(a.avg7)}) is skewed by those trades`);
       if (notes.length) lines.push(`<span style="color:#9c8b6c">${notes.map(esc).join(' · ')}</span>`);
     }
+    const proven = !!(a && a.fair && a.conf !== 'low' && !a.flags.includes('slow'));
     if (mv != null) {
-      lines.push(`Value used by NullTools <b>${G(mv)}</b> → you'd receive <b>${G(net)}</b> each after ${Math.round(tax * 1000) / 10}% tax.`);
-      if (p?.cheapest) lines.push(`Undercutting the cheapest offer (${G(p.cheapest)}) by 1g pays <b>${G(Math.floor((p.cheapest - 1) * (1 - tax)))}</b> after tax.`);
+      lines.push(proven ? `Value used by NullTools <b>${G(mv)}</b> → you'd receive <b>${G(net)}</b> each after ${Math.round(tax * 1000) / 10}% tax.`
+        : `Reference price <b>${G(mv)}</b> <span style="color:#e0a03a">(not dependable – too few real sales)</span>.`);
+      if (p?.cheapest && proven) lines.push(`Undercutting the cheapest offer (${G(p.cheapest)}) by 1g pays <b>${G(Math.floor((p.cheapest - 1) * (1 - tax)))}</b> after tax.`);
     }
-    if (mer != null) lines.push(`Merchants pay <b>${G(mer)}</b> each, instantly${net != null ? (net > mer ? ` – the Marketplace pays <b style="color:#8fd16f">${G(net - mer)} more</b>.` : ' – <b style="color:#e0a03a">better than the market after tax</b>.') : '.'}`);
-    if (it) lines.push(`You own <b>${it.qty}</b>${net != null ? ` – worth about <b>${G(net * it.qty)}</b> on the market` : ''}${it.tradable ? '' : ' (not tradable)'}.`);
+    if (mer != null) lines.push(`Merchants pay <b>${G(mer)}</b> each, instantly${net != null && proven ? (net > mer ? ` – the Marketplace pays <b style="color:#8fd16f">${G(net - mer)} more</b> when it sells.` : ' – <b style="color:#e0a03a">better than the market after tax</b>.') : '.'}`);
+    if (it && it.tradable) {
+      const pl = self.NT.sellPlan(p, it, cfg, it.qty);
+      const route = pl.listQty ? `list <b>${pl.listQty}</b> on the Marketplace (about ${pl.eta} day${pl.eta > 1 ? 's' : ''} at today's pace)${pl.merchQty ? `, sell the other <b>${pl.merchQty}</b> to merchants` : ''}`
+        : pl.orderQty ? `fill the buy order for <b>${pl.orderQty}</b>${pl.merchQty ? `, merchants for the other ${pl.merchQty}` : ''}` : 'sell to <b>merchants</b>';
+      lines.push(`You own <b>${it.qty}</b> – best use: ${route} ≈ <b style="color:#8fd16f">${G(pl.total)}</b>.` +
+        (pl.why.length ? ` <span style="color:#9c8b6c">${esc(pl.why.join(' · '))}</span>` : ''));
+    } else if (it) lines.push(`You own <b>${it.qty}</b> (not tradable).`);
+    if (a && a.phantom) lines.unshift(`<b style="color:#e07560">⚠ Possible false listings:</b> the cheapest ask (${G(a.ask)}) is far above anything that has sold, so NullTools does not treat it as a price.`);
+    else if (a && a.flags.includes('slow')) lines.push(`<span style="color:#e0a03a">Slow seller: ${a.sold7} sold in the last 7 days (${a.trades} trade${a.trades === 1 ? '' : 's'}).</span>`);
 
     let box = $('.nt-mkview');
     if (!box) {
@@ -472,9 +508,10 @@
           let tag = td.querySelector('.nt-d');
           if (!tag) { tag = document.createElement('span'); tag.className = 'nt-d'; tag.style.cssText = 'margin-left:6px;font-size:11.5px'; td.appendChild(tag); }
           const odd = p?.shop && (price < p.shop * 0.2 || price > p.shop * self.NT.MKT.outlier);
-          tag.textContent = odd ? 'ignored' : `${d <= 0 ? '−' : '+'}${Math.abs(Math.round(d * 100))}%`;
-          tag.style.color = odd ? '#9c8b6c' : d * 100 <= -cfg.dealPct ? '#8fd16f' : d > 0.3 ? '#e07560' : '#9c8b6c';
-          tag.title = odd ? 'Not a real price (below merchant price or far above shop value) – NullTools ignores it' : 'Compared with the NullTools fair price (median of real trades)';
+          const fake = !odd && a?.fair && price >= a.fair * 2.5;
+          tag.textContent = odd ? 'ignored' : fake ? `⚠ ${(price / a.fair).toFixed(1)}× – not real` : `${d <= 0 ? '−' : '+'}${Math.abs(Math.round(d * 100))}%`;
+          tag.style.color = odd ? '#9c8b6c' : fake ? '#e07560' : d * 100 <= -cfg.dealPct ? '#8fd16f' : d > 0.3 ? '#e07560' : '#9c8b6c';
+          tag.title = odd ? 'Not a real price (below merchant price or far above shop value) – NullTools ignores it' : fake ? 'Far above anything that has actually sold – a hopeful or false listing' : 'Compared with the NullTools fair price (median of real trades)';
         }
       }
     }
@@ -880,7 +917,8 @@
     if (!inv?.items?.length) return '<div class="empty">Open your Inventory once so NullTools knows what you carry.</div>';
     const rows = inv.items.filter((i) => self.NT.items.isMaterial(i)).map((it) => {
       const a = self.NT.items.advise(it, cfg); const pi = priceInfo(it.id, it);
-      const each = Math.max(pi.net ?? 0, pi.mer ?? 0); const where = pi.net != null && pi.net > (pi.mer ?? 0) ? 'market' : 'merchants';
+      const pl = pi.plan(Math.max(1, a.sell || 1)); const each = pl.each;
+      const where = pl.route === 'market' ? `list ~${pl.eta}d` : pl.route === 'order' ? 'buy order' : 'merchants';
       return { it, a, each, where };
     });
     const sell = rows.filter((r) => r.a.sell).sort((x, y) => y.each * y.a.sell - x.each * x.a.sell);

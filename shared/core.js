@@ -21,6 +21,7 @@
     market: true,               // market values on inventory & Marketplace
     priceSync: true,            // refresh prices in the background
     dealPct: 20,                // highlight offers this % below the 7-day average
+    marketDays: 14,             // only list on the Marketplace what should sell within this many days; the rest goes to merchants
     lootRange: 'all',
     huntSort: 'default',
   };
@@ -294,13 +295,29 @@
     if (capped) value = Math.round(shop * MKT.cap);
     if (value === Infinity) value = null;
     const ratio = fair && shop ? fair / shop : null;
+    // ---- does it actually sell, and is the cheapest ask real? ----
+    // real units sold in the last 7 days: bounds-filtered sales, or the game's own tile when nothing was filtered out
+    const weekUnits = week.reduce((a, x) => a + x.qty, 0);
+    const clean = !(outUnits > 0 || wildDays);
+    const sold7 = clean ? Math.max(weekUnits, p.sold7 || 0) : weekUnits;
+    const perDay = sold7 / 7;
+    const forSale = p.forSale || 0;
+    const supplyDays = perDay > 0 ? forSale / perDay : (forSale > 0 ? Infinity : 0);   // how long today's listings take to clear
+    const ask = p.cheapest || null;
+    // an ask is a price only when trades back it: far above what it really sells for (or above the shop cap) it is a hopeful listing
+    const askGap = ask && fair ? ask / fair : null;
+    const phantom = !!ask && ((askGap != null && askGap >= 2.5) || (fair == null && shop && ask > shop * MKT.cap));
+    const unproven = !!ask && fair == null;
     const flags = [];
     if (outUnits > 0 || wildDays) flags.push('wild');
     if (conf === 'low') flags.push('thin');
     if (trend != null && trend <= -0.2) flags.push('falling'); else if (trend != null && trend >= 0.2) flags.push('rising');
     if (ratio != null && ratio >= 2.5) flags.push('inflated');
+    if (phantom) flags.push('phantom');
+    if (sold7 < 5 || trades < 3) flags.push('slow');
+    if (supplyDays > 60 && forSale >= 10) flags.push('glut');
     const verdict = flags.includes('thin') ? 'thin' : flags.includes('falling') ? 'falling' : flags.includes('inflated') ? 'inflated' : flags.includes('rising') ? 'rising' : 'steady';
-    return { value, fair, conf, trend, ratio, shop, units, trades, perDay: units / 7, spread, outliers, outUnits, wildDays, capped, flags, verdict, cheapest: p.cheapest || null, avg7: p.avg7 || null };
+    return { value, fair, conf, trend, ratio, shop, units, trades, perDay, sold7, days, forSale, sellers: p.sellers || 0, supplyDays, ask, askGap, phantom, unproven, spread, outliers, outUnits, wildDays, capped, flags, verdict, cheapest: p.cheapest || null, avg7: p.avg7 || null };
   }
   const VERDICTS = {
     steady: ['✓ Steady', '#8fd16f', 'Plenty of sales at consistent prices – the market price is believable.'],
@@ -414,13 +431,47 @@
   }
   // what selling an item really brings: merchants and buy orders are certain, a market price only counts
   // when there are enough real trades and it isn't flagged as inflated
-  function sellNow(p, inv, cfg) {
-    const tax = taxRate(cfg);
+  function sellNow(p, inv, cfg) { return Math.max(0, Math.floor(sellPlan(p, inv, cfg, 1).each)); }
+  // per-unit value used by the planners: what one unit really brings
+  const sellUnit = (p, inv, cfg) => sellPlan(p, inv, cfg, 1).each;
+  /* What to do with `qty` of an item – the one place every screen asks:
+   *   merchants  certain and instant, 20% of shop value
+   *   order      a buy order pays out now, up to the amount it wants
+   *   market     only what should sell within cfg.marketDays at today's real pace (units sold per day),
+   *              and only when it beats merchants by a margin that is worth a listing slot (you get 20)
+   * A cheapest ask never counts as a price on its own: it has to be backed by real trades. */
+  function sellPlan(p, inv, cfg, qty = 1) {
+    const tax = taxRate(cfg), days = Math.max(1, +(cfg?.marketDays ?? 14));
     const mer = merchantPrice(p, inv) || 0;
+    const q = Math.max(1, qty | 0);
     const bo = p && p.buyOrder ? Math.floor(p.buyOrder * (1 - tax)) : 0;
-    let mk = 0;
-    if (p && (p.sales || p.hist)) { const a = assessMarket(p); if (a && a.value != null && a.conf !== 'low' && a.verdict !== 'inflated') mk = Math.floor(a.value * (1 - tax)); }
-    return Math.max(mer, bo, mk);
+    const a = p && (p.sales || p.hist || p.shop || p.avg7) ? assessMarket(p) : null;
+    const why = [], plan = { route: 'merchants', mer, boNet: bo, net: null, listQty: 0, orderQty: 0, merchQty: q, eta: null, a, why, perDay: a?.perDay ?? null };
+    let left = q, total = 0;
+    if (bo > mer && bo > 0) {                     // a buy order is real money held for you
+      const n = Math.min(left, p.wants || left); plan.orderQty = n; left -= n; total += n * bo;
+      why.push(`a buy order pays ${bo}g each for up to ${n}`);
+    }
+    if (left > 0 && a && a.fair) {
+      const net = Math.floor(Math.min(a.fair, a.cheapest && a.cheapest < a.fair ? a.cheapest : a.fair, a.capped ? a.value : Infinity) * (1 - tax));
+      plan.net = net;
+      const worth = net >= mer * 1.2 && net - mer >= 2;
+      const pace = a.perDay * (a.flags.includes('glut') ? 0.5 : 1) * days;       // units that should sell in the window
+      const cap = Math.floor(pace);
+      if (a.flags.includes('slow') || a.conf === 'low') why.push(`only ${a.sold7} sold in 7 days (${a.trades} trade${a.trades === 1 ? '' : 's'}) – too slow to list`);
+      else if (!worth) why.push(`the market pays ${net}g after tax, not clearly more than merchants (${mer}g)`);
+      else if (cap < 1) why.push(`selling about ${a.perDay.toFixed(1)}/day – a listing would sit for more than ${days} days`);
+      else {
+        const n = Math.min(left, cap, plan.orderQty ? left : 20); if (n * (net - mer) >= 25 || n === left && net - mer >= 10) {
+          plan.listQty = n; left -= n; total += n * net; plan.eta = Math.max(1, Math.ceil(n / a.perDay));
+          if (a.flags.includes('glut')) why.push(`${a.forSale} already listed vs ${a.sold7} sold a week – undercut to sell`);
+        } else why.push(`gain from listing is only ${Math.round(n * (net - mer))}g – not worth a listing slot`);
+      }
+    } else if (left > 0 && a && a.ask) why.push(a.phantom ? `cheapest ask ${a.ask}g is not a real price – nothing sells near it` : 'no real sales yet – the asking price is unproven');
+    plan.merchQty = left; total += left * mer;
+    plan.total = total; plan.each = total / q;
+    plan.route = plan.orderQty >= q ? 'order' : plan.listQty > 0 ? 'market' : plan.orderQty ? 'order' : 'merchants';
+    return plan;
   }
   function parseGathering(html) {
     const skills = {};
@@ -602,7 +653,7 @@
   g.NT = {
     ORIGIN, DEFAULT_CFG, KEYS, MED_CAP, MED_ITEMS, BOSS_CLAIM_CD,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
-    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice,
+    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice,
     fmtDur, clock, esc, fmtNum, abs, slug, num, decode, stripTags, now,
   };
 })(typeof self !== 'undefined' ? self : this);

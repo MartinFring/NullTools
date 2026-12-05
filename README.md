@@ -42,7 +42,7 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
 <table>
   <tr>
     <td align="center" width="50%"><img src="docs/images/hub-materials.webp" alt="Materials tier list"><br><b>Materials</b><br><sub>S/A/B/C tiers: what to keep, what to sell, and what it makes</sub></td>
-    <td align="center" width="50%"><img src="docs/images/hub-market.webp" alt="Market check"><br><b>Market</b><br><sub>Fair prices from real trades, trends and odd trades flagged</sub></td>
+    <td align="center" width="50%"><img src="docs/images/hub-market.webp" alt="Market check"><br><b>Market</b><br><sub>Fair prices from real trades, how fast items sell, false listings flagged</sub></td>
   </tr>
   <tr>
     <td align="center" width="50%"><img src="docs/images/hub-calc.webp" alt="Training calculator"><br><b>Training calculator</b><br><sub>Check a focus jump session by session, calibrated to your own gains</sub></td>

@@ -137,15 +137,15 @@ function renderMaterials() {
     return { ...x, p, net: mv != null ? Math.floor(mv * (1 - tax)) : null, mer: merchantPrice(p, x.inv), adv: x.inv ? NT.items.advise(x.inv, cfg) : null };
   });
 
-  let sellCount = 0, sellBest = 0, sellAsk = 0, kinds = 0, keepKinds = 0;
+  let sellCount = 0, sellBest = 0, sellAsk = 0, kinds = 0, keepKinds = 0, listKinds = 0;
   for (const x of items) {
     if (!x.adv) continue;
-    if (x.adv.sell && x.inv.tradable !== false) { kinds++; sellCount += x.adv.sell; sellBest += NT.sellNow(x.p, x.inv, cfg) * x.adv.sell; sellAsk += Math.max(x.net ?? 0, x.mer ?? 0) * x.adv.sell; }
+    if (x.adv.sell && x.inv.tradable !== false) { kinds++; sellCount += x.adv.sell; const pl = NT.sellPlan(x.p, x.inv, cfg, x.adv.sell); sellBest += pl.total; sellAsk += (x.mer || 0) * x.adv.sell; if (pl.listQty) listKinds++; }
     else if (x.adv.keep) keepKinds++;
   }
   $('#sum').innerHTML = inv?.items?.length
     ? `<div><i>Safe to sell</i><b>${sellCount}</b> <span class="muted">items · ${kinds} kinds</span></div>
-       <div><i>Worth (merchants, buy orders, proven prices)</i><b style="color:var(--gold2)">${fmtNum(sellBest)}g</b>${sellAsk > sellBest * 1.2 ? ` <span class="muted">· up to ${fmtNum(sellAsk)}g if they sell at today's asks</span>` : ''}</div>
+       <div><i>Realistic value</i><b style="color:var(--gold2)">${fmtNum(sellBest)}g</b> <span class="muted">· ${fmtNum(sellAsk)}g if all to merchants${listKinds ? ` · ${listKinds} kind${listKinds > 1 ? 's' : ''} worth listing` : ' · nothing sells fast enough to list'}</span></div>
        <div><i>Keeping</i><b>${keepKinds}</b> <span class="muted">kinds</span></div>`
     : `<div><i>Your inventory</i><b>not read yet</b> <span class="muted">– open the Inventory once to personalise this list</span></div>`;
   const tn = NT.items.trackedNeeds();
@@ -160,7 +160,7 @@ function renderMaterials() {
     if (trackedOnly) list = list.filter((x) => tn[x.name]);
     if (q) list = list.filter((x) => (x.name + ' ' + x.src.text + ' ' + x.uses.map((u) => u.use + ' ' + (u.effect || '')).join(' ')).toLowerCase().includes(q));
     if (!list.length) continue;
-    const val = (x) => Math.max(x.net ?? 0, x.mer ?? 0);
+    const val = (x) => (x.p || x.mer != null) ? NT.sellNow(x.p, x.inv, cfg) : 0;
     const srt = sortBy.materials;
     list.sort(srt === 'value' ? (a, b) => val(b) - val(a) : srt === 'cheap' ? (a, b) => (val(a) || Infinity) - (val(b) || Infinity)
       : srt === 'stage' ? (a, b) => (a.src.level ?? 999) - (b.src.level ?? 999) || a.name.localeCompare(b.name)
@@ -173,6 +173,14 @@ function renderMaterials() {
   return h || '<div class="empty">Nothing matches.</div>';
 }
 
+// market price only when it is backed by real sales; a lone ask is shown as such, never as a price
+function priceLine(x) {
+  const a = x.p ? NT.assessMarket(x.p) : null; if (!a) return '';
+  if (a.phantom) return `<span class="bad" title="${esc(fairTip(x.p))}">⚠ ask ${fmtNum(a.ask)}g not real</span>`;
+  if (!a.fair) return a.ask ? `<span class="muted" title="No real trades yet">ask ${fmtNum(a.ask)}g · unproven</span>` : '';
+  const net = x.net != null ? fmtNum(x.net) + 'g after tax' : '';
+  return `<span title="${esc(fairTip(x.p))}">Market <b>${net}</b> · ${a.sold7}/wk${a.flags.includes('slow') ? ' <span class="muted">(slow)</span>' : ''}</span>`;
+}
 function verdictChip(p) {
   const a = p ? NT.assessMarket(p) : null; if (!a) return '';
   const V = NT.VERDICTS[a.verdict];
@@ -217,7 +225,7 @@ function materialCard(x) {
     ${tq ? `<div class="trk">🎯 Tracked recipes need <b>${tq}</b> · you have ${x.inv?.qty || 0}${(x.inv?.qty || 0) >= tq ? ' ✓' : ''}</div>` : ''}
     ${a ? `<div class="adv">${a.sell ? `<span class="pill sell">Sell ${a.sell}</span>` : ''}${a.keep ? `<span class="pill keep">${a.all ? 'Keep all' : 'Keep ' + a.keep}</span>` : ''}${a.why.length ? `<span class="why">${esc(a.why.join('; '))}</span>` : ''}</div>` : ''}
     ${chips || mission ? `<div><div class="makes-l">${chips ? 'Makes' : 'Used for'}</div><div class="makes">${chips}${mission}</div></div>` : ''}
-    ${x.net != null || x.mer != null ? `<div class="price">${verdictChip(x.p)}${x.net != null ? `<span title="${esc(fairTip(x.p))}">Market <b>${fmtNum(x.net)}g</b> after tax</span>` : ''}${x.mer != null ? `<span>Merchants ${fmtNum(x.mer)}g</span>` : ''}<a href="#" data-open="${esc(idOf(x.name) || x.inv?.id ? `market?view=${x.inv?.id || idOf(x.name)}` : 'market')}">Market ↗</a></div>` : ''}
+    ${x.net != null || x.mer != null ? `<div class="price">${verdictChip(x.p)}${priceLine(x)}${x.mer != null ? `<span>Merchants ${fmtNum(x.mer)}g</span>` : ''}<a href="#" data-open="${esc(idOf(x.name) || x.inv?.id ? `market?view=${x.inv?.id || idOf(x.name)}` : 'market')}">Market ↗</a></div>` : ''}
   </div>`;
 }
 

@@ -2,6 +2,12 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.30.0
+- Sell advice rebuilt around how fast an item really sells. A cheapest ask is no longer a price on its own: NullTools now needs real trades behind it and looks at units sold per day over the last week. Starter-monster loot that only sells a few per week (or has a single hopeful listing) goes to **merchants**, with the reason shown ("only 3 sold in 7 days – too slow to list").
+- New "→ List N on Marketplace · ~Nd" suggestion for what does sell: it only recommends as many as should clear within your chosen window (Settings → "Only suggest listing what should sell within this many days", default 14), sells the rest to merchants, and uses buy orders first when they pay more.
+- False listings are flagged: "⚠ ask not backed by sales" on the market list, "⚠ Possible false listings" and per-offer "⚠ 3.2× – not real" tags on item pages. Slow sellers and heavy oversupply ("40 listed · 6/wk") are marked too.
+- Inventory totals, the popup, the hub's tier list and the Items tab now show a realistic value (merchants for slow items, Marketplace only for proven sellers) next to the all-merchants total. The planners (hunting, crafting, happy jump) value loot the same way.
+
 ## 0.29.0
 - Happy jump now plans for the Dawnbreak Elixir (the Guild's reward for finishing a day of missions). It fills energy and focus to max but never above, so the planner shows it as a free second training round after Train max (sessions and stats), the "Happy jump ready" tip reminds you to drink it afterwards, and the how-it-works guide has the extra step. The kit choice itself is unchanged.
 
