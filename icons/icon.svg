@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2d20"/><stop offset="1" stop-color="#1c1510"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6d98e"/><stop offset=".45" stop-color="#d9a441"/><stop offset="1" stop-color="#8a5f22"/>
+    </linearGradient>
+    <radialGradient id="face" cx=".42" cy=".36" r=".75">
+      <stop offset="0" stop-color="#e8bf62"/><stop offset=".6" stop-color="#c58f35"/><stop offset="1" stop-color="#7d5420"/>
+    </radialGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".55"/></filter>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bg)"/>
+  <rect x="26" y="26" width="460" height="460" rx="98" fill="none" stroke="url(#brass)" stroke-width="10"/>
+  <!-- compass spokes -->
+  <g stroke="url(#brass)" stroke-width="22" stroke-linecap="round">
+    <line x1="112" y1="112" x2="400" y2="400"/><line x1="400" y1="112" x2="112" y2="400"/>
+  </g>
+  <g fill="url(#brass)">
+    <path d="M256 54 L276 120 L256 108 L236 120 Z"/><path d="M256 458 L276 392 L256 404 L236 392 Z"/>
+    <path d="M54 256 L120 236 L108 256 L120 276 Z"/><path d="M458 256 L392 236 L404 256 L392 276 Z"/>
+  </g>
+  <!-- medallion -->
+  <g filter="url(#sh)">
+    <circle cx="256" cy="256" r="124" fill="#241b13"/>
+    <circle cx="256" cy="256" r="124" fill="none" stroke="url(#brass)" stroke-width="12"/>
+    <circle cx="256" cy="256" r="104" fill="url(#face)"/>
+    <circle cx="256" cy="256" r="104" fill="none" stroke="#5c3d16" stroke-width="3" opacity=".7"/>
+  </g>
+  <!-- N -->
+  <path d="M196 326 V186 h26 l68 92 V186 h26 v140 h-26 l-68 -92 v92 Z" fill="#20180f"/>
+  <path d="M196 326 V186 h26 l68 92 V186 h26 v140 h-26 l-68 -92 v92 Z" fill="none" stroke="#f6d98e" stroke-width="2" opacity=".35" transform="translate(-1 -2)"/>
+</svg>
