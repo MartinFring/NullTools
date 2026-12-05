@@ -86,7 +86,7 @@ function render() {
   // ---- planner: best next things ----
   if (cfg.mods.planner !== false) {
     try {
-      NT.items.useCatalog(data[KEYS.shops]); NT.items.setTracked(data[KEYS.tracked]); NT.planner.setFocusPoints(data[KEYS.focusPts]);
+      NT.items.useCatalog(data[KEYS.shops]); NT.items.setTracked(data[KEYS.tracked], data[KEYS.inventory]); NT.planner.setFocusPoints(data[KEYS.focusPts]);
       const byName = {}; for (const p of Object.values(data[KEYS.prices] || {})) if (p?.name) byName[p.name] = p;
       const taxR = taxRate(cfg);
       const invBy = {}; for (const it of data[KEYS.inventory]?.items || []) invBy[it.name] = it;
@@ -203,7 +203,7 @@ function render() {
       <div class="grid2"><div class="stat"><i>Marketplace (after tax)</i><b>${fmtNum(mkt)}g</b></div>
       <div class="stat"><i>Merchants</i><b>${fmtNum(mer)}g</b>${missing ? ` <span class="muted">${missing} unpriced</span>` : ''}</div></div>`;
     if (cfg.mods.items !== false) {
-      NT.items.useCatalog(data[KEYS.shops]); NT.items.setTracked(data[KEYS.tracked]);
+      NT.items.useCatalog(data[KEYS.shops]); NT.items.setTracked(data[KEYS.tracked], data[KEYS.inventory]);
       let sellN = 0, sellG = 0;
       for (const it of inv.items.filter((i) => i.tradable && NT.items.isMaterial(i))) {
         const a = NT.items.advise(it, cfg); if (!a.sell) continue;

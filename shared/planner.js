@@ -523,7 +523,7 @@
     return { kind: 'loot', where: (ls.text || 'monster loot') + (far ? ' – too high for now, try the Marketplace' : ''), courage: null, link: far ? 'market' : 'hunting-grounds', open: !far };
   }
   function craftTargets(ctx, { have, hunts, gathers, level, tp, hj }) {
-    const tracked = new Set(Object.values(NT.items.TRACKED || {}).map((t) => t.name));
+    const tracked = new Set(NT.items.openTracked().map((t) => t.name));
     const out = [];
     const build = (r, { qty = 1, why = '', icon = '🛠', label = null, gold = null, planned = false } = {}) => {
       const needs = (r.needs || []).filter((n) => !/^(Worn|Journeyman's|Artisan's|Master's) /.test(n.name));
@@ -548,10 +548,10 @@
       for (const p of B.items) { const need = Math.max(0, p.n - (have[p.name] || 0)); if (need) out.push(build(p.r, { qty: need, icon: p.kind === 'tonic' ? '⚡' : '🎯', label: 'Happy jump', why: `${p.n} for the jump, you have ${have[p.name] || 0}`, planned: true })); }
     }
     // 3. recipes you track
-    for (const t of Object.values(NT.items.TRACKED || {})) {
+    for (const t of NT.items.openTracked()) {
       if (out.some((c) => c.r.name === t.name)) continue;
       const r = (ctx.recipes || []).find((x) => x.name === t.name) || { ...t };
-      out.push(build(r, { qty: t.qty || 1, icon: '🛠', label: 'Tracked' }));
+      out.push(build(r, { qty: NT.items.trackLeft(t), icon: '🛠', label: 'Tracked' }));
     }
     return out;
   }
@@ -673,7 +673,7 @@
       else if (level >= 8 && gold >= 2000) add({ cat: 'money', icon: '🏦', title: 'Newcomer protection ends at level 10', why: `You're Lv ${level} carrying ${NT.fmtNum(gold)}g – get used to banking it before then.`, link: 'bank', score: 35 });
     }
     // tracked recipes ready
-    for (const t of Object.values(NT.items.TRACKED || {})) {
+    for (const t of NT.items.openTracked()) {
       if (!t.needs?.length) continue;
       const n = Math.min(...t.needs.map((x) => Math.floor((have[x.name] || 0) / x.qty)));
       const g0 = NT.items.goldOf(t.price) || 0;

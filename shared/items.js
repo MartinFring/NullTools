@@ -397,10 +397,18 @@
 
   /* ---------- tracked recipes → farming list ---------- */
   let TRACKED = {};    // key -> { qty, name, needs:[{name,qty}] }
-  const setTracked = (t) => { TRACKED = t || {}; };
+  // what you own, so the list knows what's still to get (null until an inventory has been read)
+  let HAVE = null;
+  const setHave = (inv) => { if (!inv?.items) return; HAVE = {}; for (const it of inv.items) HAVE[it.name] = (HAVE[it.name] || 0) + (it.qty || 0); };
+  const setTracked = (t, inv) => { TRACKED = t || {}; if (inv) setHave(inv); };
+  const ownedOf = (name) => (HAVE ? HAVE[name] || 0 : 0);
+  const trackLeft = (t) => Math.max(0, (t.qty || 1) - ownedOf(t.name));   // how many you still need
+  const isObtained = (t) => !!HAVE && trackLeft(t) === 0;
+  const openTracked = (T = TRACKED) => Object.values(T || {}).filter((t) => !isObtained(t));
   function trackedNeeds() {   // material name -> total qty wanted
     const m = {};
-    for (const t of Object.values(TRACKED)) for (const n of t.needs || []) m[n.name] = (m[n.name] || 0) + n.qty * (t.qty || 1);
+    // only for what you still have to make – an obtained item needs no more materials
+    for (const t of Object.values(TRACKED)) { const left = trackLeft(t); if (left) for (const n of t.needs || []) m[n.name] = (m[n.name] || 0) + n.qty * left; }
     return m;
   }
   function farmList({ have = {}, skills, level, priceOf } = {}) {
@@ -460,5 +468,5 @@
     return out;
   }
 
-  NT.items = { explain, trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, setTracked, trackedNeeds, farmList, get TRACKED() { return TRACKED; }, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, TIERS, useCatalog, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial, get USES() { return USES; } };
+  NT.items = { explain, setHave, ownedOf, trackLeft, isObtained, openTracked, trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, setTracked, trackedNeeds, farmList, get TRACKED() { return TRACKED; }, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, TIERS, useCatalog, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial, get USES() { return USES; } };
 })(typeof self !== 'undefined' ? self : this);

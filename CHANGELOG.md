@@ -2,6 +2,10 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.28.1
+- Tracking list now notices when you've got everything: the Shops "Tracking list" tab counts and shows only what's still to get (obtained items appear as green "Obtained" chips below), badges and buttons switch to "✓ Obtained", and it all updates the moment your inventory changes.
+- Obtained items no longer ask for materials: farm lists, material reserves, craft targets and "materials ready" planner tips only count what you still need. Quantity boxes in the Tracking list tab pre-fill with the amount still missing.
+
 ## 0.28.0
 - Item tooltips: hover (or tab to) an item on your Inventory page, in the window's Items, Inventory and Tracker tabs, or on a Materials card in the hub to see what it's used for, its S–C grade and why it got that grade, where it drops or is gathered, how many you should keep, and what consumables do.
 

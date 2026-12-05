@@ -36,6 +36,7 @@
     try { chrome.storage.local.set({ [k]: v }).catch((e) => { if (isGone(e)) shutdown(); }); } catch (e) { if (isGone(e)) shutdown(); else throw e; }
   };
   let cfg = mergeCfg(cache[KEYS.cfg]);
+  self.NT.items.setTracked(cache[KEYS.tracked], cache[KEYS.inventory]);   // so badges know what you already own from the first paint
   self.NT.setMarketOpts(cfg);
   chrome.storage.onChanged.addListener((ch, area) => {
     if (area !== 'local' || dead) return;
@@ -50,7 +51,7 @@
       for (const k of ['theme', 'accent', 'hfont', 'bfont', 'density', 'corners', 'icons']) if (n[k] && n[k] !== ui[k]) { ui[k] = n[k]; changed = true; }
       if (changed && win) { applyLook(); if (!win.querySelector('.menu').hidden) renderMenu(); }
     });
-    if (ch[KEYS.tracked]) { self.NT.items.setTracked(cache[KEYS.tracked]); planCache = null; if (/^\/shops\//.test(location.pathname) && typeof shopTrackButtons === 'function') safe(shopTrackButtons); if (typeof markTracked === 'function' && /^\/(shops|inventory|market)/.test(location.pathname)) safe(() => markTracked()); const nt = document.querySelector('.tab.nt-tab'); if (nt) { const n = Object.keys(cache[KEYS.tracked] || {}).length; nt.innerHTML = `${self.NT.ICONS ? self.NT.ICONS.span('xp') : ''}Tracking list${n ? ` (${n})` : ''}`; } }
+    if (ch[KEYS.tracked] || ch[KEYS.inventory]) { self.NT.items.setTracked(cache[KEYS.tracked], cache[KEYS.inventory]); planCache = null; if (typeof refreshTrackUi === 'function') safe(refreshTrackUi); }
     if (ch[KEYS.fights]) fights = cache[KEYS.fights] || {};
     if (ch[KEYS.icons]) icons = normIcons(cache[KEYS.icons]);
     if (ch[KEYS.prices] || ch[KEYS.inventory]) safe(marketEnhance);
@@ -312,7 +313,7 @@
   const pill = (txt, color, title) => `<span title="${esc(title || '')}" style="${pillCss};border-color:${color};color:${color}">${txt}</span>`;
 
   function decorateInventory() {
-    self.NT.items.useCatalog(load(KEYS.shops)); self.NT.items.setTracked(load(KEYS.tracked));
+    self.NT.items.useCatalog(load(KEYS.shops)); self.NT.items.setTracked(load(KEYS.tracked), load(KEYS.inventory));
     const inv = load(KEYS.inventory, { items: [] });
     const byId = Object.fromEntries((inv.items || []).map((i) => [i.id, i]));
     let totMarket = 0, totMer = 0, missing = 0, gain = 0;
@@ -647,7 +648,9 @@
 
   /* "In tracking list" badge on every item the list holds – shop cards, Inventory rows, Marketplace rows and item pages */
   const STAR = () => (self.NT.ICONS ? self.NT.ICONS.span('xp') : '★');
-  const trkBadge = (q) => `<span class="nt-trk-badge" title="On your NullTools tracking list${q > 1 ? ` (×${q})` : ''}">${STAR()}In tracking list${q > 1 ? ` ×${q}` : ''}</span>`;
+  const trkBadge = (q, done) => done
+    ? `<span class="nt-trk-badge ok" title="On your NullTools tracking list and you have all ${q} – clear it in the Tracker tab">${self.NT.ICONS ? self.NT.ICONS.span('done') : '✓'}Obtained${q > 1 ? ` ×${q}` : ''}</span>`
+    : `<span class="nt-trk-badge" title="On your NullTools tracking list${q > 1 ? ` (×${q})` : ''}">${STAR()}In tracking list${q > 1 ? ` ×${q}` : ''}</span>`;
   function pageTrkCss() {
     if (document.getElementById('nt-trk-css')) return;
     const st = document.createElement('style'); st.id = 'nt-trk-css';
@@ -658,16 +661,28 @@
       .nt-trk-badge{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px 1px 5px;border-radius:9px;font-size:11px;font-weight:600;line-height:1.5;vertical-align:2px;
         color:#f0d08a;background:rgba(224,180,90,.14);border:1px solid rgba(224,180,90,.45);white-space:nowrap;font-family:inherit;letter-spacing:0;text-transform:none}
       .nt-trk-badge .ni{width:12px;height:12px}
+      .nt-trk-badge.ok{color:#9be07a;background:rgba(143,209,111,.12);border-color:rgba(143,209,111,.5)}
+      .nt-trkb.ok{border-color:#8fd16f;color:#b6ec98;box-shadow:inset 0 0 0 1px #8fd16f}
+      .nt-trk-done{margin:14px 0 4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
       form.shop-item{position:relative} form.shop-item>.nt-trk-badge{position:absolute;top:10px;right:10px;margin:0}
       .tab.nt-tab{display:inline-flex;align-items:center;gap:6px} .tab.nt-tab .ni{width:15px;height:15px}
       .nt-trk-empty{padding:18px;opacity:.85}`;
     document.head.appendChild(st);
   }
+  // name -> tracking entry, and whether you already have it all
+  const trkInfo = (T, name) => { const q = self.NT.items.trackedQty(T, name); if (!q) return null;
+    const t = Object.values(T).find((x) => x.name === name) || { name, qty: q }; return { q, done: self.NT.items.isObtained(t), have: self.NT.items.ownedOf(name) }; };
+  const trkTabLabel = () => { const n = self.NT.items.openTracked(load(KEYS.tracked, {})).length; return `${STAR()}Tracking list${n ? ` (${n})` : ''}`; };
+  function refreshTrackUi() {
+    if (/^\/shops\//.test(location.pathname)) { shopTrackButtons(); const nt = document.querySelector('.tab.nt-tab'); if (nt) nt.innerHTML = trkTabLabel();
+      if (location.hash === '#nt-tracked' && document.querySelector('.nt-trk-panel')) showTrackPanel(); }
+    if (/^\/(shops|inventory|market)/.test(location.pathname)) markTracked();
+  }
   function markTracked(root = document) {
     pageTrkCss();
-    const T = load(KEYS.tracked, {}) || {}, q = (n) => self.NT.items.trackedQty(T, n);
-    root.querySelectorAll('.nt-trk-badge').forEach((b) => b.remove());
-    const put = (el, name, where = 'afterend') => { const n = q(name); if (n && el) el.insertAdjacentHTML(where, trkBadge(n)); };
+    const T = load(KEYS.tracked, {}) || {};
+    root.querySelectorAll('.nt-trk-badge:not(.nt-trk-chip)').forEach((b) => b.remove());
+    const put = (el, name, where = 'afterend') => { const i = trkInfo(T, name); if (i && el) el.insertAdjacentHTML(where, trkBadge(i.q, i.done)); };
     for (const f of root.querySelectorAll('form.shop-item')) put(f, f.querySelector('h3')?.textContent.trim(), 'afterbegin');
     for (const b of root.querySelectorAll('.item-row .item-info > b')) put(b, b.textContent.trim());
     for (const b of root.querySelectorAll('table.market-browse td:first-child a b')) put(b.parentElement, b.textContent.trim());
@@ -678,9 +693,8 @@
    * The cards are the game's own Buy forms (fetched from each shop page), pointed back at their shop. */
   function shopTrackTab() {
     const tabs = document.querySelector('main .tabs'); if (!tabs || tabs.querySelector('.nt-tab')) return;
-    const T = load(KEYS.tracked, {}) || {}, n = Object.keys(T).length;
     const a = document.createElement('a'); a.className = 'tab nt-tab'; a.href = '#nt-tracked';
-    a.innerHTML = `${STAR()}Tracking list${n ? ` (${n})` : ''}`;
+    a.innerHTML = trkTabLabel(); a.title = 'Everything on your tracking list you still have to get';
     a.addEventListener('click', (e) => { e.preventDefault(); history.replaceState(null, '', '#nt-tracked'); showTrackPanel(); });
     tabs.appendChild(a);
     if (location.hash === '#nt-tracked') showTrackPanel();
@@ -693,9 +707,12 @@
     while (el) { if (!el.classList.contains('nt-trk-panel')) { el.dataset.ntHidden = '1'; el.style.display = 'none'; } el = el.nextElementSibling; }
     let panel = document.querySelector('.nt-trk-panel');
     if (!panel) { panel = document.createElement('div'); panel.className = 'nt-trk-panel'; tabs.after(panel); }
-    const T = Object.values(load(KEYS.tracked, {}) || {});
-    if (!T.length) { panel.innerHTML = `<div class="card nt-trk-empty">Nothing on your tracking list yet. Press <b>Add to tracking list</b> under any item's Buy button.</div>`; return; }
-    panel.innerHTML = `<h2 class="section-title">Tracking list</h2><div class="shop-grid shop-grid-4"></div><p class="muted small">Buying from here works like buying in the item's own shop – you'll land on that shop afterwards.</p>`;
+    const all = Object.values(load(KEYS.tracked, {}) || {});
+    if (!all.length) { panel.innerHTML = `<div class="card nt-trk-empty">Nothing on your tracking list yet. Press <b>Add to tracking list</b> under any item's Buy button.</div>`; return; }
+    const T = all.filter((t) => !self.NT.items.isObtained(t)), got = all.filter((t) => self.NT.items.isObtained(t));
+    const gotHtml = got.length ? `<div class="nt-trk-done"><span class="muted small">Obtained:</span>${got.map((t) => `<span class="nt-trk-badge nt-trk-chip ok" style="margin:0">${self.NT.ICONS ? self.NT.ICONS.span('done') : '✓'}${esc(t.name)} ${fmtNum(self.NT.items.ownedOf(t.name))}/${fmtNum(t.qty || 1)}</span>`).join('')}<span class="muted small">– clear them in the NullTools Tracker tab.</span></div>` : '';
+    if (!T.length) { panel.innerHTML = `<h2 class="section-title">Tracking list</h2><div class="card nt-trk-empty">You have everything on your tracking list. 🎉 Clear it in the NullTools <b>Tracker</b> tab, or add something new with <b>Add to tracking list</b> under any Buy button.</div>${gotHtml}`; return; }
+    panel.innerHTML = `<h2 class="section-title">Tracking list</h2><div class="shop-grid shop-grid-4"></div>${gotHtml}<p class="muted small">Buying from here works like buying in the item's own shop – you'll land on that shop afterwards.</p>`;
     const grid = panel.querySelector('.shop-grid');
     const byPath = {};
     for (const t of T) (byPath[t.path || ''] ||= []).push(t);
@@ -708,7 +725,7 @@
           const f = document.importNode(form, true);
           f.setAttribute('action', abs(p));
           f.querySelectorAll('img[src]').forEach((im) => im.setAttribute('src', abs(im.getAttribute('src'))));
-          const qty = f.querySelector('input[name="qty"]'); if (qty) qty.value = Math.max(1, t.qty || 1);
+          const qty = f.querySelector('input[name="qty"]'); if (qty) qty.value = Math.max(1, self.NT.items.trackLeft(t) || t.qty || 1);
           grid.appendChild(f);
         } else {
           grid.insertAdjacentHTML('beforeend', `<div class="card shop-item"><h3>${esc(t.name)}</h3><p class="muted small">Couldn't load its shop card.</p><a class="btn" href="${esc(abs((t.path || 'shops') + (t.id ? '#nt-item-' + t.id : '')))}">Open its shop</a></div>`);
@@ -738,10 +755,10 @@
         });
         row.appendChild(b);
       }
-      const q = self.NT.items.trackedQty(T, name);
-      b.classList.toggle('on', !!q); b.setAttribute('aria-pressed', !!q);
-      b.title = q ? `On your tracking list (×${q}). Click to remove it.` : 'Add to your tracking list, at the amount in the box';
-      b.innerHTML = `${self.NT.ICONS ? self.NT.ICONS.span('xp') : ''}${q ? `On tracking list ×${q}` : 'Add to tracking list'}`;
+      const i = trkInfo(T, name), q = i?.q || 0;
+      b.classList.toggle('on', !!q && !i.done); b.classList.toggle('ok', !!i?.done); b.setAttribute('aria-pressed', !!q);
+      b.title = i?.done ? `You have all ${q} (${fmtNum(i.have)} in your inventory). Click to take it off your list.` : q ? `On your tracking list (×${q}, you have ${fmtNum(i.have)}). Click to remove it.` : 'Add to your tracking list, at the amount in the box';
+      b.innerHTML = i?.done ? `${self.NT.ICONS ? self.NT.ICONS.span('done') : '✓'}Obtained ×${q}` : `${self.NT.ICONS ? self.NT.ICONS.span('xp') : ''}${q ? `On tracking list ×${q}` : 'Add to tracking list'}`;
     }
   }
 
@@ -858,7 +875,7 @@
   }
 
   function renderItemsTab() {
-    self.NT.items.useCatalog(load(KEYS.shops)); self.NT.items.setTracked(load(KEYS.tracked));
+    self.NT.items.useCatalog(load(KEYS.shops)); self.NT.items.setTracked(load(KEYS.tracked), load(KEYS.inventory));
     const inv = load(KEYS.inventory);
     if (!inv?.items?.length) return '<div class="empty">Open your Inventory once so NullTools knows what you carry.</div>';
     const rows = inv.items.filter((i) => self.NT.items.isMaterial(i)).map((it) => {
@@ -883,7 +900,7 @@
   let planCache = null;
   function plannerNow() {
     if (planCache && Date.now() - planCache.at < 15000) return planCache.P;
-    self.NT.items.useCatalog(load(KEYS.shops)); self.NT.items.setTracked(load(KEYS.tracked)); self.NT.planner.setFocusPoints(load(KEYS.focusPts));
+    self.NT.items.useCatalog(load(KEYS.shops)); self.NT.items.setTracked(load(KEYS.tracked), load(KEYS.inventory)); self.NT.planner.setFocusPoints(load(KEYS.focusPts));
     const byName = {}; for (const p of Object.values(prices())) if (p?.name) byName[p.name] = p;
     const tax = taxRate(cfg);
     const invBy = {}; for (const it of load(KEYS.inventory)?.items || []) invBy[it.name] = it;
