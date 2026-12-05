@@ -2,6 +2,13 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.36.0
+- **Your goals steer the plan.** New **Goals → My goals**: put Training, Hunting & travel, Gathering, Gold & selling, Crafting & gear, XP & level and Deeds & missions in your own order, and suggestions for your top priorities come first. The default follows a normal day: spend energy, spend courage, then deal with what you got. Press **Change order** to move them; the ↑ ↓ buttons hide again with Done.
+- **I don't do.** Tick Hunting, Gathering, Crafting & forging, Happy jumps or Banking and NullTools stops suggesting them. "Spend courage" then only points where you actually go.
+- **Ignore a suggestion.** Every suggestion on Now and in Plan has a **⋯** button: **Ignore this suggestion** hides it (with Undo), **Change my goals** opens My goals. Ignored suggestions are listed in My goals with **Turn on** to bring them back, any time.
+- The popup and the full planner follow the same goals.
+- **Reset my goals** puts everything back to the default, with Undo.
+
 ## 0.35.0
 - **Four sections, one per question.** The window is now **Now** (what should I do now?), **Goals** (Plan, Tracked, Missions, Deeds: what you're working toward), **Items** (Bag, Sell or keep, Market: what to do with your stuff) and **Log** (Fights, Stats). Market now lives under Items, and Tracked moved to Goals. "Today" is now called "Plan".
 - **✎ Customise.** Press ✎ in the title bar to arrange the window your way: move sections and the cards on Now up or down, and hide any section, view or card. The buttons only show while ✎ is on; press Done to put them away. Now always stays.

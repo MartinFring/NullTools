@@ -64,9 +64,10 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
 - **In-game window** (draggable, resizable, dockable):
   - four sections, one per question, in a side rail with badges (along the bottom on a phone):
     - **Now** (what should I do now?): a Next-up card, bar tiles, status chips and the training line
-    - **Goals** (what am I working toward?): Plan (the planner), Tracked (your shopping / tracking list), Guild missions, Deeds
+    - **Goals** (what am I working toward?): Plan (the planner), My goals (your priority order, what you never do, and suggestions you ignored), Tracked (your shopping / tracking list), Guild missions, Deeds
     - **Items** (what do I do with my stuff?): Bag (inventory & travel pack: pack, unpack, pin, loadouts), Sell or keep, Market (what is worth listing, buy orders that beat merchants, and real deals)
     - **Log** (how am I doing?): Fights (loot log) and Stats (gold, XP and loot per hour, gold per day, best monsters)
+  - **⋯ on every suggestion:** ignore it (with Undo) or change your goals; the planner, popup and hub all follow your priorities
   - **✎ Customise** (title bar): move sections and Now cards with ↑ ↓, hide any section, view or card, turn the keep/sell tags off, reset with undo. The buttons only show while ✎ is on.
   - **Settings** (⚙ in the title bar) right in the window: look, window size and position
   - item tooltips: hover any material or consumable for what it's used for, its S–C grade and why

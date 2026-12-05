@@ -569,6 +569,45 @@
     return out;
   }
 
+  /* ---------- your goals steer the plan (v0.36) ----------
+   * Order of say: what you never do is removed, then what you ignored, then your priority order lifts suggestions,
+   * and NullTools' own score only decides between them. Default priorities follow the daily loop:
+   * spend energy (train), spend courage (hunt, travel or gather), then deal with what it gave you. */
+  const PRIO = [['train', 'Training'], ['hunt', 'Hunting & travel'], ['gather', 'Gathering'], ['gold', 'Gold & selling'], ['craft', 'Crafting & gear'], ['xp', 'XP & level'], ['deeds', 'Deeds & missions']];
+  const SKIP = [['hunt', 'Hunting'], ['gather', 'Gathering'], ['craft', 'Crafting & forging'], ['jump', 'Happy jumps'], ['bank', 'Banking']];
+  function areaOf(r) {
+    const t = r.title || '';
+    if (/^Happy jump|^Train\b|^Learn /.test(t)) return 'train';
+    if (r.icon === '⭐') return 'xp';
+    if (r.cat === 'hunt' || r.icon === '🔥' || r.icon === '❤') return 'hunt';
+    if (r.cat === 'gather') return 'gather';
+    if (r.cat === 'money') return 'gold';
+    if (r.cat === 'craft' || r.cat === 'upgrade' || r.icon === '🔧') return 'craft';
+    if (r.cat === 'missions' || r.cat === 'deeds' || r.icon === '📜') return 'deeds';
+    return null;
+  }
+  // a suggestion keeps its key while its numbers change ("Train – energy 80/100" and "… 100/100" are the same suggestion)
+  const recKey = (r) => String((r.cat || '') + ':' + (r.title || '')).replace(/\d[\d,.]*/g, '#');
+  const prioOf = (goals) => { const ks = PRIO.map(([k]) => k); const o = (goals?.prio || []).filter((k) => ks.includes(k)); for (const k of ks) if (!o.includes(k)) o.push(k); return o; };
+  function skipped(r, skip) {
+    if (!skip) return false;
+    if (skip.jump && /^Happy jump/.test(r.title || '')) return true;
+    if (skip.bank && r.icon === '🏦') return true;
+    if (skip.hunt && (r.cat === 'hunt')) return true;
+    if (skip.gather && r.cat === 'gather') return true;
+    if (skip.craft && (r.cat === 'craft' || /^(Forge|Prepare|Make) /.test(r.title || ''))) return true;
+    return false;
+  }
+  function steer(recs, goals) {
+    const order = prioOf(goals), n = order.length, ign = new Set((goals?.ignored || []).map((x) => x.key)), skip = goals?.skip || {};
+    for (let i = recs.length - 1; i >= 0; i--) {
+      const r = recs[i]; r.key = recKey(r); r.area = areaOf(r);
+      if (ign.has(r.key) || skipped(r, skip)) { recs.splice(i, 1); continue; }
+      const idx = r.area ? order.indexOf(r.area) : -1;
+      if (idx >= 0) { r.score += (n - 1 - idx) * 4; r.prio = PRIO.find(([k]) => k === r.area)[1]; r.prioRank = idx + 1; }
+    }
+  }
+
   /* ---------- the plan ---------- */
   function plan(ctx) {
     const recs = [];
@@ -603,7 +642,9 @@
         link: 'training-hall', score: 96 });
     } else if (en && en.pct >= 0.8) add({ cat: 'now', icon: '🏋', title: `Train – energy ${en.cur}/${en.max}`, why: `Stats decide every fight and training is the only way to raise them. ${Math.floor(en.cur / 5)} sessions available (5 energy each)${fo && fo.cur > fo.max ? ' – your focus is above max, train before the next quarter hour' : ''}.`, link: 'training-hall', score: 95 - (1 - en.pct) * 30 });
     if (co && co.pct >= 0.8) {
-      const target = bestGold && bestSpot && bestSpot.vpc > bestGold.gpc ? `gather at ${bestSpot.spot}` : bestGold ? `hunt ${bestGold.name}` : bestSpot ? `hunt, or gather at ${bestSpot.spot}` : 'hunt or gather';
+      const sk = ctx.goals?.skip || {};   // what you don't do is never the target
+      const g0 = sk.hunt ? null : bestGold, s0 = sk.gather ? null : bestSpot;
+      const target = g0 && s0 && s0.vpc > g0.gpc ? `gather at ${s0.spot}` : g0 ? `hunt ${g0.name}` : s0 ? (sk.hunt ? `gather at ${s0.spot}` : `hunt, or gather at ${s0.spot}`) : sk.gather ? 'hunt' : sk.hunt ? 'gather' : 'hunt or gather';
       add({ cat: 'now', icon: '🔥', title: `Spend courage – ${co.cur}/${co.max}: ${target}`, why: 'Courage refills every 5 minutes; a full bar is wasted regen.', link: /gather/.test(target) ? 'gathering' : 'hunting-grounds', score: 90 - (1 - co.pct) * 30 });
     }
     if (he && he.pct < 0.4 && co && co.cur >= 5) add({ cat: 'now', icon: '❤', title: `Heal before hunting – health ${he.cur}/${he.max}`, why: 'A loss sends you to the Temple to wait. Drink a draught or wait for regen.', link: 'inventory', score: 80 });
@@ -713,6 +754,7 @@
       else if (r.icon === '🔥') r.short = 'A full bar wastes regen – it refills every 5 minutes';
       else if (r.icon === '🪙') r.short = 'Spare items nothing you track or craft needs';
     }
+    steer(recs, ctx.goals);
     recs.sort((a, b) => b.score - a.score);
     const nextHunt = recs.find((r) => r.icon === '🧭') || null;
     return { recs, hunts, gathers, crafts, train: tp, jump: hj, level, region: curRegion, nextRegion, nextHunt };
@@ -754,5 +796,5 @@
 .nt-why{color:var(--soft2)} .nt-why .nt-gd{color:var(--soft);font-weight:600}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
-  NT.planner = { slotsFor, setFocusPoints, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  NT.planner = { PRIO, SKIP, prioOf, recKey, areaOf, steer, slotsFor, setFocusPoints, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);

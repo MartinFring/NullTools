@@ -475,7 +475,7 @@ function plannerCtx() {
     snap: data[KEYS.snap] || {}, fights: data[KEYS.fights] || {}, monsters: data[KEYS.mons] || {}, inv: data[KEYS.inventory],
     valueOf: sellValueFn(), priceOf: (n) => marketValue(prices[n]), gold: goldNow(), skills: mySkills() || {}, catalog: data[KEYS.shops],
     deeds: data[NT.KEYS.deeds]?.list || null, deedHist: data[NT.KEYS.deedHist] || {}, guild: data[KEYS.guild], train: data[KEYS.train], cal: data[KEYS.cal], boons: data[KEYS.boons],
-    recipes: recipeList(), cfg,
+    recipes: recipeList(), cfg, goals: data[KEYS.goals],
   };
 }
 function renderPlanner() {

@@ -19,7 +19,7 @@
     const recipes = Object.values(load(KEYS.shops)?.items || {}).map((it) => ({ ...it, effect: self.NT.items.shortEffect(it) }));
     const P = self.NT.planner.plan({ snap: C.snap || load(KEYS.snap) || {}, fights: C.fights, monsters: load(KEYS.mons, {}), inv: load(KEYS.inventory), valueOf,
       priceOf: (n) => marketValue(byName[n]), gold: load(KEYS.gold)?.g ?? null, skills: load(KEYS.skills)?.skills || {}, catalog: load(KEYS.shops),
-      deeds: load(self.NT.KEYS.deeds)?.list || null, deedHist: load(self.NT.KEYS.deedHist, {}), guild: load(KEYS.guild), train: load(KEYS.train), cal: load(KEYS.cal), boons: load(KEYS.boons), recipes, cfg: C.cfg });
+      deeds: load(self.NT.KEYS.deeds)?.list || null, deedHist: load(self.NT.KEYS.deedHist, {}), guild: load(KEYS.guild), train: load(KEYS.train), cal: load(KEYS.cal), boons: load(KEYS.boons), recipes, cfg: C.cfg, goals: load(KEYS.goals) });
     C.planCache = { at: Date.now(), P };
     return P;
   }
@@ -31,7 +31,7 @@
     let rp;
     const row = (r) => {
       const tl = r.link === 'tool' || r.link === 'tierlist';
-      return `<a class="pl" href="${esc(tl ? '#' : abs(r.link || ''))}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''} title="${esc(r.why)}" data-cat="${esc(r.cat)}">${(rp = PL.recParts(r)).icon}<span class="pm">${rp.title}${rp.why}</span></a>`;
+      return `<div class="plw"><a class="pl" href="${esc(tl ? '#' : abs(r.link || ''))}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''} title="${esc(r.why)}" data-cat="${esc(r.cat)}">${(rp = PL.recParts(r)).icon}<span class="pm">${rp.title}${rp.why}</span></a>${C.rxBtn(r)}</div>`;
     };
     // each section can be hidden to its header (and a one-line summary); remembered per section
     const folded = new Set(ui.plFold || ['Gathering', 'Upgrades & gold']);

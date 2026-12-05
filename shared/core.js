@@ -687,7 +687,7 @@
     cfg: 'nt_cfg', snap: 'nt_snap', ui: 'nt_ui', fights: 'nt_fights', mons: 'nt_monsters',
     missions: 'nt_missions', icons: 'nt_icons', lastSync: 'nt_lastsync',
     prices: 'nt_prices', inventory: 'nt_inventory', fullImport: 'nt_fullimport', syncStatus: 'nt_syncstatus',
-    marketAt: 'nt_market_at', guild: 'nt_guild', shops: 'nt_shops', skills: 'nt_skills', gold: 'nt_gold', tracked: 'nt_tracked', train: 'nt_train', cal: 'nt_cal', focusPts: 'nt_focus_pts', boons: 'nt_boons',
+    marketAt: 'nt_market_at', guild: 'nt_guild', shops: 'nt_shops', skills: 'nt_skills', gold: 'nt_gold', tracked: 'nt_tracked', train: 'nt_train', cal: 'nt_cal', focusPts: 'nt_focus_pts', boons: 'nt_boons', goals: 'nt_goals',
   };
 
   g.NT = {

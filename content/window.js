@@ -11,7 +11,7 @@
   // v0.35: one home per player question – Now (what to do now), Goals (what I work toward), Items (what to do with my stuff), Log (how I'm doing)
   const SECTIONS = [
     ['now', '⏱', 'Now', [['meters', 'Now']]],
-    ['goals', '🎯', 'Goals', [['planner', 'Plan'], ['track', 'Tracked'], ['missions', 'Missions'], ['deeds', 'Deeds']]],
+    ['goals', '🎯', 'Goals', [['planner', 'Plan'], ['mygoals', 'My goals'], ['track', 'Tracked'], ['missions', 'Missions'], ['deeds', 'Deeds']]],
     ['items', '🎒', 'Items', [['bag', 'Bag'], ['items', 'Sell or keep'], ['market', 'Market']]],
     ['log', '📜', 'Log', [['loot', 'Fights'], ['stats', 'Stats']]],
     ['settings', '⚙', 'Settings', [['s_look', 'Look'], ['s_window', 'Window']]],
@@ -303,6 +303,15 @@
   .cz .mrow{margin-top:10px}
   .hidrow{display:block;width:100%;margin-top:8px;padding:7px;border:1px dashed #4a3a25;border-radius:6px;background:none;color:#9c8b6c;font:inherit;font-size:12px;cursor:pointer;text-align:center} .hidrow:hover{color:#f0d08a;border-color:#9b7433}
   .w.mob .cz .zb button{width:36px;height:36px}
+  /* v0.36 – ⋯ on suggestions, My goals */
+  .plw{position:relative;display:flex;align-items:flex-start} .plw>a.pl{flex:1;min-width:0}
+  .rx{flex:none;width:26px;height:26px;margin:4px 0 0 2px;padding:0;border:0;border-radius:6px;background:none;color:#9c8b6c;cursor:pointer;font:inherit;font-size:16px;line-height:1;opacity:.55}
+  .rx:hover,.rx:focus-visible,.plw:hover .rx,.nextup:hover .rx{opacity:1;color:#f0d08a;background:rgba(217,164,65,.12)}
+  .nextup{position:relative} .nextup>.rx{position:absolute;top:6px;right:6px}
+  .rxm{position:absolute;right:0;top:30px;z-index:8;display:flex;flex-direction:column;min-width:200px;background:#2e251c;border:1px solid #9b7433;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.6);padding:4px 0}
+  .rxm button{background:none;border:0;color:#e9dcc4;text-align:left;padding:8px 12px;font:inherit;font-size:12.5px;cursor:pointer} .rxm button:hover,.rxm button:focus-visible{background:#3b2f1c;color:#f0d08a;outline:0}
+  .gz .zr>span{display:flex;align-items:center;gap:8px} .gn{display:inline-block;width:16px;color:#d9a441} .gz .zt{padding:4px 0}
+  .w.mob .rx{width:36px;height:36px} .w.mob .rxm button{min-height:40px}
   /* phone: the sections sit in a bar along the bottom of the sheet, in thumb reach */
   .w.mob .main{flex-direction:column-reverse} .w.mob .col{min-height:0}
   .w.mob .tabs{flex-direction:row;width:auto;border-right:0;border-top:1px solid #3d3020;padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow:visible}
@@ -511,7 +520,7 @@
   function enabledViews(featuresOnly) {
     const m = C.cfg.mods;
     const en = { meters: m.meters || m.focus, planner: m.planner !== false, missions: m.missions !== false, deeds: m.deeds !== false,
-      bag: m.bag !== false, items: m.items !== false, track: m.track !== false, market: C.cfg.market !== false, loot: !!m.loot, stats: !!m.loot,
+      mygoals: m.planner !== false, bag: m.bag !== false, items: m.items !== false, track: m.track !== false, market: C.cfg.market !== false, loot: !!m.loot, stats: !!m.loot,
       s_look: true, s_window: true, s_sections: true };
     if (!featuresOnly) for (const k of ui.hidden || []) if (!k.startsWith('s_')) en[k] = false;
     if (!featuresOnly) for (const sk of ui.hiddenSec || []) if (sk !== 'now') for (const [k] of SECTIONS.find((x) => x[0] === sk)?.[3] || []) en[k] = false;
@@ -628,7 +637,7 @@
     C.win.querySelector('.ebar').style.display = C.edit ? '' : 'none';
     if (C.edit) { const html = customiseHtml(); if (html !== lastHtml) { C.body.innerHTML = html; lastHtml = html; self.NT.ICONS?.iconize(C.body); } return; }
     if (!force && (ui.tab === 'loot' || ui.tab === 'bag') && C.root.activeElement) return; // don't interrupt the dropdown / typing
-    const render = { planner: C.renderPlannerTab, track: C.renderTrackTab, bag: C.renderBagTab, meters: C.renderMeters, missions: C.renderMissionsTab, items: C.renderItemsTab,
+    const render = { mygoals: C.renderGoalsTab, planner: C.renderPlannerTab, track: C.renderTrackTab, bag: C.renderBagTab, meters: C.renderMeters, missions: C.renderMissionsTab, items: C.renderItemsTab,
       deeds: C.renderDeedsTab, loot: C.renderLoot, market: C.renderMarketTab, stats: C.renderStatsTab }[ui.tab];
     const html = render ? render() : settingsHtml(ui.tab);
     if (html !== lastHtml || force) {
