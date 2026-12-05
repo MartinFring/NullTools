@@ -2,6 +2,14 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.35.0
+- **Four sections, one per question.** The window is now **Now** (what should I do now?), **Goals** (Plan, Tracked, Missions, Deeds: what you're working toward), **Items** (Bag, Sell or keep, Market: what to do with your stuff) and **Log** (Fights, Stats). Market now lives under Items, and Tracked moved to Goals. "Today" is now called "Plan".
+- **✎ Customise.** Press ✎ in the title bar to arrange the window your way: move sections and the cards on Now up or down, and hide any section, view or card. The buttons only show while ✎ is on; press Done to put them away. Now always stays.
+- Hidden cards are never lost: Now shows "1 hidden · Show" at the bottom, which opens Customise.
+- **Keep/sell tags on or off.** Customise → Show turns off the Merchant, List and Keep advice on your Inventory page and in Sell or keep, if you'd rather decide yourself. Prices and the S–C grade stay.
+- **Reset layout** puts everything back to the default, with Undo.
+- Settings → Sections is gone; ✎ Customise does the same and more.
+
 ## 0.34.2
 - **Happy jump: the Dawnbreak Elixir counts now.** The Elixir refills your energy but keeps focus above your maximum. So if you have one, drink it right after Train max, before the quarter hour, and Train max again at jump focus. The Plan now counts that second round when it picks the kit. That favours more sweets and fewer tonics (for example 9 tonics + 13 sweets instead of 11 + 4).
 - **Clear steps.** The kit now shows a numbered list with the exact amount of each item, then Train max, then the Elixir. A warning says that tonics and sweets share one booster cooldown, and that **Max** fills the whole cooldown with one item.

@@ -8,14 +8,17 @@
   /* The window has five sections in a side rail (Now · Plan · Items · Market · Log) and Settings behind the ⚙ button.
    * Each section holds one or more views, picked with the tabs above the content. ui.tab is the view on screen;
    * ui.subs remembers the last view of each section. */
+  // v0.35: one home per player question – Now (what to do now), Goals (what I work toward), Items (what to do with my stuff), Log (how I'm doing)
   const SECTIONS = [
-    ['now', '⏱', 'Now', [['meters', 'Overview']]],
-    ['plan', '🧭', 'Plan', [['planner', 'Today'], ['missions', 'Missions'], ['deeds', 'Deeds']]],
-    ['items', '🎒', 'Items', [['bag', 'Bag'], ['items', 'Keep or sell'], ['track', 'Tracked']]],
-    ['market', '📈', 'Market', [['market', 'Your items']]],
+    ['now', '⏱', 'Now', [['meters', 'Now']]],
+    ['goals', '🎯', 'Goals', [['planner', 'Plan'], ['track', 'Tracked'], ['missions', 'Missions'], ['deeds', 'Deeds']]],
+    ['items', '🎒', 'Items', [['bag', 'Bag'], ['items', 'Sell or keep'], ['market', 'Market']]],
     ['log', '📜', 'Log', [['loot', 'Fights'], ['stats', 'Stats']]],
-    ['settings', '⚙', 'Settings', [['s_look', 'Look'], ['s_window', 'Window'], ['s_sections', 'Sections']]],
+    ['settings', '⚙', 'Settings', [['s_look', 'Look'], ['s_window', 'Window']]],
   ];
+  const SEC0 = ['now', 'goals', 'items', 'log'];
+  // the cards on Now, in their default order (players can move or hide them in ✎ Customise)
+  const NOW_CARDS = [['next', 'Next up'], ['bars', 'Energy, courage, health and focus'], ['chips', 'Missions, pack and boosters'], ['train', 'Training']];
   const VIEWS = SECTIONS.flatMap(([sec, , , vs]) => vs.map(([k, l]) => ({ k, l, sec })));
   const viewOf = (k) => VIEWS.find((v) => v.k === k);
   const secOf = (k) => SECTIONS.find((s) => s[0] === viewOf(k)?.sec);
@@ -287,6 +290,19 @@
   .lg-bars{display:flex;align-items:flex-end;gap:4px;height:86px;padding:4px 2px 0;border-bottom:1px solid #3d3020;margin:4px 0 2px}
   .lg-bars i{flex:1;min-height:2px;border-radius:3px 3px 0 0;background:#d9a441;opacity:.85}
   .lg-days{display:flex;gap:4px;padding:0 2px;font-size:10px;color:#9c8b6c} .lg-days span{flex:1;text-align:center}
+  /* v0.35 – ✎ Customise mode */
+  .ib.ed{font-size:13px} .ib.on{border-color:#d9a441;color:#f0d08a;background:rgba(217,164,65,.16)}
+  .ebar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:color-mix(in srgb,#d9a441 14%,#221a14);border-bottom:1px solid #9b7433;font-size:12px;color:#f0d08a}
+  .ebar button{background:#d9a441;color:#1c140c;border:0;border-radius:6px;padding:4px 12px;font:inherit;font-weight:650;cursor:pointer}
+  .cz h6{margin-top:12px} .cz .zr{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #3a2e20}
+  .cz .zr.off>span{opacity:.45} .cz .zr>span{flex:1;min-width:0;font-size:13px;color:#e9dcc4} .cz .zr>span small{display:block;font-size:11px;color:#9c8b6c}
+  .cz .zr.sub{padding-left:16px} .cz .zr.sub>span{font-size:12.5px;color:#c9b894}
+  .cz .zb{display:flex;gap:4px} .cz .zb button{width:28px;height:28px;padding:0;border:1px solid #5a4629;border-radius:6px;background:#2a2017;color:#e3c17a;cursor:pointer;font:inherit;font-size:13px}
+  .cz .zb button:hover:not(:disabled){border-color:#d9a441} .cz .zb button:disabled{opacity:.3;cursor:default} .cz .zb button.eye.off{color:#7d6f58}
+  .cz .zt{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12.5px;color:#e9dcc4} .cz .zt input{width:16px;height:16px;accent-color:#d9a441}
+  .cz .mrow{margin-top:10px}
+  .hidrow{display:block;width:100%;margin-top:8px;padding:7px;border:1px dashed #4a3a25;border-radius:6px;background:none;color:#9c8b6c;font:inherit;font-size:12px;cursor:pointer;text-align:center} .hidrow:hover{color:#f0d08a;border-color:#9b7433}
+  .w.mob .cz .zb button{width:36px;height:36px}
   /* phone: the sections sit in a bar along the bottom of the sheet, in thumb reach */
   .w.mob .main{flex-direction:column-reverse} .w.mob .col{min-height:0}
   .w.mob .tabs{flex-direction:row;width:auto;border-right:0;border-top:1px solid #3d3020;padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow:visible}
@@ -311,10 +327,11 @@
     C.win = document.createElement('div');
     C.win.className = 'w';
     C.win.innerHTML = `<div class="t" title="Drag to move · double-click to minimise"><b>NullTools</b><span class="ctx"></span>
+        <button class="ib ed" data-a="edit" title="Customise: move or hide sections and cards" aria-label="Customise" aria-pressed="false">✎</button>
         <button class="ib" data-a="settings" title="Settings" aria-label="Settings">⚙</button>
         <button class="ib" data-a="min" title="Minimise (Alt+N hides the window)">–</button><button class="ib" data-a="close" title="Close – reopen with the 🧰 button or Alt+N">×</button></div>
       <div class="main"><nav class="tabs" aria-label="Sections">${SECTIONS.filter((s) => s[0] !== 'settings').map(([k, i, l]) => `<button data-sec="${k}" aria-label="${l}"><span class="ti">${i}</span><span class="tl">${l}</span><span class="bd"></span></button>`).join('')}</nav>
-        <div class="col"><div class="sect" role="tablist"></div><div class="b"></div></div></div>
+        <div class="col"><div class="sect" role="tablist"></div><div class="ebar" style="display:none"><span>Customising. Use ↑ ↓ to move and 👁 to show or hide.</span><button type="button" data-a="done">Done</button></div><div class="b"></div></div></div>
       <div class="grip" title="Drag to resize"></div>`;
     C.root.appendChild(C.win);
     // Icons8 icons instead of emoji / text glyphs
@@ -337,6 +354,11 @@
       else { ui.back = ui.tab; ui.tab = ui.subs.settings || 's_look'; }
       saveUi(); redraw(true);
     });
+    // ✎ Customise: the move / hide buttons only show while this is on
+    const setEdit = (on) => { C.edit = on; const b = C.win.querySelector('[data-a="edit"]'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); redraw(true); };
+    C.win.querySelector('[data-a="edit"]').addEventListener('click', () => setEdit(!C.edit));
+    C.win.querySelector('[data-a="done"]').addEventListener('click', () => setEdit(false));
+    C.setEdit = setEdit;
     handleDbl();
     // resize from the bottom-right corner
     let rs = null;
@@ -367,6 +389,8 @@
       const gt = e.target.closest('[data-gotab]'); if (gt) { e.preventDefault(); ui.tab = gt.dataset.gotab; saveUi(); redraw(true); return; }
       const nb = e.target.closest('.nfo-b'); if (nb) { const w = nb.parentElement; const open = !w.classList.contains('open'); C.body.querySelectorAll('.nfo.open').forEach((x) => x.classList.remove('open')); w.classList.toggle('open', open); nb.setAttribute('aria-expanded', open); return; }
       if (!e.target.closest('.nfo-pop')) C.body.querySelectorAll('.nfo.open').forEach((x) => x.classList.remove('open'));
+      if (C.edit) { editClick(e); return; }
+      const sh = e.target.closest('[data-showhidden]'); if (sh) { e.preventDefault(); C.setEdit(true); return; }
       if (C.body.querySelector('.set')) { settingsInput(e); return; }
       for (const fn of onBody.click) if (fn(e)) return;
       const t = e.target.closest('button'); if (!t) return;
@@ -490,6 +514,7 @@
       bag: m.bag !== false, items: m.items !== false, track: m.track !== false, market: C.cfg.market !== false, loot: !!m.loot, stats: !!m.loot,
       s_look: true, s_window: true, s_sections: true };
     if (!featuresOnly) for (const k of ui.hidden || []) if (!k.startsWith('s_')) en[k] = false;
+    if (!featuresOnly) for (const sk of ui.hiddenSec || []) if (sk !== 'now') for (const [k] of SECTIONS.find((x) => x[0] === sk)?.[3] || []) en[k] = false;
     return en;
   }
   const firstView = (sec) => { const en = enabledViews(); const s = SECTIONS.find((x) => x[0] === sec); return (s[3].find(([k]) => en[k]) || s[3][0])[0]; };
@@ -529,14 +554,64 @@
     C.win.querySelectorAll('[data-sec]').forEach((b) => { const s = SECTIONS.find((x) => x[0] === b.dataset.sec);
       const n = s[3].reduce((a, [k]) => a + (typeof badge[k] === 'number' ? badge[k] : 0), 0); setB(b.querySelector('.bd'), n || null); });
   }
+  /* ✎ Customise: order and visibility of sections, their views and the cards on Now. Moving uses ↑ ↓ buttons (works with taps and
+   * keys, WCAG 2.5.7); nothing reorders itself. */
+  function secOrder() { const o = (ui.secOrder || []).filter((k) => SEC0.includes(k)); for (const k of SEC0) if (!o.includes(k)) o.push(k); return o; }
+  function nowOrder() { const ks = NOW_CARDS.map(([k]) => k); const o = (ui.nowOrder || []).filter((k) => ks.includes(k)); for (const k of ks) if (!o.includes(k)) o.push(k); return o; }
+  function customiseHtml() {
+    const feat = enabledViews(true); const hidS = ui.hiddenSec || [], hidV = ui.hidden || [], hidN = ui.nowHidden || [];
+    const so = secOrder(), no = nowOrder();
+    const mv = (kind, k, i, n) => `<button type="button" data-mv="${kind}" data-k="${k}" data-d="-1" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" data-mv="${kind}" data-k="${k}" data-d="1" aria-label="Move down" ${i === n - 1 ? 'disabled' : ''}>↓</button>`;
+    const eye = (kind, k, off, dis, lbl) => `<button type="button" class="eye${off ? ' off' : ''}" data-eye="${kind}" data-k="${k}" aria-pressed="${!off}" aria-label="${off ? 'Show' : 'Hide'} ${esc(lbl)}" ${dis ? 'disabled' : ''}>${off ? '◌' : '👁'}</button>`;
+    let h = '<div class="cz"><h6>Sections</h6>';
+    so.forEach((sk, i) => {
+      const [, ic, l, vs] = SECTIONS.find((x) => x[0] === sk); const off = sk !== 'now' && hidS.includes(sk);
+      h += `<div class="zr${off ? ' off' : ''}"><span>${ic} ${esc(l)}${sk === 'now' ? '<small>Always shown</small>' : ''}</span><div class="zb">${mv('sec', sk, i, so.length)}${eye('sec', sk, off, sk === 'now', l)}</div></div>`;
+      if (vs.length > 1 && !off) for (const [vk, vl] of vs) {
+        const voff = hidV.includes(vk) || !feat[vk];
+        h += `<div class="zr sub${voff ? ' off' : ''}"><span>${esc(vl)}${feat[vk] ? '' : '<small>Turned off in All settings → Features</small>'}</span><div class="zb">${eye('view', vk, voff, !feat[vk], vl)}</div></div>`;
+      }
+    });
+    h += '<h6>Cards on Now</h6>';
+    no.forEach((k, i) => { const l = NOW_CARDS.find((x) => x[0] === k)[1]; const off = hidN.includes(k);
+      h += `<div class="zr${off ? ' off' : ''}"><span>${esc(l)}</span><div class="zb">${mv('now', k, i, no.length)}${eye('now', k, off, false, l)}</div></div>`; });
+    h += `<h6>Show</h6><label class="zt"><input type="checkbox" data-ztags ${ui.tags === false ? '' : 'checked'}> Keep/sell tags on items (Merchant, List, Keep)</label>
+      <div class="mrow"><button type="button" data-zreset class="ghost">Reset layout</button></div></div>`;
+    return h;
+  }
+  let zUndo = null;
+  function editClick(e) {
+    const t = e.target.closest('button,input'); if (!t) return;
+    if (t.dataset.mv) {
+      const key = t.dataset.mv === 'sec' ? 'secOrder' : 'nowOrder'; const o = t.dataset.mv === 'sec' ? secOrder() : nowOrder();
+      const i = o.indexOf(t.dataset.k), j = i + +t.dataset.d; if (i < 0 || j < 0 || j >= o.length) return;
+      [o[i], o[j]] = [o[j], o[i]]; ui[key] = o;
+    } else if (t.dataset.eye) {
+      const key = { sec: 'hiddenSec', view: 'hidden', now: 'nowHidden' }[t.dataset.eye]; const k = t.dataset.k; const cur = ui[key] || [];
+      ui[key] = cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k];
+    } else if (t.hasAttribute('data-ztags')) { if (e.type === 'click') ui.tags = t.checked; }
+    else if (t.hasAttribute('data-zreset')) { zUndo = JSON.stringify({ secOrder: ui.secOrder, nowOrder: ui.nowOrder, hiddenSec: ui.hiddenSec, hidden: ui.hidden, nowHidden: ui.nowHidden, tags: ui.tags });
+      Object.assign(ui, { secOrder: [], nowOrder: [], hiddenSec: [], hidden: [], nowHidden: [], tags: true }); }
+    else return;
+    saveUi(); redraw(true);
+    // focus stays on the same button after a move, so ↑ ↓ can be pressed again
+    if (t.dataset.mv || t.dataset.eye) C.body.querySelector(`[data-${t.dataset.mv ? 'mv' : 'eye'}="${t.dataset.mv || t.dataset.eye}"][data-k="${t.dataset.k}"]${t.dataset.d ? `[data-d="${t.dataset.d}"]` : ''}`)?.focus();
+    if (t.hasAttribute('data-zreset') && zUndo) {
+      const u = document.createElement('div'); u.className = 'trk-undo'; u.innerHTML = '<span>Layout reset to the default.</span><button type="button">Undo</button>';
+      u.querySelector('button').addEventListener('click', (ev) => { ev.stopPropagation(); Object.assign(ui, JSON.parse(zUndo)); zUndo = null; saveUi(); redraw(true); });
+      C.body.querySelector('.cz').prepend(u);
+    }
+  }
   function redraw(force) {
     if (C.win && ui.min && !ui.closed) { chromeAt = 0; updateChrome(); }
     if (!C.win || ui.closed || ui.min) return;
     const en = enabledViews();
     if (!viewOf(ui.tab) || !en[ui.tab]) ui.tab = VIEWS.find((v) => en[v.k])?.k || 'meters';
     const sec = secOf(ui.tab); ui.subs[sec[0]] = ui.tab;
+    const order = secOrder();
     C.win.querySelectorAll('[data-sec]').forEach((b) => {
       const s = SECTIONS.find((x) => x[0] === b.dataset.sec);
+      b.style.order = order.indexOf(b.dataset.sec);
       b.style.display = s[3].some(([k]) => en[k]) ? '' : 'none';
       b.classList.toggle('on', b.dataset.sec === sec[0]);
       if (b.dataset.sec === sec[0]) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -550,6 +625,8 @@
     const sect = C.win.querySelector('.sect');
     if (sect.dataset.h !== sectHtml) { sect.innerHTML = sectHtml; sect.dataset.h = sectHtml; sect.setAttribute('aria-label', sec[2]); chromeAt = 0; }
     updateChrome();
+    C.win.querySelector('.ebar').style.display = C.edit ? '' : 'none';
+    if (C.edit) { const html = customiseHtml(); if (html !== lastHtml) { C.body.innerHTML = html; lastHtml = html; self.NT.ICONS?.iconize(C.body); } return; }
     if (!force && (ui.tab === 'loot' || ui.tab === 'bag') && C.root.activeElement) return; // don't interrupt the dropdown / typing
     const render = { planner: C.renderPlannerTab, track: C.renderTrackTab, bag: C.renderBagTab, meters: C.renderMeters, missions: C.renderMissionsTab, items: C.renderItemsTab,
       deeds: C.renderDeedsTab, loot: C.renderLoot, market: C.renderMarketTab, stats: C.renderStatsTab }[ui.tab];
@@ -562,5 +639,5 @@
     }
   }
 
-  Object.assign(C, { applyLook, buildUi, goView, isMobile, redraw, saveUi, themeVars });
+  Object.assign(C, { applyLook, buildUi, goView, isMobile, nowOrder, redraw, saveUi, themeVars });
 })();

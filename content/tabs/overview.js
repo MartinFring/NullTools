@@ -8,7 +8,7 @@
   function renderMeters() {
     const s = C.snap || load(KEYS.snap); const t = now();
     if (!s?.bars) return '<div class="empty">Top bar not found.</div>';
-    let h = '';
+    const card = {}; let h = '';
     if (C.cfg.mods.planner !== false) {
       try {
         const r = plannerNow().recs[0];
@@ -17,13 +17,13 @@
           const href = tl ? '#' : abs(r.link || '');
           const dest = { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[r.link] || (tl ? 'NullTools' : 'it');
           const rp = self.NT.planner.recParts(r, { noCat: true, full: true });
-          h += `<div class="nextup" data-cat="${esc(r.cat)}">${rp.icon}<div class="pm"><small class="up">Next up · ${esc(self.NT.planner.CAT[r.cat] || '')}</small>${rp.title}${rp.why}
+          card.next = `<div class="nextup" data-cat="${esc(r.cat)}">${rp.icon}<div class="pm"><small class="up">Next up · ${esc(self.NT.planner.CAT[r.cat] || '')}</small>${rp.title}${rp.why}
             <a class="go" href="${esc(href)}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''}>Go to ${esc(dest)} →</a></div></div>`;
         }
       } catch (e) { /* planner optional */ }
     }
     const META = { energy: ['⚡', 'Energy'], courage: ['🔥', 'Courage'], health: ['❤️', 'Health'], focus: ['🎯', 'Focus'] };
-    h += '<div class="tiles">';
+    h = '<div class="tiles">';
     for (const key of ['energy', 'courage', 'health', 'focus']) {
       const b = s.bars[key]; if (!b) continue;
       const p = projectBar(b, t); const full = p.cur >= b.max;
@@ -33,7 +33,7 @@
         <span class="tb"><i style="width:${Math.min(100, (p.cur / b.max) * 100)}%"></i></span>
         <span class="tl2">${full ? (p.over ? `FULL +${p.over}` : 'FULL') : 'full in ' + fmtDur(p.fullAt - t)}</span></a>`;
     }
-    h += '</div>';
+    card.bars = h + '</div>';
     // status chips – everything that needs you, at a glance
     const chips = [];
     try {
@@ -46,15 +46,19 @@
     chips.push(`<a class="chip" href="#" data-gotab="bag">🎒 Pack ${pk?.slots ? `${pk.used}/${pk.slots}` : '–'}</a>`);
     const bst = s.cds?.booster; const bLeft = bst?.end ? Math.max(0, bst.end - t) : 0;
     if (bLeft) chips.push(`<a class="chip" href="${abs('inventory')}">🍯 Boosters: ${fmtDur(bLeft)}</a>`);
-    h += `<div class="chips">${chips.join('')}</div>`;
+    card.chips = `<div class="chips">${chips.join('')}</div>`;
     if (C.cfg.mods.focus && (s.bars.energy || s.bars.focus)) {
       const e = s.bars.energy ? projectBar(s.bars.energy, t) : null, f = s.bars.focus ? projectBar(s.bars.focus, t) : null;
       const q = fmtDur(nextQuarterHour(t) - t);
-      h += f && f.over > 0
+      card.train = f && f.over > 0
         ? `<div class="trainline warn">🏋 <b>Train now</b> · +${f.over} bonus focus fades in ${q}</div>`
         : `<a class="trainline" href="${abs('training-hall')}"><b>Training</b> · ${e ? Math.floor(e.cur / 5) + ' sessions' : ''}${f ? ` · focus ${f.cur}/${s.bars.focus.max}` : ''} · sweets fade in ${q}</a>`;
     }
-    return h;
+    // the player's own order; hidden cards are counted so they are never lost
+    const hid = new Set(C.ui.nowHidden || []); let out = '', n = 0;
+    for (const k of C.nowOrder()) { if (!card[k]) continue; if (hid.has(k)) { n++; continue; } out += card[k]; }
+    if (n) out += `<button type="button" class="hidrow" data-showhidden>${n} hidden · Show</button>`;
+    return out || '<div class="empty">Everything on Now is hidden.</div>';
   }
 
   Object.assign(C, { renderMeters });
