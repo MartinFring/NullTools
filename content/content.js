@@ -1657,6 +1657,7 @@
       <div class="mh">Tabs</div>
       <div class="tchk">${TABS.map(([k, i, l]) => `<label><input type="checkbox" data-tabshow="${k}" ${ui.hidden.includes(k) ? '' : 'checked'}> ${i} ${l}</label>`).join('')}</div>
       ${mobile ? '' : `<label class="hk"><input type="checkbox" data-hotkey ${ui.hotkey ? 'checked' : ''}> <b>Alt+N</b> shows / hides the window</label>`}</div>
+      <div class="mrow"><button data-hubopen class="prim">Open the NullTools hub</button></div>
       <div class="mrow"><button data-reset class="ghost">Reset window</button><button data-opts>All settings…</button><button data-closemenu class="prim">Done</button></div>
       <div class="tip">${mobile ? 'Tip: tap – to shrink the sheet, × to close it. The round button brings it back.' : 'Tip: drag the corner ◢ to resize · double-click the title to minimise.'}</div>
       <div class="tip">NullTools v${esc(chrome.runtime.getManifest().version)} · <a href="https://icons8.com" target="_blank" rel="noopener" class="cr">Icons by Icons8</a></div>`;
@@ -1672,6 +1673,7 @@
     else if (t.hasAttribute?.('data-hotkey')) ui.hotkey = t.checked;
     else if (t.hasAttribute?.('data-reset')) Object.assign(ui, { x: 20, y: 120, w: 360, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'ios7' });
     else if (t.hasAttribute?.('data-opts')) { msg({ type: 'options' }); return; }
+    else if (t.hasAttribute?.('data-hubopen')) { msg({ type: 'tierlist' }); win.querySelector('.menu').hidden = true; return; }
     else if (t.hasAttribute?.('data-closemenu')) { win.querySelector('.menu').hidden = true; return; }
     else return;
     if (e.type === 'click' && t.matches('input')) return;   // checkbox: handled on input

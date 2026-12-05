@@ -2,6 +2,10 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.31.1
+- Easier to reach the Items hub, especially on phones: new "Open the NullTools hub" button in the window's ⋯ menu, and an "Items hub" button in the popup footer.
+- New high-resolution icon.
+
 ## 0.31.0
 - **Android / Firefox support.** New `tools/build_firefox.py` builds a Firefox package from the same code (Firefox runs the background as an event page and needs an add-on id). Toolbar badge, window focus and the dev auto-reload are skipped where the browser doesn't offer them, so nothing breaks on Android.
 - **Phone layout.** On a touch screen or narrow window the floating window becomes a bottom sheet with finger-sized buttons, starts closed on first run (just the round button), folds with a tap on the title bar, and drops the drag/resize/dock options. The popup, hub and settings pages now have a viewport tag and fit a phone screen: the hub's sidebar becomes a scrolling strip, cards go single-column.
