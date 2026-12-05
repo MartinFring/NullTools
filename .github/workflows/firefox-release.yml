@@ -1,0 +1,110 @@
+# Builds the Firefox / Firefox for Android package for every new version and
+# attaches it to a GitHub release tagged v<version>.
+#
+# Runs when manifest.json changes on main (i.e. a version bump), or by hand
+# from the Actions tab. If a release for the current version already exists,
+# the run does nothing, so ordinary commits that touch manifest.json are safe.
+#
+# Signing: when the repository secrets AMO_JWT_ISSUER and AMO_JWT_SECRET are
+# set, the package is signed by addons.mozilla.org on the "unlisted" channel
+# (self-distribution, no store listing) and the signed .xpi is attached.
+# Without them, only the unsigned build is attached. See docs/firefox-signing.md.
+
+name: Firefox release
+
+on:
+  push:
+    branches: [main]
+    paths: [manifest.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: firefox-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: v
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('manifest.json'))['version'])")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release v$version already exists, nothing to do."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Firefox package
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          python3 tools/build_firefox.py
+          ls -l dist
+
+      - name: Release notes from CHANGELOG
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          python3 - "${{ steps.v.outputs.version }}" > dist/notes.md <<'PY'
+          import sys, re
+          version = sys.argv[1]
+          text = open('CHANGELOG.md', encoding='utf-8').read()
+          m = re.search(r'^## ' + re.escape(version) + r'\s*\n(.*?)(?=^## |\Z)', text, re.S | re.M)
+          print(m.group(1).strip() if m else f'NullTools {version}')
+          PY
+          cat dist/notes.md
+
+      - uses: actions/setup-node@v4
+        if: steps.v.outputs.exists == 'false'
+        with:
+          node-version: 22
+
+      - name: Sign on addons.mozilla.org (unlisted)
+        id: sign
+        if: steps.v.outputs.exists == 'false'
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -z "$WEB_EXT_API_KEY" ] || [ -z "$WEB_EXT_API_SECRET" ]; then
+            echo "AMO secrets not set, skipping signing."
+            echo "signed=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          v="${{ steps.v.outputs.version }}"
+          mkdir -p dist/src dist/signed
+          unzip -q "dist/nulltools-firefox-$v.zip" -d dist/src
+          npx --yes web-ext@8 sign \
+            --source-dir dist/src \
+            --artifacts-dir dist/signed \
+            --channel unlisted \
+            --approval-timeout 1800000
+          signed=$(ls dist/signed/*.xpi | head -n1)
+          cp "$signed" "dist/nulltools-firefox-$v-signed.xpi"
+          echo "signed=dist/nulltools-firefox-$v-signed.xpi" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub release
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          v="${{ steps.v.outputs.version }}"
+          mv "dist/nulltools-firefox-$v.xpi" "dist/nulltools-firefox-$v-unsigned.xpi"
+          files=("dist/nulltools-firefox-$v-unsigned.xpi")
+          if [ -n "${{ steps.sign.outputs.signed }}" ]; then
+            # The signed build is the one people install; the unsigned one stays for Firefox Nightly / testing.
+            mv "${{ steps.sign.outputs.signed }}" "dist/nulltools-firefox-$v.xpi"
+            files=("dist/nulltools-firefox-$v.xpi" "${files[@]}")
+          fi
+          gh release create "v$v" "${files[@]}" \
+            --title "NullTools $v" \
+            --notes-file dist/notes.md \
+            --target "$GITHUB_SHA"
