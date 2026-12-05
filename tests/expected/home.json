@@ -39,26 +39,6 @@
       "every": 900
     }
   },
-  "bosses": [
-    {
-      "name": "Grimtusk the Boar King",
-      "region": "Nullvald Outskirts",
-      "level": 3,
-      "left": 3,
-      "total": 5,
-      "end": 1796486400,
-      "href": "hunting-grounds?region=outskirts"
-    },
-    {
-      "name": "The Hollow King",
-      "region": "",
-      "level": null,
-      "left": null,
-      "total": null,
-      "end": 0,
-      "href": "hunting-grounds"
-    }
-  ],
   "cds": {
     "medical": {
       "end": 1796487840,
