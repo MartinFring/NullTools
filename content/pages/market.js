@@ -19,7 +19,7 @@
     }
     if (/^\/market/.test(path)) {
       const view = new URLSearchParams(location.search).get('view');
-      if (view) { const p = prices(); p[view] = Object.assign(self.NT.mergeMarketView(p[view] || { id: view }, parseMarketView(html)), { viewAt: Date.now() }); save(KEYS.prices, p); }
+      if (view) { const p = prices(); const m = self.NT.mergeMarketView(p[view] || { id: view }, parseMarketView(html)); p[view] = Object.assign(m, { viewAt: Date.now(), viewCheapest: m.cheapest ?? null }); save(KEYS.prices, p); }
       else if (!location.search || /^\?(cat|q|type)=/.test(location.search)) {
         const list = parseMarketList(html);
         const p = prices();
@@ -145,29 +145,26 @@
       if (!id) continue;
       const p = prices()[id] || {};
       const bits = [];
-      let deal = 0;
-      if (p.avg7) {
-        bits.push(pill(`7d avg ${G(p.avg7)}${p.sold7 ? ` · ${p.sold7} sold` : ''}`, '#c9b894', 'Average sold price, last 7 days'));
-        if (p.cheapest) {
-          deal = (p.avg7 - p.cheapest) / p.avg7;
-          if (deal * 100 >= C.cfg.dealPct) bits.push(pill(`🔥 ${Math.round(deal * 100)}% below avg`, '#8fd16f', `Cheapest offer is ${Math.round(deal * 100)}% under the 7-day average`));
-          else if (deal < -0.3) bits.push(pill(`${Math.round(-deal * 100)}% above avg`, '#e07560', 'Cheapest offer is well above the 7-day average'));
-        }
-      }
+      // the game's 7-day average is shown for reference; a deal is judged against the fair price (NT.dealFor)
+      if (p.avg7) bits.push(pill(`7d avg ${G(p.avg7)}${p.sold7 ? ` · ${p.sold7} sold` : ''}`, '#c9b894', "The game's average sold price, last 7 days (odd trades included)"));
+      const dl = self.NT.dealFor(p, C.cfg);
+      const deal = dl && dl.kind !== 'flip';
+      if (deal) bits.push(pill(`🔥 ${Math.round(dl.off * 100)}% under fair${dl.kind === 'rare' ? ' · rare' : ''}`, '#8fd16f',
+        dl.kind === 'rare' ? `Rare item: cheaper than every real sale in the last 30 days (about ${G(dl.ref)})` : `Cheapest offer is ${Math.round(dl.off * 100)}% under what it really sells for (${G(dl.ref)})${dl.profit > 0 ? `; reselling pays about ${G(dl.profit)} each after tax` : ''}`));
       // false / hopeful listings: the cheapest ask has to be backed by real sales
       {
         const am = p.shop || p.avg7 || p.sales || p.hist ? self.NT.assessMarket(p) : null;
-        if (am && am.phantom) { bits.push(pill('⚠ ask not backed by sales', '#e07560', `Cheapest ask ${G(am.ask)} is ${am.askGap ? am.askGap.toFixed(1) + '× what it sells for' : 'far above shop value with no sales'} – likely a false or hopeful listing`)); deal = 0; }
+        if (am && am.phantom) bits.push(pill('⚠ ask not backed by sales', '#e07560', `Cheapest ask ${G(am.ask)} is ${am.askGap ? am.askGap.toFixed(1) + '× what it sells for' : 'far above shop value with no sales'} – likely a false or hopeful listing`));
         else if (am && am.flags.includes('slow') && p.sold7 != null) bits.push(pill(`${p.sold7 || 0} sold/wk · slow`, '#e0a03a', 'Very few sales – a listing here may sit for a long time. Merchants are the safer sale.'));
         else if (am && am.flags.includes('glut')) bits.push(pill(`${am.forSale} listed · ${am.sold7}/wk`, '#e0a03a', 'Far more listed than sells in a week'));
       }
-      if (p.cheapest && p.shop && p.cheapest < p.shop * 0.2) bits.push(pill('💰 below merchant price', '#f0c060', 'Cheaper than what merchants pay – buy & sell to a shop for profit'));
+      if (dl && dl.kind === 'flip') bits.push(pill(`💰 +${G(dl.profit)} at merchants`, '#f0c060', `Cheaper than merchants pay (${G(dl.ref)}) – buy and sell it to a shop for ${G(dl.profit)} profit each`));
       if (own[id]) bits.push(pill(`you own ${own[id]}`, '#7fb0ff', 'In your inventory'));
       const html = bits.join('');
       let box = tr.querySelector('.nt-mk');
       if (!box) { box = document.createElement('div'); box.className = 'nt-mk'; tr.querySelector('td')?.appendChild(box); }
       if (box && box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; }
-      tr.style.background = deal * 100 >= C.cfg.dealPct ? 'rgba(111,207,90,.08)' : '';
+      tr.style.background = dl ? 'rgba(111,207,90,.08)' : '';
     }
   }
   function decorateMarketView() {

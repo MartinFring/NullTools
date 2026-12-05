@@ -108,13 +108,15 @@ async function syncPrices(force) {
   const cfg = await getCfg();
   if (priceSyncing || (!force && (!cfg.market || !cfg.priceSync))) return;
   priceSyncing = true;
-  NT.setMarketOpts(cfg);
   try {
-    const data = await get([KEYS.prices, KEYS.inventory, KEYS.marketAt]);
+    const data = await get([KEYS.prices, KEYS.inventory, KEYS.marketAt, KEYS.boons]);
+    NT.setMarketOpts(cfg, data[KEYS.boons] || null);
     const prices = data[KEYS.prices] || {};
     let inv = data[KEYS.inventory];
     // 1) Marketplace list – cheapest ask, shop value and buy orders for every listed item (every 30 min)
+    let listRead = false;
     if (force || Date.now() - (data[KEYS.marketAt] || 0) > 30 * 60000) {
+      listRead = true;
       await setStatus('prices', 'Reading the Marketplace…');
       const list = parseMarketList(await getPage('market'));
       for (const p of Object.values(prices)) { p.cheapest = null; p.forSale = 0; p.buyOrder = null; } // items no longer listed
@@ -131,12 +133,41 @@ async function syncPrices(force) {
       await setStatus('prices', `Checking prices… ${++n}/${stale.length} (${it.name})`);
       try {
         const v = parseMarketView(await getPage(`market?view=${it.id}&range=all`));
-        prices[it.id] = Object.assign(NT.mergeMarketView(prices[it.id] || { id: it.id, name: it.name }, v), { viewAt: Date.now() });
+        const m = NT.mergeMarketView(prices[it.id] || { id: it.id, name: it.name }, v);
+        prices[it.id] = Object.assign(m, { viewAt: Date.now(), viewCheapest: m.cheapest ?? null });
       } catch (e) {
         // one bad item shouldn't stop the rest; try it again in an hour instead of every minute
         prices[it.id] = Object.assign(prices[it.id] || { id: it.id, name: it.name }, { viewAt: Date.now() - 5 * 3600000 });
       }
       await set({ [KEYS.prices]: prices });
+    }
+    // 4) deals on items you don't own: right after each Marketplace read, check a few item pages so the fair price
+    //    behind a deal is real – new cheaper offers first, then items never checked, then the oldest
+    const scanN = Math.max(0, Math.min(20, +(cfg.dealScan ?? 6)));
+    if (listRead && scanN) {
+      const ownIds = new Set(owned.map((i) => i.id)), t = Date.now();
+      const rank = (p) => {
+        const age = t - (p.viewAt || 0);
+        if (age < 30 * 60000) return null;                                               // just checked
+        const mer = NT.merchantPrice(p); if (mer && p.cheapest < mer) return null;        // certain profit: no sales needed
+        const fair = p.viewAt ? NT.assessMarket(p)?.fair : null;
+        if (fair && p.cheapest <= fair * (1 - (cfg.dealPct || 20) / 100)) return 0;        // looks like a deal: confirm it
+        if (p.viewCheapest && p.cheapest < p.viewCheapest) return 1;                       // a cheaper offer since we last looked
+        if (!p.viewAt) return 2;
+        return age > 24 * 3600000 ? 3 : null;
+      };
+      const cand = Object.entries(prices).filter(([id, p]) => p?.cheapest && p.name && !ownIds.has(id))
+        .map(([id, p]) => ({ id, p, r: rank(p) })).filter((x) => x.r != null)
+        .sort((x, y) => x.r - y.r || (x.p.viewAt || 0) - (y.p.viewAt || 0)).slice(0, scanN);
+      let k = 0;
+      for (const { id, p } of cand) {
+        await setStatus('prices', `Looking for deals… ${++k}/${cand.length} (${p.name})`);
+        try {
+          const m = NT.mergeMarketView(p, parseMarketView(await getPage(`market?view=${id}&range=all`)));
+          prices[id] = Object.assign(m, { viewAt: Date.now(), viewCheapest: m.cheapest ?? null });
+        } catch (e) { prices[id] = Object.assign(p, { viewAt: Date.now() - 23 * 3600000 }); }
+        await set({ [KEYS.prices]: prices });
+      }
     }
     await setStatus('prices', `Prices updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
   } catch (e) {

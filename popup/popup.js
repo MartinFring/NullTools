@@ -8,7 +8,7 @@ let cfg = mergeCfg(null);
 
 async function load() {
   data = await chrome.storage.local.get(null);
-  cfg = mergeCfg(data[KEYS.cfg]); NT.setMarketOpts(cfg);
+  cfg = mergeCfg(data[KEYS.cfg]); NT.setMarketOpts(cfg, data[KEYS.boons] || null);
   NT.THEME.applyLookToDocument(data[KEYS.ui]);
   render();
 }

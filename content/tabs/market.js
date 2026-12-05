@@ -34,19 +34,15 @@
       return `<div class="kv"><span>${link(abs('market?view=' + it.id), `<span${NT.itemTip.attr(it.name, it.id)}>` + ic('item', it.name, FALLBACK.item) + esc(it.name) + '</span>', 'Open it on the Marketplace')}</span>
         <b title="${esc(pl.why.join('\n'))}">${esc(what)}${gain > 0 ? ` <span class="good">+${fmtNum(gain)}g</span>` : ''}</b></div>`;
     }).join('') : '<div class="empty">Nothing you own sells well enough to list. Merchants are the better deal right now.</div>';
-    // deals: the cheapest offer well under what the item really sells for, and the item sells at a real pace
-    const deals = [];
-    for (const [id, p] of Object.entries(load(KEYS.prices, {}))) {
-      if (!p?.name || !p.cheapest) continue;
-      const a = NT.assessMarket(p);
-      if (!a?.fair || a.phantom || a.flags.includes('slow') || a.conf === 'low') continue;
-      const off = (a.fair - p.cheapest) / a.fair;
-      if (off * 100 >= (C.cfg.dealPct || 20)) deals.push({ id, p, a, off });
-    }
-    deals.sort((x, y) => y.off - x.off);
+    // deals: cheaper than merchants pay, or well under what the item really sells for (NT.dealFor)
+    const deals = NT.findDeals(load(KEYS.prices, {}), C.cfg);
+    const dealWhy = (d) => d.kind === 'flip' ? `Merchants pay ${fmtNum(d.ref)}g – buy and sell it to a shop for ${fmtNum(d.profit)}g profit each`
+      : d.kind === 'rare' ? `Rare: ${d.a.trades30} trades in 30 days at about ${fmtNum(d.ref)}g, none as low as this offer`
+      : `${d.a.sold7} sold in the last 7 days at about ${fmtNum(d.ref)}g${d.profit > 0 ? ` – reselling pays about ${fmtNum(d.profit)}g each after tax` : ''}`;
+    const dealTag = (d) => d.kind === 'flip' ? `<span class="good">+${fmtNum(d.profit)}g at merchants</span>` : `<span class="good">−${Math.round(d.off * 100)}%</span>${d.kind === 'rare' ? ' <span class="muted">rare</span>' : ''}`;
     h += `<h6>Deals right now</h6>`;
-    h += deals.length ? deals.slice(0, 6).map(({ id, p, a, off }) => `<div class="kv"><span>${link(abs('market?view=' + id), ic('item', p.name, FALLBACK.item) + esc(p.name), 'Open it on the Marketplace')}</span>
-        <b title="${esc(`${a.sold7} sold in the last 7 days at about ${fmtNum(a.fair)}g`)}">${G(p.cheapest)} <span class="good">−${Math.round(off * 100)}%</span></b></div>`).join('')
+    h += deals.length ? deals.slice(0, 8).map((d) => `<div class="kv"><span>${link(abs('market?view=' + d.id), ic('item', d.p.name, FALLBACK.item) + esc(d.p.name), 'Open it on the Marketplace')}</span>
+        <b title="${esc(dealWhy(d))}">${G(d.ask)} ${dealTag(d)}</b></div>`).join('')
       : '<div class="empty">No offers well under their real price among the items NullTools has seen.</div>';
     const st = load(KEYS.syncStatus, {}).prices?.msg || '';
     return h + `<div class="row-btns" style="margin-top:10px"><button data-mk="full">Full market table</button><button data-mk="sync">Refresh prices</button></div>

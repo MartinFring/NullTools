@@ -1,0 +1,92 @@
+/* Sell advice and deals (NT.sellPlan, NT.dealFor): the cases that were wrong before 0.34.1. */
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { load, NOW } = require('./load');
+
+const NT = load(['shared/core.js']).NT;
+const H = 3600e3;
+// [hours ago, qty, price each] → the market page's "Latest sales"
+const sales = (rows) => rows.map(([h, qty, price]) => ({ ts: NOW - h * H, qty, price }));
+const every = (n, hours, qty, price) => Array.from({ length: n }, (_, i) => [1 + i * hours, qty, price]);
+const cfg = (o = {}) => Object.assign({ marketDays: 14, haggler: 0, dealPct: 20 }, o);
+
+test('a big stack that sells fast is listed whole, not 20 units', () => {
+  const p = { shop: 100, cheapest: 52, forSale: 40, sales: sales(every(25, 6, 15, 50)) };
+  const pl = NT.sellPlan(p, null, cfg(), 300);
+  assert.equal(pl.listQty, 300);
+  assert.equal(pl.merchQty, 0);
+  assert.ok(pl.eta <= 7);
+});
+
+test('starter loot that barely sells still goes to merchants', () => {
+  const p = { shop: 10, cheapest: 6, forSale: 200, sales: sales([[10, 1, 6], [50, 2, 5], [120, 1, 6]]) };
+  const pl = NT.sellPlan(p, null, cfg(), 20);
+  assert.equal(pl.route, 'merchants');
+  assert.equal(pl.listQty, 0);
+});
+
+test('a rare item with steady trades is listed at the low end, not dumped at merchants', () => {
+  const p = { shop: 2000, cheapest: 5300, forSale: 1, sales: sales([[20, 1, 5200], [60, 1, 4900], [130, 1, 5100], [300, 1, 5000]]) };
+  const pl = NT.sellPlan(p, null, cfg(), 1);
+  assert.equal(pl.listQty, 1);
+  assert.ok(pl.rare);
+  assert.equal(pl.net, Math.floor(Math.min(4900, 2000 * 3) * 0.95));   // low end of real trades, after tax
+});
+
+test('a rare item with wild prices is not trusted', () => {
+  const p = { shop: 2000, sales: sales([[20, 1, 9000], [60, 1, 2500], [130, 1, 15000]]) };
+  assert.equal(NT.sellPlan(p, null, cfg(), 1).listQty, 0);
+});
+
+test('merchants pay 20% rounded down', () => {
+  assert.equal(NT.merchantPrice({ shop: 13 }), 2);
+  assert.equal(NT.merchantPrice({ shop: 2500 }), 500);
+});
+
+test('the Haggler rank from the Boons page lowers the tax', () => {
+  NT.setMarketOpts(cfg(), { ranks: { haggler: 10 } });
+  assert.equal(NT.taxRate(cfg()), 0);
+  NT.setMarketOpts(cfg(), null);
+  assert.equal(NT.taxRate(cfg()), 0.05);
+  assert.equal(NT.taxRate(cfg({ haggler: 4 })), 0.03);
+});
+
+test('an offer under the merchant price is a certain deal, even without sales', () => {
+  const d = NT.dealFor({ name: 'Ore', shop: 500, cheapest: 60 }, cfg());
+  assert.equal(d.kind, 'flip');
+  assert.equal(d.profit, 40);
+});
+
+test('a steady seller under its fair price is a deal; a falling one is judged on recent sales', () => {
+  const steady = { name: 'Hide', shop: 100, cheapest: 70, sales: sales(every(20, 6, 10, 100)) };
+  const d = NT.dealFor(steady, cfg());
+  assert.equal(d.kind, 'market');
+  assert.equal(Math.round(d.off * 100), 30);
+  // older sales at 100, the newest third at 72: an offer at 70 is no deal
+  const falling = { name: 'Hide', shop: 100, cheapest: 70, sales: sales([...every(8, 4, 10, 72), ...every(14, 6, 10, 100).map(([h, q, pr]) => [h + 40, q, pr])]) };
+  assert.equal(NT.dealFor(falling, cfg()), null);
+});
+
+test('a rare item under every real sale of the last 30 days is a deal', () => {
+  const p = { name: 'Trophy', shop: 2000, cheapest: 3000, sales: sales([[20, 1, 5200], [60, 1, 4900], [130, 1, 5100]]) };
+  const d = NT.dealFor(p, cfg());
+  assert.equal(d.kind, 'rare');
+  assert.ok(d.off > 0.35);
+  // an offer above the lowest sale is not
+  assert.equal(NT.dealFor(Object.assign({}, p, { cheapest: 4950 }), cfg()), null);
+});
+
+test('no deal from a 7-day average polluted by a gold-moving trade', () => {
+  // the game's average says 600g, but real trades sit at 150g: an offer at 300g is twice the real price
+  const p = { name: 'Stinger', shop: 90, cheapest: 300, avg7: 600, sold7: 60, sales: sales([...every(20, 6, 3, 150), [3, 1, 10600]]) };
+  assert.equal(NT.dealFor(p, cfg()), null);
+});
+
+test('findDeals lists certain profit first', () => {
+  const list = NT.findDeals({
+    1: { name: 'Hide', shop: 100, cheapest: 50, sales: sales(every(20, 6, 10, 100)) },
+    2: { name: 'Ore', shop: 500, cheapest: 90 },
+  }, cfg());
+  assert.deepEqual([...list.map((d) => d.kind)], ['flip', 'market']);
+});

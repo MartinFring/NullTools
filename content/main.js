@@ -17,7 +17,7 @@
   Object.assign(cache, await chrome.storage.local.get(null));
   C.cfg = mergeCfg(cache[KEYS.cfg]);
   self.NT.items.setTracked(cache[KEYS.tracked], cache[KEYS.inventory]);   // so badges know what you already own from the first paint
-  self.NT.setMarketOpts(C.cfg);
+  self.NT.setMarketOpts(C.cfg, cache[KEYS.boons] || null);
   chrome.storage.onChanged.addListener((ch, area) => {
     if (area !== 'local' || C.dead) return;
     for (const [k, v] of Object.entries(ch)) cache[k] = v.newValue;

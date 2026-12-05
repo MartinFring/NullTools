@@ -2,6 +2,16 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.34.1
+Market advice you can trust, and fewer missed deals.
+- **Big stacks are no longer cut at 20.** "List 20" came from a wrong limit: you get 20 listings, but one listing holds any amount. NullTools now lists as many as really sell within your time window (14 days by default) and only sends the rest to merchants. Example: 300 of an item that sells about 50 a day was "List 20, 280 to merchants"; now it is "List 300, about 6 days".
+- **Rare items are valued fairly.** A boss trophy or rare drop that sells only a few a week used to go to merchants as a "slow seller". When it has at least 3 real sales on 2+ days in the last 30 days at a steady price, and pays at least twice what merchants do, NullTools now suggests listing it, priced at the low end of those sales. Starter loot that barely sells still goes to merchants.
+- **Deals are checked against the real price.** The Marketplace list used the game's 7-day average, which one gold-moving trade (like 10,600g) can blow up, so it could call an overpriced offer a "70% off" deal. Deals now use the same fair price (the middle of real sales) everywhere, and a falling price is judged on its recent sales.
+- **New kinds of deals in Market → Your items:** offers cheaper than what merchants pay (certain profit, shown first) and rare items offered below every real sale of the last 30 days.
+- **NullTools looks for deals on items you don't own.** After each Marketplace read (every 30 min) it checks a few item pages: new cheaper offers first, then items it hasn't seen. Change how many, or turn it off, in Settings → Market values.
+- Merchant prices are rounded down, like the game does (20% of 13g is 2g, not 3g).
+- Market tax uses your Haggler rank from the Boons page when the setting was left at 0.
+
 ## 0.34.0
 - **One window, five sections.** The in-game window's eight icon tabs are now five named sections in the side rail: **Now** (the dashboard), **Plan** (Today, Missions, Deeds), **Items** (Bag, Keep or sell, Tracked), **Market** and **Log** (Fights, Stats). Pick a view with the tabs at the top; each section remembers the view you used last. Badges add up per section (Plan shows things to do now plus missions ready).
 - **Settings inside the window.** The ⋯ menu is gone: the ⚙ button in the title bar opens Settings right in the window, with Look, Window and Sections. Press ⚙ again to go back. "All settings…" still opens the full settings page for market numbers, features and backup.

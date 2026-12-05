@@ -66,7 +66,7 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
     - **Now:** a Next-up card, bar tiles and status chips
     - **Plan:** Today (the planner), Guild missions, Deeds
     - **Items:** Bag (inventory & travel pack: pack, unpack, pin, loadouts), Keep or sell, Tracked (your shopping / tracking list)
-    - **Market:** what is worth listing, buy orders that beat merchants, and real deals
+    - **Market:** what is worth listing (as many as really sell in your time window), buy orders that beat merchants, and real deals: offers under what merchants pay, under the fair price of real sales, or rare items under every sale of the last 30 days
     - **Log:** Fights (loot log) and Stats (gold, XP and loot per hour, gold per day, best monsters)
   - **Settings** (⚙ in the title bar) right in the window: look, window size and position, and which sections and views to show
   - item tooltips: hover any material or consumable for what it's used for, its S–C grade and why

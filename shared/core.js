@@ -20,7 +20,8 @@
     // market
     market: true,               // market values on inventory & Marketplace
     priceSync: true,            // refresh prices in the background
-    dealPct: 20,                // highlight offers this % below the 7-day average
+    dealPct: 20,                // highlight offers this % below the fair price (median of real trades)
+    dealScan: 6,                // market items you don't own to check for deals per background run (0 = off)
     marketDays: 14,             // only list on the Marketplace what should sell within this many days; the rest goes to merchants
     lootRange: 'all',
     huntSort: 'default',
@@ -229,8 +230,12 @@
    *      and days whose range is that wild, then anything more than 4× away from the median
    *   3. fair = qty-weighted median of the last 7 days, trend = last 2 days vs the days before
    *   4. value used everywhere = min(fair, cheapest offer) and never above CAP× the shop value */
-  const MKT = { cap: 3, outlier: 10 };
-  const setMarketOpts = (cfg) => { if (cfg) { MKT.cap = cfg.priceCap ?? 3; MKT.outlier = cfg.priceOutlier ?? 10; } };
+  const MKT = { cap: 3, outlier: 10, haggler: 0 };
+  // boons: the synced Boons page (nt_boons) – its Haggler rank lowers the tax even when the setting was never filled in
+  const setMarketOpts = (cfg, boons) => {
+    if (cfg) { MKT.cap = cfg.priceCap ?? 3; MKT.outlier = cfg.priceOutlier ?? 10; }
+    if (boons !== undefined) MKT.haggler = +(boons?.ranks?.haggler || 0);
+  };
   function wMedian(arr) {   // arr: [{price, qty}]
     const a = arr.filter((x) => x.qty > 0).sort((x, y) => x.price - y.price);
     const tot = a.reduce((s, x) => s + x.qty, 0); if (!tot) return null;
@@ -272,6 +277,17 @@
     for (const x of win) { (acc < wU / 3 ? recent : before).push(x); acc += x.qty; }
     const rU = recent.reduce((s, x) => s + x.qty, 0), bU = before.reduce((s, x) => s + x.qty, 0);
     const trend = rU >= 3 && bU >= 3 && recent.length + before.length >= 3 ? wMedian(recent) / wMedian(before) - 1 : null;
+    const recentMed = trend != null ? wMedian(recent) : null;
+    // rare items (boss trophies, rare drops) sell a few a week at most: look at 30 days of real trades instead
+    const m30 = kept.filter((x) => x.ts >= nowMs - 30 * 86400e3);
+    const u30 = m30.reduce((s, x) => s + x.qty, 0);
+    const trades30 = new Set(m30.map((x) => Math.floor(x.ts / 60000) + '|' + x.price)).size;
+    const days30 = new Set(m30.map((x) => Math.floor(x.ts / 86400e3))).size;
+    const fair30 = wMedian(m30), q25_30 = wQuant(m30, 0.25);
+    const low30 = m30.length ? Math.min(...m30.map((x) => x.price)) : null;
+    const spread30 = fair30 ? (wQuant(m30, 0.75) - q25_30) / fair30 : null;
+    // a few trades on different days at about the same price is a real price, just a slow one
+    const rareOk = trades30 >= 3 && days30 >= 2 && (spread30 ?? 1) < 0.6;
     const days = new Set(base.map((x) => Math.floor(x.ts / 86400e3))).size;
     // several rows in the same minute at the same price are one buyer clearing one listing – count them as one trade
     const trades = new Set(base.map((x) => Math.floor(x.ts / 60000) + '|' + x.price)).size;
@@ -307,7 +323,7 @@
     if (sold7 < 5 || trades < 3) flags.push('slow');
     if (supplyDays > 60 && forSale >= 10) flags.push('glut');
     const verdict = flags.includes('thin') ? 'thin' : flags.includes('falling') ? 'falling' : flags.includes('inflated') ? 'inflated' : flags.includes('rising') ? 'rising' : 'steady';
-    return { value, fair, conf, trend, ratio, shop, units, trades, perDay, sold7, days, forSale, sellers: p.sellers || 0, supplyDays, ask, askGap, phantom, unproven, spread, outliers, outUnits, wildDays, capped, flags, verdict, cheapest: p.cheapest || null, avg7: p.avg7 || null };
+    return { value, fair, conf, trend, recentMed, u30, trades30, fair30, q25_30, low30, rareOk, ratio, shop, units, trades, perDay, sold7, days, forSale, sellers: p.sellers || 0, supplyDays, ask, askGap, phantom, unproven, spread, outliers, outUnits, wildDays, capped, flags, verdict, cheapest: p.cheapest || null, avg7: p.avg7 || null };
   }
   const VERDICTS = {
     steady: ['✓ Steady', '#8fd16f', 'Plenty of sales at consistent prices – the market price is believable.'],
@@ -443,17 +459,29 @@
       why.push(`a buy order pays ${bo}g each for up to ${n}`);
     }
     if (left > 0 && a && a.fair) {
-      const net = Math.floor(Math.min(a.fair, a.cheapest && a.cheapest < a.fair ? a.cheapest : a.fair, a.capped ? a.value : Infinity) * (1 - tax));
-      plan.net = net;
-      const worth = net >= mer * 1.2 && net - mer >= 2;
-      const pace = a.perDay * (a.flags.includes('glut') ? 0.5 : 1) * days;       // units that should sell in the window
+      const slow = a.flags.includes('slow') || a.conf === 'low';
+      // rare but valuable (boss trophies, rare drops): only a few trades, but on different days at a steady price
+      const rare = slow && a.rareOk && a.q25_30 != null;
+      // the price to expect: never above the cheapest offer, the recent median when it is falling, or the shop-value cap;
+      // a rare item is priced at the low end of its last 30 days of real trades
+      let price = rare ? Math.min(a.q25_30, a.cheapest || Infinity)
+        : Math.min(a.fair, a.cheapest || Infinity, a.recentMed != null && a.recentMed < a.fair ? a.recentMed : Infinity);
+      if (MKT.cap > 0 && a.shop) price = Math.min(price, Math.round(a.shop * MKT.cap));
+      const net = Math.floor(price * (1 - tax));
+      plan.net = net; plan.rare = rare;
+      const worth = rare ? net - mer >= Math.max(100, mer) : net >= mer * 1.2 && net - mer >= 2;
+      const perDay = rare ? a.u30 / 30 : a.perDay;
+      const pace = perDay * (a.flags.includes('glut') ? 0.5 : 1) * days;       // units that should sell in the window
       const cap = Math.floor(pace);
-      if (a.flags.includes('slow') || a.conf === 'low') why.push(`only ${a.sold7} sold in 7 days (${a.trades} trade${a.trades === 1 ? '' : 's'}) – too slow to list`);
+      if (slow && !(rare && worth)) why.push(`only ${a.sold7} sold in 7 days (${a.trades} trade${a.trades === 1 ? '' : 's'}) – too slow to list`);
       else if (!worth) why.push(`the market pays ${net}g after tax, not clearly more than merchants (${mer}g)`);
-      else if (cap < 1) why.push(`selling about ${a.perDay.toFixed(1)}/day – a listing would sit for more than ${days} days`);
+      else if (cap < 1) why.push(`selling about ${perDay.toFixed(1)}/day – a listing would sit for more than ${days} days`);
       else {
-        const n = Math.min(left, cap, plan.orderQty ? left : 20); if (n * (net - mer) >= 25 || n === left && net - mer >= 10) {
-          plan.listQty = n; left -= n; total += n * net; plan.eta = Math.max(1, Math.ceil(n / a.perDay));
+        // one listing holds any number of units (you get 20 listings), so the limit is what sells in the window
+        const n = Math.min(left, cap);
+        if (n * (net - mer) >= 25 || n === left && net - mer >= 10) {
+          plan.listQty = n; left -= n; total += n * net; plan.eta = Math.max(1, Math.ceil(n / perDay)); plan.perDay = perDay;
+          if (rare) why.push(`rare: ${a.trades30} trades in 30 days at about ${a.fair30}g – priced at the low end`);
           if (a.flags.includes('glut')) why.push(`${a.forSale} already listed vs ${a.sold7} sold a week – undercut to sell`);
         } else why.push(`gain from listing is only ${Math.round(n * (net - mer))}g – not worth a listing slot`);
       }
@@ -462,6 +490,32 @@
     plan.total = total; plan.each = total / q;
     plan.route = plan.orderQty >= q ? 'order' : plan.listQty > 0 ? 'market' : plan.orderQty ? 'order' : 'merchants';
     return plan;
+  }
+  /* Is the cheapest offer a deal? The one check the Market tab, the Marketplace list and the hub share.
+   *   flip    cheaper than merchants pay: certain profit, no sales needed
+   *   market  well under what it really sells for: the fair price (or the recent median when it is falling),
+   *           backed by real trades – a steady seller, or a rare item priced under every trade of the last 30 days
+   * A false or hopeful listing never counts, and neither does an item without real sales. */
+  function dealFor(p, cfg) {
+    if (!p || !p.cheapest) return null;
+    const ask = p.cheapest, tax = taxRate(cfg), pct = Math.max(1, +(cfg?.dealPct ?? 20)) / 100;
+    const mer = merchantPrice(p);
+    if (mer && ask < mer) return { kind: 'flip', ask, ref: mer, off: (mer - ask) / mer, profit: mer - ask, a: null };
+    const a = p.sales || p.hist || p.avg7 ? assessMarket(p) : null;
+    if (!a || !a.fair || a.phantom) return null;
+    const proven = a.conf !== 'low' && !a.flags.includes('slow');
+    let ref = proven ? Math.min(a.fair, a.recentMed ?? Infinity) : a.fair30;
+    if (!ref) return null;
+    if (!proven && !(a.rareOk && a.low30 != null && ask < a.low30)) return null;
+    const off = (ref - ask) / ref;
+    if (off < pct) return null;
+    return { kind: proven ? 'market' : 'rare', ask, ref, off, profit: Math.floor(ref * (1 - tax)) - ask, a };
+  }
+  function findDeals(prices, cfg) {
+    const out = [];
+    for (const [id, p] of Object.entries(prices || {})) { if (!p?.name) continue; const d = dealFor(p, cfg); if (d) out.push(Object.assign(d, { id, p })); }
+    // certain profit first, then the deepest discount
+    return out.sort((x, y) => (y.kind === 'flip') - (x.kind === 'flip') || y.off - x.off);
   }
   function parseGathering(html) {
     const skills = {};
@@ -575,7 +629,8 @@
     await lookCss;
   }
   /* ---------- value maths ---------- */
-  const taxRate = (cfg) => Math.max(0, 0.05 - 0.005 * Math.min(10, Math.max(0, (cfg && cfg.haggler) || 0)));
+  // 5% on every sale (listings and buy orders), minus 0.5% per Haggler rank – the setting or the synced Boons page, whichever is higher
+  const taxRate = (cfg) => Math.max(0, Math.round(1000 * (0.05 - 0.005 * Math.min(10, Math.max(0, (cfg && cfg.haggler) || 0, MKT.haggler || 0)))) / 1000);
   // Best estimate of what an item sells for on the market (before tax)
   function marketValue(p) {
     if (!p) return null;
@@ -584,7 +639,8 @@
     if (p.cheapest && p.avg7) return Math.min(p.cheapest, p.avg7);
     return p.cheapest || p.avg7 || p.buyOrder || null;
   }
-  const merchantPrice = (p, inv) => (inv && inv.merchant) || (p && p.shop ? Math.round(p.shop * 0.2) : null);
+  // merchants pay 20% of the shop price, rounded down (wiki: Shops)
+  const merchantPrice = (p, inv) => (inv && inv.merchant) || (p && p.shop ? Math.floor(p.shop * 0.2) : null);
 
   /* ---------- bar projection ---------- */
   const now = () => Math.floor(Date.now() / 1000);
@@ -637,7 +693,7 @@
   g.NT = {
     ORIGIN, DEFAULT_CFG, KEYS,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
-    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice,
+    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice,
     fmtDur, clock, esc, fmtNum, abs, slug, num, decode, stripTags, now,
   };
 })(typeof self !== 'undefined' ? self : this);
