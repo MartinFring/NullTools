@@ -93,12 +93,13 @@ If you used the "Nullvald – Toolkit" userscript, turn it off in Tampermonkey: 
 
 Chrome on Android can't run extensions, but Firefox for Android can. On a phone the in-game window becomes a bottom sheet (tap the round button to open it, tap the title bar to fold it), and the popup and hub fit the screen.
 
-1. Build the package on a computer: `python3 tools/build_firefox.py` creates `dist/nulltools-firefox-<version>.xpi` (or download it from the release page when one is attached).
-2. Copy the `.xpi` to your phone.
-3. In Firefox for Android: open the menu → **Settings** → **About Firefox**, tap the logo five times to unlock the debug menu, then go back to Settings → **Install extension from file** and pick the `.xpi`. (Release Firefox only installs files that Mozilla has signed; an unsigned build installs in Firefox Nightly, or after it has been signed on addons.mozilla.org.)
-4. Allow the extension to run on nullvald.com when Firefox asks, then open the game.
+1. On your phone, download `nulltools-firefox-<version>.xpi` from the [latest release](https://github.com/MartinFring/NullTools/releases/latest). That file is signed by Mozilla and installs in regular Firefox. (The `-unsigned.xpi` only installs in Firefox Nightly. You can also build it yourself with `python3 tools/build_firefox.py`, which writes `dist/nulltools-firefox-<version>.xpi`.)
+2. In Firefox for Android: open the menu → **Settings** → **About Firefox**, tap the logo five times to unlock the debug menu, then go back to Settings → **Install extension from file** and pick the `.xpi`.
+3. Allow the extension to run on nullvald.com when Firefox asks, then open the game.
 
 Prices and inventory sync whenever you open the game, because Android may pause background work.
+
+New versions are built, signed and attached to a GitHub release automatically; see [docs/firefox-signing.md](docs/firefox-signing.md) for how that is set up.
 
 ## Development
 - Plain Manifest V3, no build step: edit the files and reload the extension.
@@ -106,7 +107,7 @@ Prices and inventory sync whenever you open the game, because Android may pause 
   - `core.js`: parsers, the market check and the theme engine
   - `planner.js`, `items.js`, `missions.js`, `deeds.js`, `bestiary.js`
   - `icons.js`: the embedded Icons8 icons
-- `content/` is the script that runs on the game's pages, split up so each part is easy to find:
+  - `content/` is the script that runs on the game's pages, split up so each part is easy to find:
   - `base.js`: shared state and helpers (storage, icons, links); `main.js`: start-up, runs last
   - `window.js`: the in-page window (CSS, menu, title bar, redraw)
   - `tabs/`: one file per window tab (overview, planner, inventory, tracker, missions, items, deeds, loot)

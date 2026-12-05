@@ -1,0 +1,41 @@
+{
+  "list": {
+    "271": {
+      "id": "271",
+      "name": "Wasp Stinger",
+      "icon": "assets/icons/wasp_stinger.png",
+      "type": "material",
+      "shop": 90,
+      "cheapest": 179,
+      "forSale": 10,
+      "sellers": 2,
+      "buyOrder": 5000,
+      "wants": 1
+    },
+    "300": {
+      "id": "300",
+      "name": "Bob's \"Famous\" Ale",
+      "icon": "assets/icons/ale.png",
+      "type": "consumable",
+      "shop": 2400,
+      "cheapest": null,
+      "forSale": 0,
+      "sellers": 0,
+      "buyOrder": 12000,
+      "wants": 3
+    },
+    "305": {
+      "id": "305",
+      "name": "Marsh Reed",
+      "icon": "assets/icons/marsh_reed.png",
+      "type": "material",
+      "shop": 1500,
+      "cheapest": 2100,
+      "forSale": 1204,
+      "sellers": 1,
+      "buyOrder": null,
+      "wants": 0
+    }
+  },
+  "goldOnHand": 3457
+}

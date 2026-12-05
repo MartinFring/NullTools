@@ -8,7 +8,7 @@ Same code as the Chrome build; only the manifest differs (Firefox runs the backg
 import json, os, shutil, sys, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP_TOP = {'.git', '.github', 'dist', 'docs', 'tools', 'icons8', 'icons8.json', 'node_modules', 'README.md', 'CHANGELOG.md'}  # LICENSE is shipped inside the package
+SKIP_TOP = {'.git', '.github', 'dist', 'docs', 'tools', 'tests', 'icons8', 'icons8.json', 'node_modules', 'README.md', 'CHANGELOG.md'}  # LICENSE is shipped inside the package
 GECKO_ID = 'nulltools@martinfring.github.io'
 
 def main():

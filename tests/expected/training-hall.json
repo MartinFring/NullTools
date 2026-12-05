@@ -1,0 +1,18 @@
+{
+  "at": 1796479200000,
+  "stats": {
+    "Strength": 1204,
+    "Defense": 980,
+    "Accuracy": 1010,
+    "Evasion": 876
+  },
+  "focusMult": 1.35,
+  "prog": 2.5,
+  "next": {
+    "name": "Veteran's Regimen",
+    "mult": 3,
+    "price": 12500
+  },
+  "total": 4070,
+  "focus": 1250
+}
