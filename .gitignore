@@ -6,3 +6,5 @@ icons8/
 .DS_Store
 node_modules/
 dist/
+.android/
+*.xpi
