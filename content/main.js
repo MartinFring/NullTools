@@ -1,0 +1,74 @@
+/* NullTools – content script start-up (runs on nullvald.com pages, after every other content/ file)
+ * - sends the page's game snapshot to the extension (dashboard)
+ * - decorates the game pages (hunting efficiency, market values, deeds, missions, shops, gathering)
+ * - the optional in-page window (Overview · Planner · Inventory · Tracker · Missions · Items · Deeds · Loot)
+ * Read-only: never clicks game buttons.
+ */
+(async function () {
+  'use strict';
+  const NT = self.NT, C = NT.content;
+  const { KEYS, mergeCfg } = NT;
+  const { cache, every, harvestIcons, load, msg, normIcons, path, pushSnapshot, safe, save, ui, applyLook, buildUi,
+          isMobile, redraw, renderMenu, themeVars, huntEnhance, learnMarket, marketEnhance, markTracked, refreshTrackUi,
+          shopPage, gatheringPage, guildPage, readMissions, renderGuildPanel, deedsPage, renderDeedsPanel,
+          mergeFightsFromPage } = C;
+
+  /* ---------------- storage (sync cache over chrome.storage.local) ---------------- */
+  Object.assign(cache, await chrome.storage.local.get(null));
+  C.cfg = mergeCfg(cache[KEYS.cfg]);
+  self.NT.items.setTracked(cache[KEYS.tracked], cache[KEYS.inventory]);   // so badges know what you already own from the first paint
+  self.NT.setMarketOpts(C.cfg);
+  chrome.storage.onChanged.addListener((ch, area) => {
+    if (area !== 'local' || C.dead) return;
+    for (const [k, v] of Object.entries(ch)) cache[k] = v.newValue;
+    if (ch[KEYS.cfg]) {
+      const before = JSON.stringify({ m: C.cfg.mods, w: C.cfg.showWindow });
+      C.cfg = mergeCfg(cache[KEYS.cfg]);
+      if (JSON.stringify({ m: C.cfg.mods, w: C.cfg.showWindow }) !== before) location.reload();
+    }
+    if (ch[KEYS.ui]) safe(() => {   // look changed in the hub / settings / another tab
+      const n = ch[KEYS.ui].newValue || {}; let changed = false;
+      for (const k of ['theme', 'accent', 'hfont', 'bfont', 'density', 'corners', 'icons']) if (n[k] && n[k] !== ui[k]) { ui[k] = n[k]; changed = true; }
+      if (changed && C.win) { applyLook(); if (!C.win.querySelector('.menu').hidden) renderMenu(); }
+    });
+    if (ch[KEYS.tracked] || ch[KEYS.inventory]) { self.NT.items.setTracked(cache[KEYS.tracked], cache[KEYS.inventory]); C.planCache = null; safe(refreshTrackUi); }
+    if (ch[KEYS.fights]) C.fights = cache[KEYS.fights] || {};
+    if (ch[KEYS.icons]) C.icons = normIcons(cache[KEYS.icons]);
+    if (ch[KEYS.prices] || ch[KEYS.inventory]) safe(marketEnhance);
+    if (ch[KEYS.deeds] || ch[KEYS.deedHist]) safe(renderDeedsPanel);
+    if (ch[KEYS.guild] || ch[KEYS.fights] || ch[KEYS.inventory]) safe(renderGuildPanel);
+    redraw(false);
+  });
+  C.icons = normIcons(load(KEYS.icons));
+  C.fights = load(KEYS.fights, {});
+  Object.assign(ui, { x: 20, y: 120, min: false, closed: false, tab: 'meters', w: 360, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], hotkey: true,
+    theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'ios7' }, load(KEYS.ui, {}));
+  if (ui.w < 300) ui.w = 300;   // the side rail needs a little more room than the old tab strip
+  if (isMobile() && !load(KEYS.ui)) ui.closed = true;   // first run on a phone: start with just the round button, don't cover the game
+  // item tooltips – on the game's pages and inside the window (the window's shadow root is open, so one listener covers both)
+  try { self.NT.itemTip.attach(document, { vars: themeVars, items: () => load(KEYS.inventory)?.items || [], cfg: () => C.cfg, catalog: () => load(KEYS.shops) }); } catch (e) { console.warn('[NullTools] item tooltip', e); }
+
+  /* ---------------- start ---------------- */
+  safe(pushSnapshot);
+  if (!C.snap) return; // not logged in / not a game page
+  safe(harvestIcons);
+  safe(readMissions);
+  if (C.cfg.mods.loot && /^\/fight-log\/pve/.test(path)) safe(mergeFightsFromPage);
+  if (C.cfg.market) { safe(learnMarket); safe(marketEnhance); }
+  if (C.cfg.mods.deeds !== false) safe(deedsPage);
+  if (C.cfg.mods.missions !== false) safe(guildPage);
+  safe(() => {
+    const html = document.documentElement.outerHTML;
+    const g = self.NT.parseGoldOnHand(html); if (g != null) save(KEYS.gold, { g, at: Date.now() });
+    if (/^\/gathering/.test(path)) { const sk = self.NT.parseGathering(html); if (sk) save(KEYS.skills, sk); }
+    if (/^\/boons/.test(path)) { const bo = self.NT.parseBoons(html); if (bo) save(KEYS.boons, bo); }
+    if (/^\/training-hall/.test(path)) { const tr = self.NT.parseTraining(html); if (tr) { save(KEYS.train, tr); if (tr.focus > 0 && tr.focusMult) save(KEYS.focusPts, { ...load(KEYS.focusPts, {}), [tr.focus]: tr.focusMult }); } }
+  });
+  if (C.cfg.mods.items !== false) { safe(shopPage); safe(gatheringPage); }
+  if (/^\/(inventory|market)/.test(path)) safe(() => markTracked());
+  every(10000, () => msg({ type: 'devcheck' }));   // wakes the worker so a new unpacked version is picked up
+  if (C.cfg.mods.hunt) { safe(huntEnhance); every(3000, () => safe(huntEnhance)); }
+  if (C.cfg.showWindow) { buildUi(); redraw(true); }
+  every(1000, () => safe(() => redraw(false)));
+  every(30000, () => safe(pushSnapshot));  // the top bar updates live on some pages
+})();

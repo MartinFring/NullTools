@@ -8,7 +8,7 @@ if (typeof importScripts === 'function') importScripts('shared/core.js', 'shared
 const ACTION = chrome.action || chrome.browserAction;
 const act = (fn, arg) => { try { const r = ACTION?.[fn]?.(arg); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not available here */ } };
 const IS_FIREFOX = !!chrome.runtime.getManifest().browser_specific_settings;
-const { KEYS, mergeCfg, parseSnapshot, projectBar, nextQuarterHour, fmtDur, clock, now, abs, BOSS_CLAIM_CD,
+const { KEYS, mergeCfg, parseSnapshot, projectBar, nextQuarterHour, fmtDur, clock, now, abs,
         parseFightLog, parseInventory, parseMarketList, parseMarketView } = self.NT;
 
 const get = (keys) => chrome.storage.local.get(keys);

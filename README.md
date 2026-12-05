@@ -6,7 +6,7 @@
   <img alt="Version" src="https://img.shields.io/github/manifest-json/v/MartinFring/NullTools?label=version&color=e3b65c&labelColor=2c231b">
   <img alt="Chrome MV3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-e3b65c?labelColor=2c231b&logo=googlechrome&logoColor=f0d08a">
   <img alt="No automation" src="https://img.shields.io/badge/automation-none-8fd16f?labelColor=2c231b">
-  <img alt="Themes" src="https://img.shields.io/badge/themes-4-7fb0ff?labelColor=2c231b">
+  <img alt="Themes" src="https://img.shields.io/badge/themes-8-7fb0ff?labelColor=2c231b">
 </p>
 
 # NullTools
@@ -107,7 +107,12 @@ New versions are built, signed and attached to a GitHub release automatically; s
   - `core.js`: parsers, the market check and the theme engine
   - `planner.js`, `items.js`, `missions.js`, `deeds.js`, `bestiary.js`
   - `icons.js`: the embedded Icons8 icons
-- Tests: `node --test` (Node 22+, no npm install). Each page parser runs on a saved game page in `tests/fixtures/` and must match `tests/expected/<page>.json`. After a deliberate parser change, run `UPDATE=1 node --test` and read the JSON diff before committing. To cover a real page, save it from the game with Ctrl+S ("Webpage, HTML only") into `tests/fixtures/`, named after the page (for example `inventory-2.html`). GitHub Actions runs the tests on every push and pull request.
+  - `content/` is the script that runs on the game's pages, split up so each part is easy to find:
+  - `base.js`: shared state and helpers (storage, icons, links); `main.js`: start-up, runs last
+  - `window.js`: the in-page window (CSS, menu, title bar, redraw)
+  - `tabs/`: one file per window tab (overview, planner, inventory, tracker, missions, items, deeds, loot)
+  - `pages/`: what NullTools adds to game pages (hunting grounds, market, shops, gathering)
+  - The files share `NT.content`, and their order in `manifest.json` matters: `base.js` first, `main.js` last.
 - `icons8.json` records which Icons8 pack and icon ids are used. Keep new icons in the same pack.
 - See [CHANGELOG.md](CHANGELOG.md) for the version history.
 

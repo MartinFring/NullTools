@@ -2,6 +2,11 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.32.1
+- Under the hood: the in-game script is split into one file per window tab (`content/tabs/`), one per game page it adds to (`content/pages/`), the window itself and the start-up, instead of one 150 KB file. Nothing changes on screen.
+- Removed leftover code from the old boss and medical tools (unused constants, the sidebar boss reader and their icons).
+- README: the themes badge now says 8.
+
 ## 0.32.0
 - **Hunting stats** in the Items hub (new 📊 view): gold, XP and loot value per hour of hunting, gold/XP/fights per day as bar charts (with a table view), a per-monster table (win rate, gold, loot and XP per fight and per hour, gold per courage) where each row opens its drops and drop rates, and the most valuable loot collected. Ranges: 24 h, 7 days, 30 days, all time. All from the fight log NullTools already imports.
 - Hunting time is an estimate: each fight counts as the gap since the previous one, a pause over 20 minutes starts a new session. Loot is valued at what it would sell for now.

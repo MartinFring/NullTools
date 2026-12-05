@@ -1,6 +1,6 @@
 document.head.insertAdjacentHTML('beforeend', `<style id="nt-cats">${NT.planner.CAT_CSS}</style>`);
 /* NullTools – popup dashboard */
-const { KEYS, mergeCfg, projectBar, fmtDur, clock, esc, fmtNum, abs, now, BOSS_CLAIM_CD, MED_CAP, taxRate, marketValue, merchantPrice } = NT;
+const { KEYS, mergeCfg, projectBar, fmtDur, clock, esc, fmtNum, abs, now, taxRate, marketValue, merchantPrice } = NT;
 const $ = (s) => document.querySelector(s);
 
 let data = {};
