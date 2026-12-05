@@ -2,6 +2,15 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.34.0
+- **One window, five sections.** The in-game window's eight icon tabs are now five named sections in the side rail: **Now** (the dashboard), **Plan** (Today, Missions, Deeds), **Items** (Bag, Keep or sell, Tracked), **Market** and **Log** (Fights, Stats). Pick a view with the tabs at the top; each section remembers the view you used last. Badges add up per section (Plan shows things to do now plus missions ready).
+- **Settings inside the window.** The ⋯ menu is gone: the ⚙ button in the title bar opens Settings right in the window, with Look, Window and Sections. Press ⚙ again to go back. "All settings…" still opens the full settings page for market numbers, features and backup.
+- **Choose what you see.** Settings → Sections lets you hide any view; a section with nothing left leaves the rail.
+- **New: Market → Your items.** Your realistic value, what is worth listing (with how many, how long it should take and the gain over merchants), buy orders that pay more than merchants, and offers well under what an item really sells for. Like everywhere else, only items with real sales are suggested; slow sellers go to merchants.
+- **New: Log → Stats.** A short version of the hub's hunting stats: fights and win rate, gold, XP and loot per hour, gold per day for the last week and your best monsters. "Full stats" opens the hub's view.
+- Phones: the five sections sit in a bar along the bottom of the sheet, in thumb reach.
+- The window is a little wider by default (400px) to fit the named rail. Sizes are now S 340, M 400, L 460, XL 540.
+
 ## 0.33.1
 - Firefox / Android: the Items hub, full planner and Settings panel opened unstyled at the bottom of the page. Nullvald's security policy blocks inline styles in Firefox, so the panel now loads its styles the same way the in-game window does.
 

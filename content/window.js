@@ -1,11 +1,25 @@
-/* NullTools – the in-page window: its CSS, building it, the ⋯ view menu, the title bar and redraw(). Each tab's content comes from content/tabs. */
+/* NullTools – the in-page window: its CSS, building it, the section rail and view tabs, Settings inside the window, the title bar and redraw(). Each view's content comes from content/tabs. */
 (function () {
   'use strict';
   const NT = self.NT, C = NT.content;
   const { KEYS, esc, fmtNum, now, projectBar } = NT;
   const { $$, load, msg, onBody, save, ui } = C;
 
-  const TABS = [['meters', '⏱', 'Overview'], ['planner', '🧭', 'Planner'], ['bag', '🎒', 'Inventory'], ['track', '⭐', 'Tracker'], ['missions', '📋', 'Missions'], ['items', '📦', 'Items'], ['deeds', '🏅', 'Deeds'], ['loot', '📜', 'Loot']];
+  /* The window has five sections in a side rail (Now · Plan · Items · Market · Log) and Settings behind the ⚙ button.
+   * Each section holds one or more views, picked with the tabs above the content. ui.tab is the view on screen;
+   * ui.subs remembers the last view of each section. */
+  const SECTIONS = [
+    ['now', '⏱', 'Now', [['meters', 'Overview']]],
+    ['plan', '🧭', 'Plan', [['planner', 'Today'], ['missions', 'Missions'], ['deeds', 'Deeds']]],
+    ['items', '🎒', 'Items', [['bag', 'Bag'], ['items', 'Keep or sell'], ['track', 'Tracked']]],
+    ['market', '📈', 'Market', [['market', 'Your items']]],
+    ['log', '📜', 'Log', [['loot', 'Fights'], ['stats', 'Stats']]],
+    ['settings', '⚙', 'Settings', [['s_look', 'Look'], ['s_window', 'Window'], ['s_sections', 'Sections']]],
+  ];
+  const VIEWS = SECTIONS.flatMap(([sec, , , vs]) => vs.map(([k, l]) => ({ k, l, sec })));
+  const viewOf = (k) => VIEWS.find((v) => v.k === k);
+  const secOf = (k) => SECTIONS.find((s) => s[0] === viewOf(k)?.sec);
+  // older versions saved one of eight tab names; they all still exist as views
   const CSS = `
   *{box-sizing:border-box}
   .w{position:fixed;width:300px;max-height:78vh;display:flex;flex-direction:column;background:linear-gradient(#2c231b,#221a14);
@@ -168,9 +182,6 @@
   .tabs .bd{font-size:9.5px;line-height:14px;min-width:14px;padding:0 4px;border-radius:7px;background:#c0392b;color:#fff;font-weight:700}
   .tabs button[data-tab="bag"] .bd{background:#4a3a25;color:#e3c17a}
   .tabs button[data-tab="planner"] .bd{background:#b8862b}
-  .menu{position:absolute;top:38px;right:8px;left:8px;z-index:5;background:#1e1712;border:1px solid #7a5f36;border-radius:9px;padding:8px 10px 10px;box-shadow:0 10px 30px rgba(0,0,0,.6);max-height:calc(100% - 50px);overflow:auto;user-select:none}
-  .menu .mh{font-family:Cinzel,Georgia,serif;font-variant:small-caps;color:#e3b65c;font-size:14px;margin:4px 0 4px;border-bottom:1px solid #3d3020}
-  .menu .mpane>label{display:block;font-size:12px;font-weight:600;color:#b9a888;margin:8px 0 4px}
   .mtabs{display:flex;gap:4px;margin:0 0 6px;border-bottom:1px solid #3d3020} .mtabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:#b9a888;padding:6px 0 7px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
   .mtabs button.on{color:#f0d08a;border-bottom-color:#d9a441} .mtabs button:focus-visible{outline:2px solid #d9a441;outline-offset:-2px}
   .seg button,.packs .pk,.themes .th,.mrow button{min-height:28px}
@@ -183,12 +194,8 @@
   .packs{display:grid;grid-template-columns:1fr 1fr;gap:4px} .packs .pk:last-child:nth-child(odd){grid-column:1/-1} .packs .pk{display:flex;flex-direction:column;align-items:center;gap:4px;background:#2a2017;border:1px solid #4a3a25;color:#cdb991;border-radius:6px;padding:6px 4px 5px;cursor:pointer;font:inherit;font-size:12.5px}
   .packs .pk:hover{border-color:#8a6a2a} .packs .pv{display:flex;gap:7px;color:#e9dcc4} .packs .pk.on .pv{color:#f0d08a} .packs .pv .ni{width:16px;height:16px}
   .packs .pk:focus-visible{outline:2px solid #d9a441;outline-offset:1px}
-  .menu .mpane>label.hk{text-transform:none;letter-spacing:0;font-size:12.5px;color:#e9dcc4;display:flex}
-  .menu .mrow button.prim{background:#4a3818;border-color:#d9a441;color:#f0d08a;font-weight:600} .menu .mrow button.ghost{background:transparent}
   .tchk{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:12.5px} .tchk label{display:flex;align-items:center;gap:5px;cursor:pointer}
-  .menu .hk{display:flex;align-items:center;gap:6px;font-size:12.5px;margin-top:8px;cursor:pointer}
   .mrow{display:flex;gap:5px;margin-top:9px} .mrow button{flex:1;background:#3a2c1c;border:1px solid #6b5432;color:#e3c17a;border-radius:5px;padding:4px 0;cursor:pointer;font:inherit;font-size:12.5px}
-  .menu .tip{font-size:11px;color:#7d6f58;margin-top:7px} .menu .tip a.cr{color:#9c8b6c;text-decoration:underline} .menu .tip a.cr:hover{color:#f0d08a}
   .grip{position:absolute;right:1px;bottom:1px;width:14px;height:14px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#7a5f36 50%,#7a5f36 58%,transparent 58%,transparent 70%,#7a5f36 70%,#7a5f36 78%,transparent 78%);border-bottom-right-radius:9px}
   .w.min .grip,.w.dock .grip{display:none}
   .w.dock{border-radius:0;max-height:none} .w.dock .t{border-radius:0;cursor:default} .w.dockl{border-left:0} .w.dockr{border-right:0}
@@ -198,8 +205,6 @@
   .tabs{flex-direction:column;flex:none;width:40px;overflow-y:auto;overflow-x:hidden;border-bottom:0;border-right:1px solid #3d3020;padding:4px 0;gap:2px;background:rgba(0,0,0,.14)}
   .tabs button{flex:none;width:100%;justify-content:center;padding:7px 0;border:0;border-left:3px solid transparent;border-bottom:0;border-radius:0;font-size:15px;position:relative}
   .tabs button:hover{background:rgba(217,164,65,.08)}
-  .tabfly{position:absolute;z-index:8;transform:translateY(-50%);pointer-events:none;opacity:0;background:#1e1712;border:1px solid #7a5f36;color:#f0d08a;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:6px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.5);transition:opacity .12s}
-  .tabfly.on{opacity:1} @media (prefers-reduced-motion:reduce){.tabfly{transition:none}}
   .tabs button.on{border-left-color:#d9a441;background:#4a3818;color:#f0d08a}
   .tabs .bd{position:absolute;top:1px;right:1px;font-size:8.5px;line-height:12px;min-width:12px;padding:0 3px}
   .col{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -253,6 +258,39 @@
   .w.mob .b{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
   .w.mob .b button,.w.mob .b a.btn,.w.mob .menu button{min-height:36px} .w.mob .b input,.w.mob .b select{min-height:36px;font-size:16px}
   .l.mob{left:auto;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));width:52px;height:52px;font-size:22px}
+  /* v0.34 – one window: labelled section rail, view tabs, settings inside the window */
+  .tabs{width:62px;padding:6px 4px;gap:3px}
+  .tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;border-left:0;border-radius:8px;color:#b9a888;font-size:11px;font-weight:600;line-height:1.2}
+  .tabs button .ti{font-size:18px;line-height:1} .tabs button .ti .ni{width:20px;height:20px}
+  .tabs button .tl{display:block;font-size:11px}
+  .tabs button:hover{color:#f0d08a}
+  .tabs button.on{background:#4a3818;color:#f0d08a;box-shadow:inset 3px 0 0 #d9a441}
+  .tabs .bd{top:2px;right:4px}
+  .sect{font-family:inherit;font-variant:normal;letter-spacing:0;color:inherit;display:flex;align-items:flex-end;gap:2px;padding:6px 10px 0;border-bottom:1px solid #3d3020;min-height:34px;flex-wrap:wrap}
+  .sect .sh{padding:0 2px 6px;font-family:Cinzel,Georgia,serif;font-variant:small-caps;letter-spacing:.06em;color:#d6aa55;font-size:14px}
+  .vt{background:none;border:0;border-bottom:2px solid transparent;color:#b9a888;font:inherit;font-size:12.5px;font-weight:600;padding:5px 8px 6px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  .vt:hover{color:#f0d08a} .vt.on{color:#f0d08a;border-bottom-color:#d9a441} .vt:focus-visible{outline:2px solid #d9a441;outline-offset:-2px}
+  .vt .bd{font-size:10px;line-height:14px;min-width:14px;padding:0 4px;border-radius:7px;background:#c0392b;color:#fff;font-weight:700}
+  .vt[data-view="bag"] .bd{background:#4a3a25;color:#e3c17a} .vt[data-view="planner"] .bd{background:#b8862b}
+  .ib.on{border-color:#d9a441;color:#f0d08a;background:#4a3818}
+  .w.compact .tabs button{padding:5px 0 4px} .w.compact .sect{padding:4px 8px 0;min-height:30px}
+  .set>label{display:block;font-size:12px;font-weight:600;color:#b9a888;margin:10px 0 4px} .set>label:first-child{margin-top:0}
+  .set .mh{font-family:Cinzel,Georgia,serif;font-variant:small-caps;color:#e3b65c;font-size:14px;margin:12px 0 4px;border-bottom:1px solid #3d3020}
+  .set .mh:first-child{margin-top:0}
+  .set .hk{display:flex;align-items:center;gap:6px;font-size:12.5px;margin-top:10px;cursor:pointer}
+  .set .tip{font-size:11px;color:#9c8b6c;margin-top:8px} .set .tip a.cr{color:#9c8b6c;text-decoration:underline} .set .tip a.cr:hover{color:#f0d08a}
+  .set .mrow button.prim{background:#4a3818;border-color:#d9a441;color:#f0d08a;font-weight:600} .set .mrow button.ghost{background:transparent}
+  .secl{display:flex;flex-direction:column;gap:8px} .secl fieldset{border:1px solid #3d3020;border-radius:8px;padding:6px 10px 8px;margin:0}
+  .secl legend{font-size:12.5px;font-weight:600;color:#e3b65c;padding:0 4px} .secl label{display:inline-flex;align-items:center;gap:5px;margin:2px 12px 2px 0;font-size:12.5px;cursor:pointer}
+  .mk-sum{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+  .lg-bars{display:flex;align-items:flex-end;gap:4px;height:86px;padding:4px 2px 0;border-bottom:1px solid #3d3020;margin:4px 0 2px}
+  .lg-bars i{flex:1;min-height:2px;border-radius:3px 3px 0 0;background:#d9a441;opacity:.85}
+  .lg-days{display:flex;gap:4px;padding:0 2px;font-size:10px;color:#9c8b6c} .lg-days span{flex:1;text-align:center}
+  /* phone: the sections sit in a bar along the bottom of the sheet, in thumb reach */
+  .w.mob .main{flex-direction:column-reverse} .w.mob .col{min-height:0}
+  .w.mob .tabs{flex-direction:row;width:auto;border-right:0;border-top:1px solid #3d3020;padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow:visible}
+  .w.mob .tabs button{flex:1;width:auto;min-height:50px;box-shadow:none} .w.mob .tabs button.on{box-shadow:inset 0 3px 0 #d9a441}
+  .w.mob{padding-bottom:0} .w.mob .vt{min-height:40px}
   `;
   const { THEMES, themed } = self.NT.THEME;
   const themeVars = () => self.NT.THEME.themeVars(ui);
@@ -272,11 +310,10 @@
     C.win = document.createElement('div');
     C.win.className = 'w';
     C.win.innerHTML = `<div class="t" title="Drag to move · double-click to minimise"><b>NullTools</b><span class="ctx"></span>
-        <button class="ib" data-a="view" title="Window size, text size, tabs…">⋯</button>
+        <button class="ib" data-a="settings" title="Settings" aria-label="Settings">⚙</button>
         <button class="ib" data-a="min" title="Minimise (Alt+N hides the window)">–</button><button class="ib" data-a="close" title="Close – reopen with the 🧰 button or Alt+N">×</button></div>
-      <div class="main"><nav class="tabs">${TABS.map(([k, i, l]) => `<button data-tab="${k}" title="${l}"><span class="ti">${i}</span><span class="bd"></span></button>`).join('')}</nav>
-        <div class="col"><div class="sect"></div><div class="b"></div></div></div>
-      <div class="menu" hidden></div>
+      <div class="main"><nav class="tabs" aria-label="Sections">${SECTIONS.filter((s) => s[0] !== 'settings').map(([k, i, l]) => `<button data-sec="${k}" aria-label="${l}"><span class="ti">${i}</span><span class="tl">${l}</span><span class="bd"></span></button>`).join('')}</nav>
+        <div class="col"><div class="sect" role="tablist"></div><div class="b"></div></div></div>
       <div class="grip" title="Drag to resize"></div>`;
     C.root.appendChild(C.win);
     // Icons8 icons instead of emoji / text glyphs
@@ -284,7 +321,7 @@
     if (I) {
       I.iconize(C.win.querySelector('.tabs'));
       const setI = (sel, name) => { const b = C.win.querySelector(sel); if (b) b.innerHTML = I.span(name); };
-      setI('[data-a="view"]', 'more'); setI('[data-a="min"]', 'minimize'); setI('[data-a="close"]', 'close');
+      setI('[data-a="settings"]', 'settings'); setI('[data-a="min"]', 'minimize'); setI('[data-a="close"]', 'close');
     }
     C.body = C.win.querySelector('.b');
 
@@ -293,14 +330,17 @@
     C.launcher.addEventListener('click', () => { ui.closed = false; saveUi(); applyVis(); redraw(true); });
     C.root.appendChild(C.launcher);
 
-    C.win.querySelector('[data-a="view"]').addEventListener('click', () => { const m = C.win.querySelector('.menu'); m.hidden = !m.hidden; if (!m.hidden) renderMenu(); });
-    C.win.querySelector('.menu').addEventListener('click', menuClick);
-    C.win.querySelector('.menu').addEventListener('input', menuClick);
+    // ⚙ opens Settings in the window; pressing it again goes back to where you were
+    C.win.querySelector('[data-a="settings"]').addEventListener('click', () => {
+      if (viewOf(ui.tab)?.sec === 'settings') ui.tab = ui.back && viewOf(ui.back)?.sec !== 'settings' ? ui.back : 'meters';
+      else { ui.back = ui.tab; ui.tab = ui.subs.settings || 's_look'; }
+      saveUi(); redraw(true);
+    });
     handleDbl();
     // resize from the bottom-right corner
     let rs = null;
     C.win.querySelector('.grip').addEventListener('mousedown', (e) => { const r = C.win.getBoundingClientRect(); rs = { x: e.clientX, y: e.clientY, w: r.width / ui.scale, h: r.height / ui.scale }; e.preventDefault(); e.stopPropagation(); });
-    document.addEventListener('mousemove', (e) => { if (!rs) return; ui.w = Math.round(Math.min(720, Math.max(300, rs.w + (e.clientX - rs.x) / ui.scale))); ui.h = Math.round(Math.min(innerHeight / ui.scale - 10, Math.max(220, rs.h + (e.clientY - rs.y) / ui.scale))); applyLook(); });
+    document.addEventListener('mousemove', (e) => { if (!rs) return; ui.w = Math.round(Math.min(900, Math.max(340, rs.w + (e.clientX - rs.x) / ui.scale))); ui.h = Math.round(Math.min(innerHeight / ui.scale - 10, Math.max(220, rs.h + (e.clientY - rs.y) / ui.scale))); applyLook(); });
     document.addEventListener('mouseup', () => { if (rs) { rs = null; saveUi(); } });
     // Alt+N shows / hides the window (not while typing)
     document.addEventListener('keydown', (e) => {
@@ -310,20 +350,23 @@
     });
     C.win.querySelector('[data-a="min"]').addEventListener('click', () => { ui.min = !ui.min; saveUi(); applyVis(); redraw(true); });
     C.win.querySelector('[data-a="close"]').addEventListener('click', () => { ui.closed = true; saveUi(); applyVis(); });
-    C.win.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { ui.tab = b.dataset.tab; saveUi(); redraw(true); }));
+    C.win.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { goView(ui.subs[b.dataset.sec] || firstView(b.dataset.sec)); }));
+    C.win.querySelector('.sect').addEventListener('click', (e) => { const v = e.target.closest('[data-view]'); if (v) goView(v.dataset.view); });
+    // arrow keys move between the view tabs
+    C.win.querySelector('.sect').addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const bs = [...C.win.querySelectorAll('.sect [data-view]')]; const i = bs.indexOf(C.root.activeElement); if (i < 0) return;
+      const n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; goView(n.dataset.view); C.win.querySelector(`.sect [data-view="${n.dataset.view}"]`)?.focus();
+    });
     // an item picture that fails to load is swapped for a neutral icon instead of a broken image
     C.win.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && t.classList.contains('ic')) { const sp = document.createElement('span'); sp.className = 'ic-x'; sp.innerHTML = self.NT.ICONS ? self.NT.ICONS.span('items') : ''; t.replaceWith(sp); } }, true);
-    // the rail is icons only – show the tab's name beside it on hover or keyboard focus
-    const fly = document.createElement('div'); fly.className = 'tabfly'; fly.setAttribute('aria-hidden', 'true'); C.win.appendChild(fly);
-    const showFly = (b) => { const l = (TABS.find((t) => t[0] === b.dataset.tab) || [])[2]; if (!l) return; const r = b.getBoundingClientRect(), wr = C.win.getBoundingClientRect(), z = ui.scale || 1;
-      fly.textContent = l; fly.style.top = ((r.top - wr.top + r.height / 2) / z) + 'px'; fly.style.left = ((r.right - wr.left) / z + 6) + 'px'; fly.classList.add('on'); };
-    C.win.querySelectorAll('[data-tab]').forEach((b) => { b.addEventListener('mouseenter', () => showFly(b)); b.addEventListener('focus', () => showFly(b)); b.addEventListener('mouseleave', () => fly.classList.remove('on')); b.addEventListener('blur', () => fly.classList.remove('on')); });
 
     C.body.addEventListener('click', (e) => {
       const tl = e.target.closest('a[data-tl]'); if (tl) { e.preventDefault(); msg({ type: 'tierlist', view: tl.dataset.tl }); return; }
       const gt = e.target.closest('[data-gotab]'); if (gt) { e.preventDefault(); ui.tab = gt.dataset.gotab; saveUi(); redraw(true); return; }
       const nb = e.target.closest('.nfo-b'); if (nb) { const w = nb.parentElement; const open = !w.classList.contains('open'); C.body.querySelectorAll('.nfo.open').forEach((x) => x.classList.remove('open')); w.classList.toggle('open', open); nb.setAttribute('aria-expanded', open); return; }
       if (!e.target.closest('.nfo-pop')) C.body.querySelectorAll('.nfo.open').forEach((x) => x.classList.remove('open'));
+      if (C.body.querySelector('.set')) { settingsInput(e); return; }
       for (const fn of onBody.click) if (fn(e)) return;
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.act === 'tierlist') msg({ type: 'tierlist' });
@@ -331,7 +374,7 @@
       else if (t.dataset.act === 'tracked') msg({ type: 'tierlist', view: 'tracked' });
     });
     C.body.addEventListener('change', (e) => { for (const fn of onBody.change) fn(e); });
-    C.body.addEventListener('input', (e) => { for (const fn of onBody.input) fn(e); });
+    C.body.addEventListener('input', (e) => { if (C.body.querySelector('.set')) { settingsInput(e); return; } for (const fn of onBody.input) fn(e); });
 
     const handle = C.win.querySelector('.t');
     let drag = null;
@@ -386,54 +429,70 @@
     const y = Math.min(Math.max(0, ui.y), Math.max(0, innerHeight - 40));
     C.win.style.left = (x / ui.scale) + 'px'; C.win.style.top = (y / ui.scale) + 'px';
   }
-  /* ⋯ view menu: size, text, opacity, docking, which tabs, hotkey */
-  let menuTab = 'look';
+  /* ⚙ Settings, inside the window: Look, Window and which sections/views are shown. The rest (market numbers,
+   * features, backup) stays on the full settings page, one click away. */
   // font buttons show their own typeface
   const fontSeg = (key, list) => `<div class="seg fonts">${list.map((k) => `<button data-set="${key}" data-v="${k}" class="${ui[key] === k ? 'on' : ''}" aria-pressed="${ui[key] === k}" style="font-family:${self.NT.THEME.FONTS[k]}${k === 'cinzel' ? ';font-variant:small-caps' : ''}">${self.NT.THEME.FONT_LABEL[k]}</button>`).join('')}</div>`;
-  function renderMenu() {
-    const m = C.win.querySelector('.menu');
+  const LOOK0 = { theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'nullvald' };
+  const WIN0 = { x: 20, y: 120, w: 400, h: 0, scale: 1, opacity: 1, dock: 'free' };
+  function settingsHtml(view) {
     const seg = (key, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-set="${key}" data-v="${v}" class="${String(ui[key]) === String(v) ? 'on' : ''}" aria-pressed="${String(ui[key]) === String(v)}">${l}</button>`).join('')}</div>`;
-    const look = menuTab !== 'window', mobile = isMobile();
-    m.innerHTML = `<div class="mtabs" role="tablist"><button role="tab" data-mtab="look" aria-selected="${look}" class="${look ? 'on' : ''}">Look</button><button role="tab" data-mtab="window" aria-selected="${!look}" class="${look ? '' : 'on'}">Window &amp; tabs</button></div>
-      <div class="mpane" ${look ? '' : 'hidden'}><div class="mh">Look</div>
-      <label>Theme</label><div class="themes">${Object.entries(THEMES).map(([k, th]) => `<button data-set="theme" data-v="${k}" class="th ${ui.theme === k ? 'on' : ''}"><span class="sw">${th.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${th.label}</button>`).join('')}</div>
+    const mobile = isMobile();
+    let h = '<div class="set">';
+    if (view === 's_window') {
+      h += `${mobile ? '' : `<label>Width</label>${seg('w', [[340, 'S'], [400, 'M'], [460, 'L'], [540, 'XL']])}
+      <label>Height</label>${seg('h', [[0, 'Auto'], [420, 'Short'], [620, 'Tall']])}`}
+      <label>Text size</label>${seg('scale', mobile ? [[0.9, 'A−'], [1, 'A'], [1.12, 'A+']] : [[0.9, 'A−'], [1, 'A'], [1.12, 'A+'], [1.25, 'A++']])}
+      ${mobile ? '' : `<label>Opacity</label>${seg('opacity', [[1, '100%'], [0.92, '90%'], [0.8, '80%'], [0.65, '65%']])}
+      <label>Position</label>${seg('dock', [['free', 'Floating'], ['left', '⇤ Dock left'], ['right', 'Dock right ⇥']])}
+      <label class="hk"><input type="checkbox" data-hotkey ${ui.hotkey ? 'checked' : ''}> <b>Alt+N</b> shows / hides the window</label>`}
+      <div class="mrow"><button data-reset="window" class="ghost">Reset window</button></div>
+      <div class="tip">${mobile ? 'Tip: tap the title bar to fold the sheet, × to close it. The round button brings it back.' : 'Tip: drag the corner ◢ to resize · double-click the title to minimise.'}</div>`;
+    } else if (view === 's_sections') {
+      const en = enabledViews(true);
+      h += `<div class="secl">${SECTIONS.filter((s) => s[0] !== 'settings').map(([, i, l, vs]) => `<fieldset><legend>${i} ${l}</legend>${vs.map(([k, vl]) =>
+        `<label><input type="checkbox" data-tabshow="${k}" ${ui.hidden.includes(k) ? '' : 'checked'} ${en[k] ? '' : 'disabled title="Turned off under Features in All settings"'}> ${vl}</label>`).join('')}</fieldset>`).join('')}</div>
+        <div class="tip">A section with nothing ticked leaves the rail. Features you turned off in All settings stay greyed out.</div>`;
+    } else {
+      h += `<label>Theme</label><div class="themes">${Object.entries(THEMES).map(([k, th]) => `<button data-set="theme" data-v="${k}" class="th ${ui.theme === k ? 'on' : ''}" aria-pressed="${ui.theme === k}"><span class="sw">${th.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${th.label}</button>`).join('')}</div>
       <label>Accent colour</label><div class="accents">${Object.entries(self.NT.THEME.ACCENTS).map(([k, [l, c]]) => `<button data-set="accent" data-v="${k}" class="ac ${(ui.accent || 'theme') === k ? 'on' : ''}" aria-pressed="${(ui.accent || 'theme') === k}" title="${l}"><i style="background:${c || 'conic-gradient(' + THEMES[ui.theme]?.sw.join(',') + ')'}"></i><span>${l}</span></button>`).join('')}</div>
       <label>Icons</label><div class="packs">${Object.entries(self.NT.ICONS?.PACKS || {}).map(([k, pk]) => `<button data-set="icons" data-v="${k}" class="pk ${ui.icons === k ? 'on' : ''}" aria-pressed="${ui.icons === k}"><span class="pv">${['planner', 'hunt', 'gather', 'gold', 'deeds'].map((n) => self.NT.ICONS.span(n, '', k)).join('')}</span>${esc(pk.label)}</button>`).join('')}</div>
       <label>Heading font</label>${fontSeg('hfont', ['cinzel', 'serif', 'inter', 'system'])}
       <label>Body font</label>${fontSeg('bfont', ['inter', 'system', 'readable', 'serif', 'mono'])}
       <label>Density</label>${seg('density', [['comfort', 'Comfortable'], ['compact', 'Compact']])}
       <label>Corners</label>${seg('corners', [['round', 'Rounded'], ['sharp', 'Sharp']])}
-      </div><div class="mpane" ${look ? 'hidden' : ''}><div class="mh">Window</div>
-      ${mobile ? '' : `<label>Width</label>${seg('w', [[320, 'S'], [360, 'M'], [420, 'L'], [500, 'XL']])}
-      <label>Height</label>${seg('h', [[0, 'Auto'], [420, 'Short'], [620, 'Tall']])}`}
-      <label>Text size</label>${seg('scale', mobile ? [[0.9, 'A−'], [1, 'A'], [1.12, 'A+']] : [[0.9, 'A−'], [1, 'A'], [1.12, 'A+'], [1.25, 'A++']])}
-      ${mobile ? '' : `<label>Opacity</label>${seg('opacity', [[1, '100%'], [0.92, '90%'], [0.8, '80%'], [0.65, '65%']])}
-      <label>Position</label>${seg('dock', [['free', 'Floating'], ['left', '⇤ Dock left'], ['right', 'Dock right ⇥']])}`}
-      <div class="mh">Tabs</div>
-      <div class="tchk">${TABS.map(([k, i, l]) => `<label><input type="checkbox" data-tabshow="${k}" ${ui.hidden.includes(k) ? '' : 'checked'}> ${i} ${l}</label>`).join('')}</div>
-      ${mobile ? '' : `<label class="hk"><input type="checkbox" data-hotkey ${ui.hotkey ? 'checked' : ''}> <b>Alt+N</b> shows / hides the window</label>`}</div>
-      <div class="mrow"><button data-hubopen class="prim">Open the NullTools hub</button></div>
-      <div class="mrow"><button data-reset class="ghost">Reset window</button><button data-opts>All settings…</button><button data-closemenu class="prim">Done</button></div>
-      <div class="tip">${mobile ? 'Tip: tap – to shrink the sheet, × to close it. The round button brings it back.' : 'Tip: drag the corner ◢ to resize · double-click the title to minimise.'}</div>
-      <div class="tip">NullTools v${esc(chrome.runtime.getManifest().version)} · <a href="https://icons8.com" target="_blank" rel="noopener" class="cr">Icons by Icons8</a></div>`;
-    self.NT.ICONS?.iconize(m);
+      <div class="mrow"><button data-reset="look" class="ghost">Reset look</button></div>`;
+    }
+    return h + `<div class="mh" style="margin-top:14px">More</div>
+      <div class="mrow"><button data-hubopen>Items hub</button><button data-opts class="prim">All settings…</button></div>
+      <div class="tip">All settings: market numbers, which features run, background sync, backup and restore.</div>
+      <div class="tip">NullTools v${esc(chrome.runtime.getManifest().version)} · <a href="https://icons8.com" target="_blank" rel="noopener" class="cr">Icons by Icons8</a></div></div>`;
   }
-  function menuClick(e) {
+  function settingsInput(e) {
     const t = e.target;
     if (e.type === 'input' && !t.matches('input[type=checkbox]')) return;
-    const mt = t.closest?.('[data-mtab]'); if (mt) { if (e.type === 'click') { menuTab = mt.dataset.mtab; renderMenu(); } return; }
-    const sb = t.closest?.('[data-set]'); if (sb && !t.dataset.set) return menuClick({ type: e.type, target: sb });
+    const sb = t.closest?.('[data-set]'); if (sb && !t.dataset.set) return settingsInput({ type: e.type, target: sb });
     if (t.dataset.set) { const v = t.dataset.v; ui[t.dataset.set] = isNaN(+v) ? v : +v; }
-    else if (t.dataset.tabshow) { const k = t.dataset.tabshow; ui.hidden = t.checked ? ui.hidden.filter((x) => x !== k) : [...new Set([...ui.hidden, k])]; }
-    else if (t.hasAttribute?.('data-hotkey')) ui.hotkey = t.checked;
-    else if (t.hasAttribute?.('data-reset')) Object.assign(ui, { x: 20, y: 120, w: 360, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'nullvald' });
+    else if (t.dataset.tabshow) { if (e.type !== 'input') return; const k = t.dataset.tabshow; ui.hidden = t.checked ? ui.hidden.filter((x) => x !== k) : [...new Set([...ui.hidden, k])]; }
+    else if (t.hasAttribute?.('data-hotkey')) { if (e.type !== 'input') return; ui.hotkey = t.checked; }
+    else if (t.dataset.reset === 'window') Object.assign(ui, WIN0);
+    else if (t.dataset.reset === 'look') Object.assign(ui, LOOK0);
     else if (t.hasAttribute?.('data-opts')) { msg({ type: 'options' }); return; }
-    else if (t.hasAttribute?.('data-hubopen')) { msg({ type: 'tierlist' }); C.win.querySelector('.menu').hidden = true; return; }
-    else if (t.hasAttribute?.('data-closemenu')) { C.win.querySelector('.menu').hidden = true; return; }
+    else if (t.hasAttribute?.('data-hubopen')) { msg({ type: 'tierlist' }); return; }
     else return;
-    if (e.type === 'click' && t.matches('input')) return;   // checkbox: handled on input
-    saveUi(); applyLook(); renderMenu(); redraw(true);
+    saveUi(); applyLook(); redraw(true);
   }
+  /* which views are on: a feature turned off in All settings, or a view unticked under Settings → Sections, is hidden */
+  function enabledViews(featuresOnly) {
+    const m = C.cfg.mods;
+    const en = { meters: m.meters || m.focus, planner: m.planner !== false, missions: m.missions !== false, deeds: m.deeds !== false,
+      bag: m.bag !== false, items: m.items !== false, track: m.track !== false, market: C.cfg.market !== false, loot: !!m.loot, stats: !!m.loot,
+      s_look: true, s_window: true, s_sections: true };
+    if (!featuresOnly) for (const k of ui.hidden || []) if (!k.startsWith('s_')) en[k] = false;
+    return en;
+  }
+  const firstView = (sec) => { const en = enabledViews(); const s = SECTIONS.find((x) => x[0] === sec); return (s[3].find(([k]) => en[k]) || s[3][0])[0]; };
+  function goView(k) { ui.tab = k; const v = viewOf(k); if (v) ui.subs[v.sec] = k; saveUi(); redraw(true); }
   function applyVis() {
     C.win.style.display = ui.closed ? 'none' : '';
     C.launcher.style.display = ui.closed ? '' : 'none';
@@ -463,22 +522,37 @@
       if (C.cfg.mods.planner !== false) { const n = C.plannerNow().recs.filter((r) => r.cat === 'now').length; if (n) badge.planner = n; }
       if (C.bag && C.bag.slots) badge.bag = `${C.bag.used}/${C.bag.slots}`;
     } catch (x) { /* badges are optional */ }
-    C.win.querySelectorAll('[data-tab]').forEach((b) => { const v = badge[b.dataset.tab]; const el = b.querySelector('.bd'); el.textContent = v ?? ''; el.style.display = v != null ? '' : 'none'; });
+    const setB = (el, v) => { if (!el) return; el.textContent = v ?? ''; el.style.display = v != null && v !== 0 ? '' : 'none'; };
+    C.win.querySelectorAll('.sect [data-b]').forEach((el) => setB(el, badge[el.dataset.b]));
+    // a section's badge adds up the counts of its views (Plan: things to do now + missions ready)
+    C.win.querySelectorAll('[data-sec]').forEach((b) => { const s = SECTIONS.find((x) => x[0] === b.dataset.sec);
+      const n = s[3].reduce((a, [k]) => a + (typeof badge[k] === 'number' ? badge[k] : 0), 0); setB(b.querySelector('.bd'), n || null); });
   }
   function redraw(force) {
     if (C.win && ui.min && !ui.closed) { chromeAt = 0; updateChrome(); }
     if (!C.win || ui.closed || ui.min) return;
-    const enabled = { meters: C.cfg.mods.meters || C.cfg.mods.focus, planner: C.cfg.mods.planner !== false, track: C.cfg.mods.track !== false, bag: C.cfg.mods.bag !== false, missions: C.cfg.mods.missions !== false, items: C.cfg.mods.items !== false, deeds: C.cfg.mods.deeds !== false, loot: C.cfg.mods.loot };
-    for (const k of ui.hidden || []) enabled[k] = false;
-    if (!enabled[ui.tab]) ui.tab = Object.keys(enabled).find((k) => enabled[k]) || 'meters';
-    updateChrome();
-    const sect = C.win.querySelector('.sect'); const tdef = TABS.find((x) => x[0] === ui.tab); if (sect && tdef) sect.textContent = tdef[2];
-    C.win.querySelectorAll('[data-tab]').forEach((b) => {
-      b.style.display = enabled[b.dataset.tab] ? '' : 'none';
-      b.classList.toggle('on', b.dataset.tab === ui.tab);
+    const en = enabledViews();
+    if (!viewOf(ui.tab) || !en[ui.tab]) ui.tab = VIEWS.find((v) => en[v.k])?.k || 'meters';
+    const sec = secOf(ui.tab); ui.subs[sec[0]] = ui.tab;
+    C.win.querySelectorAll('[data-sec]').forEach((b) => {
+      const s = SECTIONS.find((x) => x[0] === b.dataset.sec);
+      b.style.display = s[3].some(([k]) => en[k]) ? '' : 'none';
+      b.classList.toggle('on', b.dataset.sec === sec[0]);
+      if (b.dataset.sec === sec[0]) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
+    const sb = C.win.querySelector('[data-a="settings"]'); sb.classList.toggle('on', sec[0] === 'settings'); sb.setAttribute('aria-pressed', sec[0] === 'settings');
+    // the tabs above the content: the section's views, or just its name when it has one view
+    const vs = sec[3].filter(([k]) => en[k]);
+    const sectHtml = vs.length > 1
+      ? vs.map(([k, l]) => `<button type="button" class="vt${k === ui.tab ? ' on' : ''}" role="tab" aria-selected="${k === ui.tab}" tabindex="${k === ui.tab ? 0 : -1}" data-view="${k}">${l}<span class="bd" data-b="${k}" style="display:none"></span></button>`).join('')
+      : `<span class="sh">${esc((vs[0] || sec[3][0])[1])}</span>`;
+    const sect = C.win.querySelector('.sect');
+    if (sect.dataset.h !== sectHtml) { sect.innerHTML = sectHtml; sect.dataset.h = sectHtml; sect.setAttribute('aria-label', sec[2]); chromeAt = 0; }
+    updateChrome();
     if (!force && (ui.tab === 'loot' || ui.tab === 'bag') && C.root.activeElement) return; // don't interrupt the dropdown / typing
-    const html = { planner: C.renderPlannerTab, track: C.renderTrackTab, bag: C.renderBagTab, meters: C.renderMeters, missions: C.renderMissionsTab, items: C.renderItemsTab, deeds: C.renderDeedsTab, loot: C.renderLoot }[ui.tab]();
+    const render = { planner: C.renderPlannerTab, track: C.renderTrackTab, bag: C.renderBagTab, meters: C.renderMeters, missions: C.renderMissionsTab, items: C.renderItemsTab,
+      deeds: C.renderDeedsTab, loot: C.renderLoot, market: C.renderMarketTab, stats: C.renderStatsTab }[ui.tab];
+    const html = render ? render() : settingsHtml(ui.tab);
     if (html !== lastHtml || force) {
       const open = $$('details[open] summary a.lnk', C.body).map((a) => a.textContent);
       C.body.innerHTML = html; lastHtml = html; self.NT.ICONS?.iconize(C.body);
@@ -487,5 +561,5 @@
     }
   }
 
-  Object.assign(C, { applyLook, buildUi, isMobile, redraw, renderMenu, saveUi, themeVars });
+  Object.assign(C, { applyLook, buildUi, goView, isMobile, redraw, saveUi, themeVars });
 })();

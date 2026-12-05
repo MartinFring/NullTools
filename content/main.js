@@ -1,7 +1,7 @@
 /* NullTools – content script start-up (runs on nullvald.com pages, after every other content/ file)
  * - sends the page's game snapshot to the extension (dashboard)
  * - decorates the game pages (hunting efficiency, market values, deeds, missions, shops, gathering)
- * - the optional in-page window (Overview · Planner · Inventory · Tracker · Missions · Items · Deeds · Loot)
+ * - the optional in-page window: Now · Plan · Items · Market · Log, and Settings
  * Read-only: never clicks game buttons.
  */
 (async function () {
@@ -9,7 +9,7 @@
   const NT = self.NT, C = NT.content;
   const { KEYS, mergeCfg } = NT;
   const { cache, every, harvestIcons, load, msg, normIcons, path, pushSnapshot, safe, save, ui, applyLook, buildUi,
-          isMobile, redraw, renderMenu, themeVars, huntEnhance, learnMarket, marketEnhance, markTracked, refreshTrackUi,
+          isMobile, redraw, themeVars, huntEnhance, learnMarket, marketEnhance, markTracked, refreshTrackUi,
           shopPage, gatheringPage, guildPage, readMissions, renderGuildPanel, deedsPage, renderDeedsPanel,
           mergeFightsFromPage } = C;
 
@@ -29,7 +29,7 @@
     if (ch[KEYS.ui]) safe(() => {   // look changed in the hub / settings / another tab
       const n = ch[KEYS.ui].newValue || {}; let changed = false;
       for (const k of ['theme', 'accent', 'hfont', 'bfont', 'density', 'corners', 'icons']) if (n[k] && n[k] !== ui[k]) { ui[k] = n[k]; changed = true; }
-      if (changed && C.win) { applyLook(); if (!C.win.querySelector('.menu').hidden) renderMenu(); }
+      if (changed && C.win) { applyLook(); redraw(true); }
     });
     if (ch[KEYS.tracked] || ch[KEYS.inventory]) { self.NT.items.setTracked(cache[KEYS.tracked], cache[KEYS.inventory]); C.planCache = null; safe(refreshTrackUi); }
     if (ch[KEYS.fights]) C.fights = cache[KEYS.fights] || {};
@@ -41,9 +41,10 @@
   });
   C.icons = normIcons(load(KEYS.icons));
   C.fights = load(KEYS.fights, {});
-  Object.assign(ui, { x: 20, y: 120, min: false, closed: false, tab: 'meters', w: 360, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], hotkey: true,
+  Object.assign(ui, { x: 20, y: 120, min: false, closed: false, tab: 'meters', subs: {}, back: '', w: 400, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], hotkey: true,
     theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'nullvald' }, load(KEYS.ui, {}));
-  if (ui.w < 300) ui.w = 300;   // the side rail needs a little more room than the old tab strip
+  if (ui.w < 340) ui.w = 340;   // the labelled section rail needs a little more room than the old icon rail
+  if (!ui.subs || typeof ui.subs !== 'object') ui.subs = {};
   if (isMobile() && !load(KEYS.ui)) ui.closed = true;   // first run on a phone: start with just the round button, don't cover the game
   // item tooltips – on the game's pages and inside the window (the window's shadow root is open, so one listener covers both)
   try { self.NT.itemTip.attach(document, { vars: themeVars, items: () => load(KEYS.inventory)?.items || [], cfg: () => C.cfg, catalog: () => load(KEYS.shops) }); } catch (e) { console.warn('[NullTools] item tooltip', e); }

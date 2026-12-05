@@ -56,16 +56,20 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
   &nbsp;&nbsp;
   <img src="docs/images/themes.webp" alt="Modern dark with Colour icons, Modern light with Glossy, Forest with Pixel, Crimson with serif fonts, Brass with a teal accent" width="100%">
 </p>
-<p align="center"><sub>Modern dark + Colour icons · Modern light + Glossy · Forest + Pixel · Crimson + Serif · Brass + Teal accent. Switch them in the window's ⋯ menu, the hub sidebar or Settings.</sub></p>
+<p align="center"><sub>Modern dark + Colour icons · Modern light + Glossy · Forest + Pixel · Crimson + Serif · Brass + Teal accent. Switch them in the window's ⚙ Settings, the hub sidebar or the settings page.</sub></p>
 
 > Screenshots use sample data. Game artwork is left out.
 
 ## Features
 - **In-game window** (draggable, resizable, dockable):
-  - side rail with badges
-  - an Overview dashboard: a Next-up card, bar tiles and status chips
+  - five sections in a side rail with badges (along the bottom on a phone), each with its own views:
+    - **Now:** a Next-up card, bar tiles and status chips
+    - **Plan:** Today (the planner), Guild missions, Deeds
+    - **Items:** Bag (inventory & travel pack: pack, unpack, pin, loadouts), Keep or sell, Tracked (your shopping / tracking list)
+    - **Market:** what is worth listing, buy orders that beat merchants, and real deals
+    - **Log:** Fights (loot log) and Stats (gold, XP and loot per hour, gold per day, best monsters)
+  - **Settings** (⚙ in the title bar) right in the window: look, window size and position, and which sections and views to show
   - item tooltips: hover any material or consumable for what it's used for, its S–C grade and why
-  - tabs: Planner, Tracker (your shopping / tracking list), Inventory & travel pack (pack, unpack, pin, loadouts), Guild missions, Items keep/sell, Deeds, Loot log
 - **Toolbar popup:** the same dashboard, quick links and foldable detail sections.
 - **Items hub:**
   - **Planner:** what to do now, a happy-jump planner (the best tonic + sweet kit for one full booster cooldown, Torn-style), the best monsters for gold and XP, a shopping list with where every material comes from, gathering and upgrades.
@@ -109,8 +113,8 @@ New versions are built, signed and attached to a GitHub release automatically; s
   - `icons.js`: the embedded Icons8 icons
   - `content/` is the script that runs on the game's pages, split up so each part is easy to find:
   - `base.js`: shared state and helpers (storage, icons, links); `main.js`: start-up, runs last
-  - `window.js`: the in-page window (CSS, menu, title bar, redraw)
-  - `tabs/`: one file per window tab (overview, planner, inventory, tracker, missions, items, deeds, loot)
+  - `window.js`: the in-page window (CSS, section rail and view tabs, Settings, title bar, redraw)
+  - `tabs/`: one file per window view (overview, planner, inventory, tracker, missions, items, deeds, loot, market, stats)
   - `pages/`: what NullTools adds to game pages (hunting grounds, market, shops, gathering)
   - The files share `NT.content`, and their order in `manifest.json` matters: `base.js` first, `main.js` last.
 - `icons8.json` records which Icons8 pack and icon ids are used. Keep new icons in the same pack.
