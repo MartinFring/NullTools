@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "id": "64",
+      "name": "Minor Healing Draught",
+      "shop": "apothecary",
+      "path": "shops/apothecary",
+      "shopName": "Willowmere Apothecary",
+      "icon": "assets/icons/minor_healing_draught.png",
+      "desc": "Restores 40 health.",
+      "stats": [
+        "+15 min medical cooldown"
+      ],
+      "needs": [],
+      "price": "60g",
+      "locked": false
+    },
+    {
+      "id": "65",
+      "name": "Greater Healing Draught",
+      "shop": "apothecary",
+      "path": "shops/apothecary",
+      "shopName": "Willowmere Apothecary",
+      "icon": "assets/icons/greater_healing_draught.png",
+      "desc": "Restores 150 health.",
+      "stats": [
+        "+30 min medical cooldown",
+        "Brewed"
+      ],
+      "needs": [
+        {
+          "qty": 1,
+          "matId": "282",
+          "icon": "assets/icons/nettle_bundle.png",
+          "name": "Nettle Bundle",
+          "seen": 1240
+        },
+        {
+          "qty": 2,
+          "matId": "305",
+          "icon": null,
+          "name": "Marsh Reed",
+          "seen": null
+        }
+      ],
+      "price": "400g",
+      "locked": false
+    },
+    {
+      "id": "66",
+      "name": "Superior Healing Draught",
+      "shop": "apothecary",
+      "path": "shops/apothecary",
+      "shopName": "Willowmere Apothecary",
+      "icon": "assets/icons/superior_healing_draught.png",
+      "desc": "Restores 500 health. Unlocks at level 20.",
+      "stats": [],
+      "needs": [],
+      "price": "1,800g",
+      "locked": true
+    }
+  ],
+  "goldOnHand": 3457
+}

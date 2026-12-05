@@ -1,0 +1,32 @@
+{
+  "at": 1796479200000,
+  "skills": {
+    "Mining": {
+      "skill": "Mining",
+      "level": 2,
+      "xp": 185,
+      "xpNext": 252,
+      "icon": "assets/icons/mining.png",
+      "tool": "Worn Pickaxe",
+      "condition": 100
+    },
+    "Foraging": {
+      "skill": "Foraging",
+      "level": 11,
+      "xp": 12040,
+      "xpNext": 15500,
+      "icon": "assets/icons/foraging.png",
+      "tool": "Bronze Sickle",
+      "condition": 7
+    },
+    "Fishing": {
+      "skill": "Fishing",
+      "level": 1,
+      "xp": null,
+      "xpNext": null,
+      "icon": "assets/icons/fishing.png",
+      "tool": null,
+      "condition": null
+    }
+  }
+}

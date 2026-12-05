@@ -1,0 +1,88 @@
+{
+  "at": 1796479200000,
+  "loggedIn": true,
+  "bars": {
+    "energy": {
+      "label": "Energy",
+      "href": "training-hall",
+      "cur": 85,
+      "max": 100,
+      "per": 5,
+      "next": 1796479500,
+      "every": 600
+    },
+    "courage": {
+      "label": "Courage",
+      "href": "hunting-grounds",
+      "cur": 22,
+      "max": 30,
+      "per": 1,
+      "next": 1796479320,
+      "every": 300
+    },
+    "health": {
+      "label": "Health",
+      "href": "temple",
+      "cur": 410,
+      "max": 520,
+      "per": 26,
+      "next": 1796479260,
+      "every": 180
+    },
+    "focus": {
+      "label": "Focus",
+      "href": "training-hall",
+      "cur": 1250,
+      "max": 2000,
+      "per": 10,
+      "next": 1796479800,
+      "every": 900
+    }
+  },
+  "bosses": [
+    {
+      "name": "Grimtusk the Boar King",
+      "region": "Nullvald Outskirts",
+      "level": 3,
+      "left": 3,
+      "total": 5,
+      "end": 1796486400,
+      "href": "hunting-grounds?region=outskirts"
+    },
+    {
+      "name": "The Hollow King",
+      "region": "",
+      "level": null,
+      "left": null,
+      "total": null,
+      "end": 0,
+      "href": "hunting-grounds"
+    }
+  ],
+  "cds": {
+    "medical": {
+      "end": 1796487840,
+      "pct": 40,
+      "capH": 6
+    },
+    "booster": {
+      "end": 1796480100,
+      "pct": null,
+      "capH": null
+    }
+  },
+  "badges": {
+    "messages": 3,
+    "events": 0
+  },
+  "name": "Ansj'o",
+  "id": "4821",
+  "level": 14,
+  "xp": {
+    "cur": 12450,
+    "max": 18000
+  },
+  "serverSkew": 0,
+  "location": "Nullvald Outskirts",
+  "inFight": true
+}

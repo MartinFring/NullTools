@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><title>Willowmere Apothecary · Nullvald</title></head><body>
+<main>
+<h2>Willowmere Apothecary</h2>
+<p class="muted">3,457g on hand</p>
+<div class="shop-grid">
+<form method="post" action="shops/apothecary/buy" class="card shop-item">
+  <input type="hidden" name="item" value="64">
+  <div class="shop-icon"><img src="assets/icons/minor_healing_draught.png"></div>
+  <h3>Minor Healing Draught</h3>
+  <p class="muted small">Restores 40 health.</p>
+  <div class="shop-stats"><span class="tag">+15 min medical cooldown</span></div>
+  <div class="price">60g</div>
+  <button>Buy</button>
+</form>
+<form method="post" action="shops/apothecary/buy" class="card shop-item">
+  <input type="hidden" name="item" value="65">
+  <div class="shop-icon"><img src="assets/icons/greater_healing_draught.png"></div>
+  <h3>Greater Healing Draught</h3>
+  <p class="muted small">Restores 150 health.</p>
+  <div class="shop-stats"><span class="tag">+30 min medical cooldown</span> <span class="tag tag-gold">Brewed</span></div>
+  <ul class="shop-needs">
+    <li>1× <button type="button" class="mat-pop" data-pop="mat-282"><img src="assets/icons/nettle_bundle.png"> Nettle Bundle</button> <span>(1,240)</span></li>
+    <li>2 × <button type="button" class="mat-pop" data-pop="mat-305">Marsh Reed</button></li>
+  </ul>
+  <div class="price">400g <span>+ materials</span></div>
+  <button>Brew</button>
+</form>
+<form method="post" action="shops/apothecary/buy" class="card shop-item locked">
+  <input type="hidden" name="item" value="66">
+  <div class="shop-icon"><img src="assets/icons/superior_healing_draught.png"></div>
+  <h3>Superior Healing Draught</h3>
+  <p class="muted small">Restores 500 health. Unlocks at level 20.</p>
+  <div class="price">1,800g</div>
+</form>
+</div>
+</main></body></html>
