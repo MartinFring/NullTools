@@ -5,6 +5,7 @@
   --good: #8fd16f; --warn: #e0a03a; --bad: #e07560; --blue: #7fb0ff;
 }
 * { box-sizing: border-box; }
+:root { color-scheme: dark; } html.nt-light { color-scheme: light; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 Inter, system-ui, sans-serif; }
 a { color: var(--text); }
 .muted { color: var(--muted); }

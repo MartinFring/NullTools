@@ -62,7 +62,7 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-tier]'); if (t) { tierOn.has(t.dataset.tier) ? tierOn.delete(t.dataset.tier) : tierOn.add(t.dataset.tier); render(); return; }
   const s = e.target.closest('[data-shop]'); if (s) { shopOn = s.dataset.shop; render(); }
 });
-$('#opts').addEventListener('click', (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); });
+$('#opts').addEventListener('click', (e) => { e.preventDefault(); chrome.runtime.sendMessage({ type: 'options' }); });
 $('#q').addEventListener('input', () => render());
 // training calculator inputs: only the results re-render, so typing keeps focus
 document.addEventListener('input', (e) => {

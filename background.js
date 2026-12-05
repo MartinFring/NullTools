@@ -307,13 +307,30 @@ chrome.storage.onChanged.addListener((changes) => {
   if (changes[KEYS.snap] || changes[KEYS.cfg]) updateBadge();
 });
 
+// The Items hub and settings open over the game page (content/overlay.js) instead of in a new tab or window: from the
+// in-game window, from the popup while a Nullvald tab is in front, or from inside the overlay itself. Anywhere else, or if
+// the game tab doesn't answer, they open in a tab as before.
+const GAME_RE = /^https:\/\/(www\.)?nullvald\.com\/(?!wiki)/;
+async function showBig(page, view, sender) {
+  let tabId = sender?.tab && GAME_RE.test(sender.tab.url || '') ? sender.tab.id : null;
+  if (tabId == null && !sender?.tab) {
+    const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (t && GAME_RE.test(t.url || '')) tabId = t.id;
+  }
+  if (tabId != null) {
+    try { const r = await chrome.tabs.sendMessage(tabId, { type: 'nt-overlay', page, view }); if (r?.ok) return; } catch (e) { /* no content script there */ }
+  }
+  if (page === 'settings') chrome.runtime.openOptionsPage();
+  else chrome.tabs.create({ url: chrome.runtime.getURL('tierlist/tierlist.html' + (view ? '#view=' + view : '')) });
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.type === 'devcheck') { devCheck(); reply({ ok: true }); return false; }
   (async () => {
     if (msg.type === 'refresh') { await poll(true); await tick(); reply({ ok: true }); }
     else if (msg.type === 'open') { await openGame(abs(msg.path)); reply({ ok: true }); }
-    else if (msg.type === 'tierlist') { chrome.tabs.create({ url: chrome.runtime.getURL('tierlist/tierlist.html' + (msg.view ? '#view=' + msg.view : '')) }); reply({ ok: true }); }
-    else if (msg.type === 'options') { chrome.runtime.openOptionsPage(); reply({ ok: true }); }
+    else if (msg.type === 'tierlist') { await showBig('hub', msg.view, sender); reply({ ok: true }); }
+    else if (msg.type === 'options') { await showBig('settings', null, sender); reply({ ok: true }); }
     else if (msg.type === 'syncFights') { await syncFights(!!msg.full); reply({ ok: true }); }
     else if (msg.type === 'syncShops') { await syncShops(true); await syncGathering(true); await syncTraining(true); await syncBoons(true); reply({ ok: true }); }
     else if (msg.type === 'syncGuild') { await syncGuild(true); reply({ ok: true }); }

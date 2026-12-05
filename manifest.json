@@ -3,7 +3,7 @@
   "name": "NullTools",
   "short_name": "NullTools",
   "version": "0.32.1",
-  "description": "Tools for Nullvald: dashboard, planner, hunting efficiency, loot log, market and item advice. Read-only \u2013 never plays for you.",
+  "description": "Tools for Nullvald: dashboard, planner, hunting efficiency, loot log, market and item advice. Read-only – never plays for you.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -51,6 +51,7 @@
         "shared/itemtip.js",
         "content/base.js",
         "content/window.js",
+        "content/overlay.js",
         "content/pages/hunting.js",
         "content/pages/market.js",
         "content/pages/shops.js",
@@ -66,6 +67,20 @@
         "content/main.js"
       ],
       "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "tierlist/*",
+        "options/*",
+        "shared/*",
+        "icons/*"
+      ],
+      "matches": [
+        "https://www.nullvald.com/*",
+        "https://nullvald.com/*"
+      ]
     }
   ]
 }

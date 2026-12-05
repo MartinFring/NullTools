@@ -31,7 +31,7 @@ document.addEventListener('click', (e) => {
 NT.ICONS.iconize($('#quick'));
 for (const [id, ic] of [['refresh', 'refresh'], ['settings', 'settings']]) $('#' + id).innerHTML = NT.ICONS.span(ic);
 { const st = document.createElement('style'); st.textContent = NT.deeds.DL_CSS + NT.missions.MS_CSS; document.head.appendChild(st); }
-$('#settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
+$('#settings').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'options' }).then(() => window.close()));
 $('#refresh').addEventListener('click', async () => {
   $('#refresh').textContent = '…';
   await chrome.runtime.sendMessage({ type: 'refresh' });
