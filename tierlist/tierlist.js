@@ -3,6 +3,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="nt-cats">${NT.planner.
 const { KEYS, mergeCfg, esc, abs, fmtNum, taxRate, marketValue, merchantPrice } = NT;
 const $ = (s) => document.querySelector(s);
 let data = {}, cfg = mergeCfg(null);
+NT.itemTip.attach(document, { vars: () => NT.THEME.themeVars(data[KEYS.ui]), items: () => data[KEYS.inventory]?.items || [], cfg: () => cfg, catalog: () => data[KEYS.shops] });
 let view = (location.hash.match(/view=(\w+)/) || [])[1] || 'materials';
 const tierOn = new Set(['S', 'A', 'B', 'C']);
 let shopOn = 'all';
@@ -208,8 +209,8 @@ function materialCard(x) {
   const a = x.adv;
   return `<div class="card ${x.inv ? 'own' : ''}">
     <div class="head">
-      <a class="ico" href="#" data-open="${esc(link)}" title="${x.inv ? 'Show in your inventory' : 'Open on the Marketplace'}">${ic ? img(ic, x.name) : (x.src.type === 'loot' ? '💀' : '⛏')}</a>
-      <div class="ttl"><a class="nm" href="#" data-open="${esc(link)}">${esc(x.name)}</a>
+      <a class="ico" href="#" data-open="${esc(link)}"${NT.itemTip.attr(x.name, x.inv?.id)}>${ic ? img(ic, x.name) : (x.src.type === 'loot' ? '💀' : '⛏')}</a>
+      <div class="ttl"><a class="nm" href="#" data-open="${esc(link)}"${NT.itemTip.attr(x.name, x.inv?.id)}>${esc(x.name)}</a>
         <span class="src">${sl ? `<a href="#" data-open="${sl}">${esc(x.src.text || '')}</a>` : esc(x.src.text || '')}</span></div>
       ${ms.label ? stagePill(ms) : ''}${x.inv ? `<span class="own-q">×${x.inv.qty}</span>` : ''}
     </div>

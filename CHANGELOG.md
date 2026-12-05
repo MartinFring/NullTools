@@ -2,6 +2,9 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.28.0
+- Item tooltips: hover (or tab to) an item on your Inventory page, in the window's Items, Inventory and Tracker tabs, or on a Materials card in the hub to see what it's used for, its S–C grade and why it got that grade, where it drops or is gathered, how many you should keep, and what consumables do.
+
 ## 0.27.0
 - Removed the Bosses and Medical tabs, their overview/popup chips, the Medical cooldown box and the boss-awake planner tips.
 - Removed the boss tracker and medical planner toggles from Settings; old boss data is cleared on update.

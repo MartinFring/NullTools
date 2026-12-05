@@ -320,6 +320,9 @@
       const id = row.id.slice(5);
       const it = byId[id];
       if (!it || !it.tradable) continue;
+      if (!row.dataset.ntItemRow && (self.NT.items.isMaterial(it) || /consumable/.test(row.dataset.type || it.type || ''))) { const nm = row.querySelector('.item-info b'); const icn = row.querySelector('.item-icon');
+        for (const el of [nm, icn]) if (el) { el.dataset.ntItem = it.name; el.dataset.ntId = id; el.tabIndex = 0; }
+        row.dataset.ntItemRow = '1'; }
       const { mv, net, mer, tax, src } = priceInfo(id, it);
       const q = it.qty || 1;
       let html;
@@ -330,7 +333,7 @@
         const [, tl, , tc] = self.NT.items.TIERS.find((t) => t[0] === a.tier);
         const best = Math.max(net ?? 0, mer ?? 0);
         const uses = a.uses.length ? 'Used for: ' + [...new Set(a.uses.map((u) => u.use))].slice(0, 5).join(', ') : tl;
-        tierHtml = `<span title="${esc(uses + (a.why.length ? ' · keeping for ' + a.why.join('; ') : '') + (a.src.text ? ' · ' + a.src.text : ''))}" style="${pillCss};border-color:${tc};color:#1d1712;background:${tc};font-weight:700">${a.tier}</span>` +
+        tierHtml = `<span${self.NT.itemTip.attr(it.name, id)} style="${pillCss};border-color:${tc};color:#1d1712;background:${tc};font-weight:700">${a.tier}</span>` +
           pill(a.label + (a.sell && best ? ` (~${G(best * a.sell)})` : ''), a.sell ? (a.tier === 'C' ? '#e07560' : '#e0a03a') : '#8fd16f', a.why.length ? 'Keeping for ' + a.why.join('; ') : tl);
       }
       if (mv == null) {
@@ -866,7 +869,7 @@
     const sell = rows.filter((r) => r.a.sell).sort((x, y) => y.each * y.a.sell - x.each * x.a.sell);
     const keep = rows.filter((r) => !r.a.sell);
     const total = sell.reduce((s, r) => s + r.each * r.a.sell, 0);
-    const line = (r, right) => `<div class="kv"><span>${link(itemHref(r.it.name), ic('item', r.it.name, FALLBACK.item) + esc(r.it.name), r.a.uses.length ? 'Used for: ' + [...new Set(r.a.uses.map((u) => u.use))].join(', ') : self.NT.items.TIERS.find((t) => t[0] === r.a.tier)[2])}
+    const line = (r, right) => `<div class="kv"><span>${link(itemHref(r.it.name), `<span${self.NT.itemTip.attr(r.it.name, r.it.id)}>` + ic('item', r.it.name, FALLBACK.item) + esc(r.it.name) + '</span>', '')}
       <span class="sub"> ${r.a.tier}</span></span><b>${right}</b></div>`;
     let h = `<h6>Safe to sell ≈ ${fmtNum(total)}g</h6>` + (sell.length ? sell.map((r) => line(r, `${r.a.sell}× ${r.each ? '~' + fmtNum(r.each * r.a.sell) + 'g ' + r.where : ''}`)).join('') : '<div class="empty">Nothing spare right now.</div>');
     h += `<h6>Keep</h6>` + (keep.length ? keep.map((r) => line(r, `${r.it.qty} / ${r.a.reserve}`)).join('') : '<div class="empty">–</div>');
@@ -995,7 +998,7 @@
     const row = (t, done) => {
       const key = self.NT.items.trackKey(t), own = have[t.name] || 0, need = Math.max(0, (t.qty || 1) - own), g = goldOf(t.price) || 0;
       const href = abs((t.path || 'shops') + (t.id ? '#nt-item-' + t.id : ''));
-      return `<div class="trk ${done ? 'done' : ''}" data-key="${esc(key)}"><a class="trk-n" href="${esc(href)}">${ic('item', t.name, t.icon) || '<span class="nt-ci">🧪</span>'}<span><b>${esc(t.name)}</b><small>${done ? `<span class="good">${self.NT.ICONS ? self.NT.ICONS.span('done') : '✓'} ${fmtNum(own)} / ${fmtNum(t.qty || 1)} in your inventory</span>` : `${own ? `you have ${fmtNum(own)} · ` : ''}still to get <b>${fmtNum(need)}</b>${g ? ` · ${fmtNum(g)}g each` : ''}`}</small></span></a>
+      return `<div class="trk ${done ? 'done' : ''}" data-key="${esc(key)}"><a class="trk-n" href="${esc(href)}">${ic('item', t.name, t.icon) || '<span class="nt-ci">🧪</span>'}<span><b${self.NT.itemTip.attr(t.name)}>${esc(t.name)}</b><small>${done ? `<span class="good">${self.NT.ICONS ? self.NT.ICONS.span('done') : '✓'} ${fmtNum(own)} / ${fmtNum(t.qty || 1)} in your inventory</span>` : `${own ? `you have ${fmtNum(own)} · ` : ''}still to get <b>${fmtNum(need)}</b>${g ? ` · ${fmtNum(g)}g each` : ''}`}</small></span></a>
         <span class="trk-q">${done ? '' : `<button data-trkq="-1" aria-label="One fewer">−</button><input type="number" min="0" value="${t.qty || 1}" data-trkset aria-label="How many of ${esc(t.name)}"><button data-trkq="1" aria-label="One more">+</button>`}<button data-trkdel class="x" aria-label="Remove ${esc(t.name)}" title="Remove from the list">×</button></span></div>`;
     };
     const isDone = (t) => (have[t.name] || 0) >= (t.qty || 1);
@@ -1106,7 +1109,7 @@
     const pct = bag.slots ? Math.min(100, (bag.used / bag.slots) * 100) : 0;
     let h = `<h6>Travel pack <span class="sub">${bag.used ?? '?'} / ${bag.slots ?? '?'} slots${bag.mode ? ' · ' + esc(bag.mode) : ''}</span></h6><div class="mini big"><div style="width:${pct}%"></div></div>`;
     const inPack = bag.packed.filter((p) => !p.pinnedOnly);
-    h += inPack.length ? inPack.map((p) => `<div class="kv"><span>${ic('item', p.name, FALLBACK.item)}${esc(p.text || p.name)}</span><span class="row-btns">${p.forms.unpack ? btn(p.id, 'unpack', 'Unpack', p.forms.unpack.max ? `data-max="${p.forms.unpack.max}"` : '') : ''}${p.forms.pin ? btn(p.id, 'pin', '📍 Pin') : ''}${p.forms.unpin ? btn(p.id, 'unpin', 'Unpin') : ''}</span></div>`).join('')
+    h += inPack.length ? inPack.map((p) => `<div class="kv"><span${self.NT.itemTip.attr(p.name, p.id)}>${ic('item', p.name, FALLBACK.item)}${esc(p.text || p.name)}</span><span class="row-btns">${p.forms.unpack ? btn(p.id, 'unpack', 'Unpack', p.forms.unpack.max ? `data-max="${p.forms.unpack.max}"` : '') : ''}${p.forms.pin ? btn(p.id, 'pin', '📍 Pin') : ''}${p.forms.unpin ? btn(p.id, 'unpin', 'Unpin') : ''}</span></div>`).join('')
       : '<div class="empty">Empty – outside Nullvald you only have what\'s in here.</div>';
     const pinnedOut = bag.packed.filter((p) => p.pinnedOnly);
     if (pinnedOut.length) h += `<div class="sub" style="margin-top:4px">📍 Pinned (packed again on your next trip): ${pinnedOut.map((p) => `${esc(p.name)} ${p.forms.unpin ? `<span class="row-btns" style="display:inline-flex">${btn(p.id, 'unpin', 'Unpin')}</span>` : ''}`).join(' ')}</div>`;
@@ -1119,7 +1122,7 @@
       const want = bagSel[r.id] ?? loadout[r.id] ?? 0;
       if (want > 0) selSlots += slotsFor(r.type, want);
       const max = r.forms.pack?.max || r.qty;
-      return `<div class="kv bag"><span>${ic('item', r.name, r.icon || FALLBACK.potion)}<span><b class="nm">${esc(r.name)}</b> <span class="sub">×${r.qty}</span>${wTrk(r.name)}<br><span class="sub">${esc(self.NT.items.shortEffect({ desc: r.desc }) || r.desc.slice(0, 40))}</span></span></span>
+      return `<div class="kv bag"><span>${ic('item', r.name, r.icon || FALLBACK.potion)}<span><b class="nm"${self.NT.itemTip.attr(r.name, r.id)} tabindex="0">${esc(r.name)}</b> <span class="sub">×${r.qty}</span>${wTrk(r.name)}<br><span class="sub">${esc(self.NT.items.shortEffect({ desc: r.desc }) || r.desc.slice(0, 40))}</span></span></span>
         <span class="row-btns">${r.forms.use ? btn(r.id, 'use', 'Use') : ''}${r.forms.pack ? `<span class="pkg" title="How many to put in your travel pack (10 per slot)"><span class="pkl">to pack</span><input type="number" class="q" min="0" max="${max}" value="${want}" data-sel="${esc(r.id)}" aria-label="How many ${esc(r.name)} to pack">${btn(r.id, 'pack', 'Pack')}</span>` : ''}</span></div>`;
     }).join('') : '<div class="empty">No consumables.</div>';
     if (cons.some((r) => r.forms.pack)) {
@@ -1404,6 +1407,8 @@
   const { THEMES, themed } = self.NT.THEME;
   const themeVars = () => self.NT.THEME.themeVars(ui);
   const saveUi = () => save(KEYS.ui, ui);
+  // item tooltips – on the game's pages and inside the window (the window's shadow root is open, so one listener covers both)
+  try { self.NT.itemTip.attach(document, { vars: themeVars, items: () => load(KEYS.inventory)?.items || [], cfg: () => cfg, catalog: () => load(KEYS.shops) }); } catch (e) { console.warn('[NullTools] item tooltip', e); }
   let root, win, launcher, body, lastHtml = '';
 
   function buildUi() {

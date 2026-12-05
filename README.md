@@ -64,6 +64,7 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
 - **In-game window** (draggable, resizable, dockable):
   - side rail with badges
   - an Overview dashboard: a Next-up card, bar tiles and status chips
+  - item tooltips: hover any material or consumable for what it's used for, its S–C grade and why
   - tabs: Planner, Tracker (your shopping / tracking list), Inventory & travel pack (pack, unpack, pin, loadouts), Guild missions, Items keep/sell, Deeds, Loot log
 - **Toolbar popup:** the same dashboard, quick links and foldable detail sections.
 - **Items hub:**

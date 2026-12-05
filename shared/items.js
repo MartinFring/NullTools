@@ -428,5 +428,37 @@
     return t;
   }
   const trackedQty = (list, name) => Object.values(list || {}).find((v) => v.name === name)?.qty || 0;
-  NT.items = { trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, setTracked, trackedNeeds, farmList, get TRACKED() { return TRACKED; }, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, TIERS, useCatalog, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial, get USES() { return USES; } };
+  /* ---------- item tooltip: what it is, what it's for, why it has its grade ---------- */
+  function explain(name, invItem, cfg) {
+    const uses = usesOf(name);
+    const src = sourceOf(name, invItem);
+    const effect = EFFECTS[name] || (invItem?.desc ? shortEffect(invItem) : '') || '';
+    const type = String(invItem?.type || invItem?.category || '').toLowerCase();
+    const graded = uses.length || (invItem ? isMaterial(invItem) : src.type !== 'unknown');
+    const out = { name, effect, src: src.text || '', uses: [], tier: null, tierLabel: '', tierColor: '', gradeWhy: '', keep: '', tips: [], kind: '' };
+    // products it goes into, one line each (armour sets collapsed already)
+    const seen = new Map();
+    for (const u of uses) if (!seen.has(u.use)) seen.set(u.use, { use: u.use, qty: u.qty, effect: u.effect && u.effect !== 'loot' ? u.effect : '', kind: u.kind, booster: !!u.booster });
+    out.uses = [...seen.values()].sort((a, b) => (b.booster - a.booster) || (a.kind === 'consumable') - (b.kind === 'consumable'));
+    if (!graded) {
+      out.kind = /consum|potion|food/.test(type) || effect ? 'Consumable' : /tool/.test(type) ? 'Gathering tool' : /weapon/.test(type) ? 'Weapon' : /arm/.test(type) ? 'Armour' : '';
+      if (effect) out.tips = tipsOf({ name, desc: invItem?.desc || '', effect, stats: invItem?.stats || [] }).slice(0, 1);
+      return out;
+    }
+    const t = tierOf(name, invItem);
+    const T = TIERS.find((x) => x[0] === t.tier);
+    Object.assign(out, { tier: t.tier, tierLabel: T[1], tierColor: T[3] });
+    const names = (arr) => { const n = [...new Set(arr.map((u) => u.use))]; return n.slice(0, 2).join(', ') + (n.length > 2 ? ` +${n.length - 2} more` : ''); };
+    const boost = uses.filter((u) => u.booster), gear = uses.filter((u) => u.kind !== 'consumable');
+    if (t.tier === 'S') out.gradeWhy = boost.length ? `Goes into boosters (${names(boost)}) – worth saving for a training jump.`
+      : gear.length ? `Needed for ${gear.some((u) => u.kind === 'tool') ? 'tool upgrades' : 'gear'} (${names(gear)}).`
+      : `Used in ${seen.size} different recipes.`;
+    else if (t.tier === 'A') out.gradeWhy = `Used for healing items (${names(uses)}).`;
+    else if (t.tier === 'B') out.gradeWhy = `No shop recipe uses it, but Guild ${src.type === 'loot' ? 'collections ask for 3' : 'gathering orders ask for 10'}.`;
+    else out.gradeWhy = 'No known use – fine to sell.';
+    if (invItem) { const a = advise(invItem, cfg); out.keep = a.label + (a.why.length ? ` – ${a.why.join('; ')}` : ''); }
+    return out;
+  }
+
+  NT.items = { explain, trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, setTracked, trackedNeeds, farmList, get TRACKED() { return TRACKED; }, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, TIERS, useCatalog, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial, get USES() { return USES; } };
 })(typeof self !== 'undefined' ? self : this);
