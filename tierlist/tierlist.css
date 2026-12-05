@@ -328,3 +328,5 @@ table.smon tr.sdrops > td { padding: 2px 10px 10px 34px; background: rgba(0, 0, 
 .bosst { font-size: 10px; padding: 0 5px; border-radius: 8px; border: 1px solid var(--bad); color: var(--bad); }
 .stip { position: absolute; z-index: 50; pointer-events: none; background: #120e0a; border: 1px solid var(--line2); border-radius: 6px; padding: 5px 8px; font-size: 12px; color: var(--text); box-shadow: 0 4px 12px rgba(0, 0, 0, .5); white-space: nowrap; }
 @media (max-width: 900px) { .scharts { grid-template-columns: 1fr; } }
+
+.hj-warn { color: var(--cc); }

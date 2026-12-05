@@ -2,6 +2,11 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.34.2
+- **Happy jump: the Dawnbreak Elixir counts now.** The Elixir refills your energy but keeps focus above your maximum. So if you have one, drink it right after Train max, before the quarter hour, and Train max again at jump focus. The Plan now counts that second round when it picks the kit. That favours more sweets and fewer tonics (for example 9 tonics + 13 sweets instead of 11 + 4).
+- **Clear steps.** The kit now shows a numbered list with the exact amount of each item, then Train max, then the Elixir. A warning says that tonics and sweets share one booster cooldown, and that **Max** fills the whole cooldown with one item.
+- **49 boosters, not 48.** From an empty cooldown the game lets you use 49 half-hour sweets (it allows one more at exactly 24 h). The planner now plans with 49.
+
 ## 0.34.1
 Market advice you can trust, and fewer missed deals.
 - **Big stacks are no longer cut at 20.** "List 20" came from a wrong limit: you get 20 listings, but one listing holds any amount. NullTools now lists as many as really sell within your time window (14 days by default) and only sends the rest to merchants. Example: 300 of an item that sells about 50 a day was "List 20, 280 to merchants"; now it is "List 300, about 6 days".

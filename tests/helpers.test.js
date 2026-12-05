@@ -52,3 +52,23 @@ test('mergeMarketView keeps older history days', () => {
   assert.equal(m.hist[1][1], 20);
   assert.equal(m.cheapest, 5);
 });
+
+test('happy jump: booster slots and the Dawnbreak Elixir', () => {
+  const { NT: P } = load(['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/planner.js']);
+  const pl = P.planner;
+  // seen in game: 49 Honey Cakes (30 min each) fit from an empty 24 h booster cooldown
+  assert.equal(pl.slotsFor(0), 49);
+  assert.equal(pl.slotsFor(10), 69);
+  const shop = (name, effect, price, cd) => ({ name, effect, price: `${price}g`, stats: [`+${cd} booster cooldown`], needs: [] });
+  const recipes = [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Honey Cake', '+25 focus', 200, '30 min')];
+  const en = { cur: 180, max: 180 }, fo = { cur: 300, max: 300 };
+  const ctx = { recipes, skills: {}, level: 9, boons: { ranks: {} }, snap: {} };
+  const without = pl.jumpPlanner(ctx, { have: { 'Stamina Tonic': 40, 'Honey Cake': 60 }, gold: 0, en, fo });
+  const withEl = pl.jumpPlanner(ctx, { have: { 'Stamina Tonic': 40, 'Honey Cake': 60, 'Dawnbreak Elixir': 1 }, gold: 0, en, fo });
+  const sweets = (J) => J.best.picks.reduce((a, p) => a + p.n, 0);
+  assert.ok(withEl.best.slotsUsed <= 49);
+  // the Elixir keeps over-max focus, so with one the kit leans more on sweets
+  assert.ok(sweets(withEl) > sweets(without), `${sweets(withEl)} > ${sweets(without)}`);
+  assert.ok(withEl.best.elixirFocus >= 300);
+  assert.equal(without.best.elixirFocus, null);
+});

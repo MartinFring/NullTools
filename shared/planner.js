@@ -174,15 +174,16 @@
   }
 
   /* ---------- happy jump planner ----------
-   * One full booster cooldown (24 h = 48 half-hour slots) spent at once: tonics (2 h each) stack energy, sweets
+   * One full booster cooldown (24 h = 49 half-hour items: the game lets you use one more while it's at 24 h) spent at once: tonics (2 h each) stack energy, sweets
    * (30 min each) push focus, then Train max before the next quarter hour. Taking them back to back means no time
    * above max energy, so no regen is lost. Searches every tonic count × sweet mix for the lowest gold per extra stat
    * against a normal day's training (full energy bar at full focus). Re-runs whenever your bars, programme, prices or
    * the shops change – so it grows with you. */
   const SLOT = 30, SLOTS = 48;
   // Iron stomach: each booster adds 3% less cooldown per rank, so more fit under the 24 h cap. In half-hour slots of
-  // a plain sweet: you can keep using items while the timer is under 24 h (the last one may push past).
-  const slotsFor = (iron = 0) => { const f = 1 - 0.03 * Math.min(10, Math.max(0, iron)); return Math.min(96, Math.floor(1440 / (SLOT * f) - 1e-9) + 1); };
+  // a plain sweet: you can keep using items while the timer is at or under 24 h (seen in game on 5 Dec 2026: 49
+  // Honey Cakes from an empty cooldown), and the last one may push past.
+  const slotsFor = (iron = 0) => { const f = 1 - 0.03 * Math.min(10, Math.max(0, iron)); return Math.min(100, Math.floor(1440 / (SLOT * f) + 1e-9) + 1); };
   const tolOf = (r) => { const t = (r.stats || []).join(' ').match(/\+\s*([\d,]+)\s*tolerance/i); return t ? +t[1].replace(/,/g, '') : 0; };
   // bounded "knapsack" over cooldown slots: cheapest way to reach ≥ value steps with each slot count
   function mixDP(items, units, N, key, step) {
@@ -251,8 +252,14 @@
       spm[L] = new Float64Array(NS + 1); spu[L] = new Int16Array(NS + 1);
       for (let f = 0; f <= NS; f++) { const c = SD.dp[L][f], prev = L ? spm[L - 1][f] : SD.INF; if (c < prev) { spm[L][f] = c; spu[L][f] = L; } else { spm[L][f] = prev; spu[L][f] = L ? spu[L - 1][f] : 0; } }
     }
-    const base = trainGain(Emax, Fmax).g;   // a normal day: full bar at full focus
-    const G = new Map(), gain = (e, f) => { const k = e * 10000 + f; if (!G.has(k)) G.set(k, trainGain(Emax + e * STEP, Fmax + f * STEP).g); return G.get(k); };
+    // Dawnbreak Elixir: refills energy to max but keeps focus that is above max (seen in game, 5 Dec 2026). So if you
+    // own one, drink it straight after Train max and train again in the same quarter hour, at whatever focus is left.
+    // That makes sweets worth twice as much, and it's part of every kit (and of the normal day it's compared with).
+    const elx = (have['Dawnbreak Elixir'] || 0) > 0;
+    const endF = (E, F) => Math.max(0, F - Math.floor(E / 5) * FOCUS_PER_SESSION);
+    const jg = (E, F) => trainGain(E, F).g + (elx ? trainGain(Emax, Math.max(Fmax, endF(E, F))).g : 0);
+    const base = jg(Emax, Fmax);   // a normal day: full bar at full focus (and the Elixir at full focus)
+    const G = new Map(), gain = (e, f) => { const k = e * 10000 + f; if (!G.has(k)) G.set(k, jg(Emax + e * STEP, Fmax + f * STEP)); return G.get(k); };
     const cands = [];
     for (let ts = 0; ts <= SL; ts++) for (let e = 0; e <= (TD ? NE : 0); e++) {
       const tc = e ? TD.dp[ts][e] : (ts ? SD.INF : 0);
@@ -289,7 +296,7 @@
       const toBuyGold = all.reduce((a, p) => a + (p.n - p.ownN) * (NT.items.goldOf(p.r.price) || 0), 0);
       const slotsUsed = all.reduce((a, p) => a + p.n * p.units, 0);
       return { ...c, E, F, tonics: tonicsP, picks, items: all, n: tonicsP.reduce((a, p) => a + p.n, 0), toBuyGold, slotsUsed, tol: all.reduce((a, p) => a + p.tol * p.n, 0),
-               sessions: Math.floor(E / 5), endFocus: Math.max(0, F - Math.floor(E / 5) * FOCUS_PER_SESSION),
+               sessions: Math.floor(E / 5), endFocus: endF(E, F), elixirFocus: elx ? Math.max(Fmax, endF(E, F)) : null,
                matNeeds: all.flatMap((p) => mats(p.r).map((m) => ({ name: m.name, qty: m.qty * (p.n - p.ownN), have: have[m.name] || 0 }))).filter((m) => m.qty > 0) };
     };
     const best = spell(cheapest);
@@ -300,7 +307,7 @@
     const evalKit = (list, label) => {
       const slots = list.reduce((a, p) => a + p.n * p.s.units, 0); if (slots > SL) return null;
       const E = Math.min(1000, Emax + list.reduce((a, p) => a + (p.s.energy || 0) * p.n, 0)), F = Fmax + list.reduce((a, p) => a + (p.s.focus || 0) * p.n, 0);
-      const extra = trainGain(E, F).g - base; if (extra <= 0) return null;
+      const extra = jg(E, F) - base; if (extra <= 0) return null;
       const cost = list.reduce((a, p) => a + p.n * p.s.cost, 0), goldK = list.reduce((a, p) => a + p.n * p.s.gold, 0);
       return { label, kit: list.filter((p) => p.n).map((p) => `${p.n}× ${p.s.name}`).join(' + ') || '–', E, F, extra, cost, gold: goldK, per: cost / extra, slots };
     };
@@ -335,12 +342,11 @@
     const cdLeftMin = Math.max(0, ((ctx.snap?.cds?.booster?.end || 0) - now) / 60);
     // ready? everything in your inventory, booster cooldown has room for it all, bars full
     const ownsAll = best && best.items.every((p) => (have[p.name] || 0) >= p.n);
-    const roomOk = best && cdLeftMin + (best.slotsUsed - 1) * SLOT * (1 - 0.03 * iron) < 1440;
+    const roomOk = best && cdLeftMin + (best.slotsUsed - 1) * SLOT * (1 - 0.03 * iron) <= 1440;
     const barsFull = en.cur >= Emax && (!fo || fo.cur >= Fmax);
     const statPer = ctx.cal?.base ? ctx.cal.base * (ctx.train?.prog || ctx.cal.prog || 1) * (1 + 0.005 * disc) : null;
-    // Dawnbreak Elixir (Guild reward for a full day of missions): fills energy and focus up to max, never above.
-    // So it's a free second training session after the jump has used your energy up – worth one normal day of bars.
-    const elixir = { owned: have['Dawnbreak Elixir'] || 0, sessions: Math.floor(Emax / 5), extra: base };
+    // Dawnbreak Elixir (Guild reward for a full day of missions): energy back to max, extra focus kept – counted above
+    const elixir = { owned: have['Dawnbreak Elixir'] || 0, sessions: Math.floor(Emax / 5) };
     return { why, Emax, Fmax, base, bench, best, elixir, biggest: spell(biggest), affordable: affordable && affordable !== cheapest ? spell(affordable) : null,
              gold, cdLeftMin, ownsAll, roomOk, barsFull, ready: !!(ownsAll && roomOk && barsFull), statPer, prog: ctx.train?.prog || null,
              slots: SL, iron, disc, boonsKnown: !!ctx.boons, tolLimit: 5760 };
@@ -366,13 +372,12 @@
       return `<button type="button" class="hj-trk ${done ? 'on' : ''}" data-trkkit='${esc(JSON.stringify(list))}' aria-pressed="${done}" title="${done ? 'Every item of this kit is on your tracking list' : 'Add every item of this kit to your tracking list'}">${star}${done ? 'Kit is on your tracking list' : 'Add kit to tracking list'}</button>`;
     };
     let h = `<div class="hj-kit"><b class="hj-k">${kit(B)}</b><div class="hj-gain"><b>+${fmt(Math.round(J.statPer ? B.extra * J.statPer : B.extra))}</b><span>${J.statPer ? 'stats' : "extra sessions"} · ${J.statPer ? fmt(Math.round(B.per / J.statPer)) : fmt(Math.round(B.per))}g each</span></div>
-      <small>${fmt(B.E)} energy and ${fmt(B.F)} focus, then Train max: ${B.sessions} sessions${B.tol ? ` · adds ${fmt(B.tol)} tolerance` : ''}</small>${trackBtn(B)}</div>`;
-    if (J.ready) h += `<div class="tp-v">Ready: it's all in your inventory, your bars are full and the cooldown has room. Use it right after a quarter hour, then <b>Train max</b>.</div>`;
+      <small>${fmt(B.E)} energy and ${fmt(B.F)} focus, then Train max: ${B.sessions} sessions${B.elixirFocus != null ? ` + ${J.elixir.sessions} after the Elixir` : ''}${B.tol ? ` · adds ${fmt(B.tol)} tolerance` : ''}</small>${trackBtn(B)}</div>
+      <ol class="hj-steps">${B.items.map((p) => `<li>Use <b>${p.n}</b>× ${esc(p.name)}</li>`).join('')}<li><b>Train max</b></li>${B.elixirFocus != null ? `<li>Dawnbreak Elixir, then <b>Train max</b> again</li>` : ''}</ol>
+      <div class="tp-n hj-warn">Tonics and sweets share one booster cooldown. Type the exact number; <b>Max</b> fills the whole cooldown with one item.</div>`;
+    if (J.ready) h += `<div class="tp-v">Ready. Start right after :00, :15, :30 or :45 and finish before the next one.</div>`;
     else h += `<div class="hj-gold"><span>${B.toBuyGold ? `Kit costs <b>${fmt(B.toBuyGold)}g</b>` : 'Kit is in your inventory'}${B.matNeeds.length ? ` + ${B.matNeeds.map((m) => `${m.qty}× ${esc(m.name)}`).join(', ')}` : ''}</span>${have != null && B.toBuyGold ? `<span class="nt-pb"><i style="width:${have}%"></i></span><span>${fmt(J.gold)}g on hand</span>` : ''}</div>`;
-    if (J.elixir) {
-      const X = J.elixir, gain = J.statPer ? `about +${fmt(Math.round(X.extra * J.statPer))} stats` : `worth about ${fmt(Math.round(X.extra))} unboosted sessions`;
-      h += `<div class="tp-n hj-elixir"><b>Then a Dawnbreak Elixir</b> ${X.owned ? `(you have ${fmt(X.owned)})` : '(Guild reward for a full day of missions)'}: after <b>Train max</b> it refills energy to ${fmt(J.Emax)} and focus to ${fmt(J.Fmax)} – ${fmt(X.sessions)} more sessions, ${gain}, free. It only fills up to max, so never drink it while your energy is stacked.</div>`;
-    }
+    if (J.elixir && !J.elixir.owned) h += `<div class="tp-n hj-elixir">Hand in a full day of Guild missions first: the Dawnbreak Elixir gives a second <b>Train max</b> at jump focus.</div>`;
     const alt = [];
     if (J.affordable) alt.push(['With your gold now', J.affordable]);
     if (J.biggest && J.biggest.cost > B.cost) alt.push(['Biggest jump', J.biggest]);
@@ -395,13 +400,13 @@
         <li>Buy the kit: ${[B.tonics.length ? 'tonics at Willowmere Apothecary' : '', B.picks.length ? 'sweets at The Honeycomb' : ''].filter(Boolean).join(', ')}. It keeps until you use it.</li>
         <li>Wait for an empty booster cooldown: no ales, tonics or sweets for a day${J.cdLeftMin > 1 ? ` (yours has ${Math.floor(J.cdLeftMin / 60)}h ${Math.round(J.cdLeftMin % 60)}m left)` : ''}. The kit uses ${B.slotsUsed} of the ${J.slots} half-hour slots it has${J.iron ? ` (${J.slots} thanks to Iron stomach rank ${J.iron})` : ''}.</li>
         <li>Let energy reach ${fmt(J.Emax)} and focus ${fmt(J.Fmax)}. Don't train in between.</li>
-        <li>Just after :00, :15, :30 or :45, use the kit in bulk from your Inventory: ${B.tonics.length ? 'tonics first, then the sweets' : 'the sweets'}. Not in the Temple.</li>
+        <li>Just after :00, :15, :30 or :45, use the kit from your Inventory: ${B.tonics.length ? 'tonics first, then the sweets' : 'the sweets'}, typing the exact number of each. Tonics and sweets share one booster cooldown, and Max would fill all of it with one item. Not in the Temple.</li>
         <li>Train max straight away, before the next quarter hour fades the extra focus.</li>
-        <li>Then drink a Dawnbreak Elixir if you have one (the Guild's reward for finishing a day of missions). It fills energy and focus to max – never above – so it only pays once the jump has used your energy up. Train max again: ${fmt(J.elixir.sessions)} more sessions at ${fmt(J.Fmax)} focus.</li>
+        <li>Then, still before the quarter hour, drink a Dawnbreak Elixir if you have one (the Guild's reward for a full day of missions). It refills energy to ${fmt(J.Emax)} and keeps your extra focus, so Train max again: ${fmt(J.elixir.sessions)} more boosted sessions. When you have one, the kit is chosen with it counted.</li>
       </ol>
       ${whyHtml()}
       <p><b>Extra</b> is on top of a normal day: ${fmt(J.Emax)} energy at ${fmt(J.Fmax)} focus. It's worked out again whenever your bars, programme, prices or the shops change.</p>
-      <p><b>Boons:</b> ${J.boonsKnown ? `Iron stomach rank ${J.iron} (${J.slots} slots instead of 48), Discipline rank ${J.disc} (+${(J.disc * 0.5).toFixed(1)}% gains) are counted.` : 'open your Boons page once so Iron stomach and Discipline are counted.'} Tolerance: this kit adds ${fmt(B.tol || 0)}; boosters stop working at ${fmt(J.tolLimit)} (more with Constitution) until you cleanse at the Temple – about ${B.tol ? fmt(Math.max(1, Math.floor(J.tolLimit / B.tol))) : '–'} jumps from zero.</p>
+      <p><b>Boons:</b> ${J.boonsKnown ? `Iron stomach rank ${J.iron}${J.iron ? ` (${J.slots} slots instead of 49)` : ''}, Discipline rank ${J.disc} (+${(J.disc * 0.5).toFixed(1)}% gains) are counted.` : 'open your Boons page once so Iron stomach and Discipline are counted.'} Tolerance: this kit adds ${fmt(B.tol || 0)}; boosters stop working at ${fmt(J.tolLimit)} (more with Constitution) until you cleanse at the Temple – about ${B.tol ? fmt(Math.max(1, Math.floor(J.tolLimit / B.tol))) : '–'} jumps from zero.</p>
       <p>${J.statPer ? 'Stats come from your calibration in the training calculator.' : `<a href="#" ${calcAttr}>Calibrate in the training calculator</a> to see stats instead of extra sessions.`} Cleansing is free below level 10.</p>`;
     return { html: h, info };
   }
@@ -590,7 +595,7 @@
     ctx.level = level;
     const hj = jumpPlanner(ctx, { have, gold, en, fo });
     if (hj?.ready) add({ cat: 'now', icon: '🎯', title: `Happy jump ready: ${hj.best.items.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then Train max`,
-      why: `Everything's in your inventory, bars are full and the booster cooldown has room. Do it right after a quarter hour – ${hj.best.sessions} sessions.${hj.elixir?.owned ? ` Afterwards drink your Dawnbreak Elixir: it refills energy to ${hj.Emax} and focus to ${hj.Fmax} for ${hj.elixir.sessions} more sessions.` : ''}`, link: 'inventory', score: 97 });
+      why: `Everything's in your inventory, bars are full and the booster cooldown has room. Right after a quarter hour, use exactly these counts (tonics and sweets share one cooldown, so don't press Max), then Train max – ${hj.best.sessions} sessions.${hj.elixir?.owned ? ` Then drink your Dawnbreak Elixir before the quarter hour (it keeps your extra focus) and Train max again: ${hj.elixir.sessions} more sessions.` : ''}`, link: 'inventory', score: 97 });
     if (tp?.verdict === 'jump') {
       const o = tp.now.best;
       add({ cat: 'now', icon: '🎯', title: `Focus jump: ${o.picks.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then train ${tp.now.sessions} sessions`,
