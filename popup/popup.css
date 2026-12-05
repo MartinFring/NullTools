@@ -103,3 +103,12 @@ a { text-decoration: none; }
 .tile.energy .tl1 .ni:first-child { color: #6fcf5a; } .tile.courage .tl1 .ni:first-child { color: #f08a2a; } .tile.health .tl1 .ni:first-child { color: #d0473a; } .tile.focus .tl1 .ni:first-child { color: #7fb0ff; }
 a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid #d9a441; outline-offset: 1px; }
 .credit { text-align: center; padding: 2px 0 6px; background: #17120e; font-size: 11px; } .credit a { color: #968670; text-decoration: underline; } .credit a:hover { color: #f0d08a; }
+
+/* Firefox for Android shows the popup as a full-screen page */
+@media (pointer: coarse) {
+  body { width: auto; max-width: 560px; margin: 0 auto; }
+  main { max-height: none; overflow: visible; }
+  .bar { grid-template-columns: 84px 1fr auto; }
+  .row, .alert, .cd { min-height: 40px; }
+  button, .btn { min-height: 40px; }
+}

@@ -5,3 +5,4 @@ icons8/
 .nt-update.zip
 .DS_Store
 node_modules/
+dist/

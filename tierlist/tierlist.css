@@ -289,3 +289,23 @@ ul.tpl { list-style: none; margin: 6px 0 0; padding: 0; } ul.tpl li { padding: 5
 .hj-kit { display: grid; grid-template-columns: 1fr; gap: 2px; } .hj-k { font-size: 15px; color: var(--text); } .hj-gain { display: flex; align-items: baseline; gap: 8px; } .hj-gain b { font-size: 22px; color: var(--cc); } .hj-gain span { color: var(--soft2); font-size: 12.5px; } .hj-kit small { font-size: 12px; color: var(--soft2); }
 ul.hj-alt { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 16px; } ul.hj-alt li { padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; } ul.hj-alt li span { display: block; font-size: 11.5px; color: var(--muted); } ul.hj-alt li b { color: var(--text); } ul.hj-alt li small { display: block; color: var(--soft2); font-size: 12px; }
 .nfo-pop { max-height: 75vh; overflow: auto; width: 420px; } ul.why-s, ul.why-k { list-style: none; margin: 4px 0 0; padding: 0; } ul.why-s li { margin: 2px 0; } ul.why-s b, ul.why-k b { color: var(--text); } ul.why-k li { padding: 5px 0; border-top: 1px solid var(--line); } ul.why-k li span { display: block; font-size: 11.5px; color: var(--muted); } ul.why-k li small { display: block; font-size: 12px; color: var(--soft2); } ul.why-k li.chosen span { color: var(--cc); font-weight: 600; }
+
+/* phones: the sidebar becomes a header with a scrolling view strip */
+@media (max-width: 760px) {
+  body.hub { flex-direction: column; }
+  .side { position: static; height: auto; width: 100%; flex-direction: column; padding: 10px 10px 8px; border-right: 0; border-bottom: 1px solid #7a5f36; overflow: visible; gap: 8px; }
+  .brandrow { padding-bottom: 6px; }
+  .side .views { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 4px; scrollbar-width: none; }
+  .side .views::-webkit-scrollbar { display: none; }
+  .side .views button { flex: none; padding: 8px 12px; border-left-width: 1px; min-height: 44px; }
+  .side .views .vt small { display: none; }
+  .sidefoot { margin-top: 0; flex-direction: row; flex-wrap: wrap; gap: 4px 14px; padding-top: 8px; }
+  .sidefoot .sl, .sidefoot .qtheme, .sidefoot .credit { display: none; }
+  .sidefoot a { padding: 6px 0; }
+  .content { min-width: 0; width: 100%; }
+  .wrap { padding: 0 12px; }
+  .grid, .rgrid { grid-template-columns: 1fr; }
+  .sum > div { min-width: calc(50% - 10px); flex: 1; }
+  .bar input[type=text] { width: 100%; }
+  table { display: block; overflow-x: auto; }
+}

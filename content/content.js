@@ -1454,6 +1454,17 @@
   .tile.energy .tl1 .ni:first-child{color:#6fcf5a} .tile.courage .tl1 .ni:first-child{color:#f08a2a} .tile.health .tl1 .ni:first-child{color:#d0473a} .tile.focus .tl1 .ni:first-child{color:#7fb0ff}
   .t .ctx .ni{width:12px;height:12px;vertical-align:-1px}
   .l{position:fixed;left:18px;bottom:18px;width:42px;height:42px;border-radius:50%;background:#2c231b;border:1px solid #d9a441;color:#e3b65c;font-size:19px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+  /* phones & tablets: the window becomes a bottom sheet, buttons get finger-sized, nothing needs dragging */
+  .w.mob{left:0 !important;right:0 !important;top:auto !important;bottom:0 !important;width:100% !important;max-width:none;border-radius:16px 16px 0 0;border-bottom:0;
+    padding-bottom:env(safe-area-inset-bottom);cursor:default;touch-action:pan-y}
+  .w.mob:not(.min){height:72vh !important;height:72dvh !important;max-height:none !important}
+  .w.mob .t{cursor:default;padding:10px 12px;border-radius:16px 16px 0 0;position:relative}
+  .w.mob .t::before{content:'';position:absolute;left:50%;top:4px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(255,255,255,.22)}
+  .w.mob .ib{width:40px;height:40px;border-radius:9px;font-size:16px}
+  .w.mob .tabs{width:52px} .w.mob .tabs button{min-height:46px} .w.mob .grip{display:none}
+  .w.mob .b{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .w.mob .b button,.w.mob .b a.btn,.w.mob .menu button{min-height:36px} .w.mob .b input,.w.mob .b select{min-height:36px;font-size:16px}
+  .l.mob{left:auto;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));width:52px;height:52px;font-size:22px}
   `;
 
   const ui = Object.assign({ x: 20, y: 120, min: false, closed: false, tab: 'meters', w: 360, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], hotkey: true,
@@ -1462,6 +1473,9 @@
   const { THEMES, themed } = self.NT.THEME;
   const themeVars = () => self.NT.THEME.themeVars(ui);
   const saveUi = () => save(KEYS.ui, ui);
+  // phone or small tablet (touch screen, or a narrow window): bottom sheet instead of a draggable window
+  const isMobile = () => { try { return matchMedia('(max-width: 640px)').matches || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 820); } catch (e) { return false; } };
+  if (isMobile() && !load(KEYS.ui)) ui.closed = true;   // first run on a phone: start with just the round button, don't cover the game
   // item tooltips – on the game's pages and inside the window (the window's shadow root is open, so one listener covers both)
   try { self.NT.itemTip.attach(document, { vars: themeVars, items: () => load(KEYS.inventory)?.items || [], cfg: () => cfg, catalog: () => load(KEYS.shops) }); } catch (e) { console.warn('[NullTools] item tooltip', e); }
   let root, win, launcher, body, lastHtml = '';
@@ -1576,7 +1590,7 @@
       ui.x = Math.min(Math.max(0, e.clientX - drag.dx), Math.max(0, innerWidth - r.width)); ui.y = Math.min(Math.max(0, e.clientY - drag.dy), Math.max(0, innerHeight - 40)); place();
     });
     document.addEventListener('mouseup', () => { if (drag) { drag = null; saveUi(); } });
-    window.addEventListener('resize', place);
+    window.addEventListener('resize', () => applyLook());
     place(); applyVis();
   }
   function applyLook() {
@@ -1590,14 +1604,19 @@
     win.style.maxHeight = ui.dock === 'free' ? (ui.h ? 'none' : '78vh') : '';
     win.style.zoom = ui.scale;
     win.style.opacity = ui.opacity;
-    win.classList.toggle('dock', ui.dock !== 'free'); win.classList.toggle('dockl', ui.dock === 'left'); win.classList.toggle('dockr', ui.dock === 'right');
+    const mob = isMobile();
+    win.classList.toggle('mob', mob); launcher.classList.toggle('mob', mob);
+    if (mob) { win.style.width = ''; win.style.height = ''; win.style.maxHeight = ''; win.style.opacity = 1; win.style.zoom = Math.min(ui.scale, 1.12); win.classList.remove('dock', 'dockl', 'dockr'); }
+    else { win.classList.toggle('dock', ui.dock !== 'free'); win.classList.toggle('dockl', ui.dock === 'left'); win.classList.toggle('dockr', ui.dock === 'right'); }
     place();
   }
   function handleDbl() {
     win.querySelector('.t').addEventListener('dblclick', (e) => { if (e.target.closest('button')) return; ui.min = !ui.min; saveUi(); applyVis(); redraw(true); });
+    win.querySelector('.t').addEventListener('click', (e) => { if (!isMobile() || e.target.closest('button')) return; ui.min = !ui.min; saveUi(); applyVis(); redraw(true); });   // phone: tap the title bar to fold / unfold the sheet
   }
   function place() {
     if (!win) return;
+    if (win.classList.contains('mob')) { for (const k of ['top', 'left', 'right', 'bottom', 'height']) win.style[k] = ''; return; }
     if (ui.dock !== 'free') {
       win.style.top = '0px'; win.style.height = (innerHeight / ui.scale) + 'px';
       win.style.left = ui.dock === 'left' ? '0px' : ''; win.style.right = ui.dock === 'right' ? '0px' : '';
@@ -1619,7 +1638,7 @@
   function renderMenu() {
     const m = win.querySelector('.menu');
     const seg = (key, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-set="${key}" data-v="${v}" class="${String(ui[key]) === String(v) ? 'on' : ''}" aria-pressed="${String(ui[key]) === String(v)}">${l}</button>`).join('')}</div>`;
-    const look = menuTab !== 'window';
+    const look = menuTab !== 'window', mobile = isMobile();
     m.innerHTML = `<div class="mtabs" role="tablist"><button role="tab" data-mtab="look" aria-selected="${look}" class="${look ? 'on' : ''}">Look</button><button role="tab" data-mtab="window" aria-selected="${!look}" class="${look ? '' : 'on'}">Window &amp; tabs</button></div>
       <div class="mpane" ${look ? '' : 'hidden'}><div class="mh">Look</div>
       <label>Theme</label><div class="themes">${Object.entries(THEMES).map(([k, th]) => `<button data-set="theme" data-v="${k}" class="th ${ui.theme === k ? 'on' : ''}"><span class="sw">${th.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${th.label}</button>`).join('')}</div>
@@ -1630,16 +1649,16 @@
       <label>Density</label>${seg('density', [['comfort', 'Comfortable'], ['compact', 'Compact']])}
       <label>Corners</label>${seg('corners', [['round', 'Rounded'], ['sharp', 'Sharp']])}
       </div><div class="mpane" ${look ? 'hidden' : ''}><div class="mh">Window</div>
-      <label>Width</label>${seg('w', [[320, 'S'], [360, 'M'], [420, 'L'], [500, 'XL']])}
-      <label>Height</label>${seg('h', [[0, 'Auto'], [420, 'Short'], [620, 'Tall']])}
-      <label>Text size</label>${seg('scale', [[0.9, 'A−'], [1, 'A'], [1.12, 'A+'], [1.25, 'A++']])}
-      <label>Opacity</label>${seg('opacity', [[1, '100%'], [0.92, '90%'], [0.8, '80%'], [0.65, '65%']])}
-      <label>Position</label>${seg('dock', [['free', 'Floating'], ['left', '⇤ Dock left'], ['right', 'Dock right ⇥']])}
+      ${mobile ? '' : `<label>Width</label>${seg('w', [[320, 'S'], [360, 'M'], [420, 'L'], [500, 'XL']])}
+      <label>Height</label>${seg('h', [[0, 'Auto'], [420, 'Short'], [620, 'Tall']])}`}
+      <label>Text size</label>${seg('scale', mobile ? [[0.9, 'A−'], [1, 'A'], [1.12, 'A+']] : [[0.9, 'A−'], [1, 'A'], [1.12, 'A+'], [1.25, 'A++']])}
+      ${mobile ? '' : `<label>Opacity</label>${seg('opacity', [[1, '100%'], [0.92, '90%'], [0.8, '80%'], [0.65, '65%']])}
+      <label>Position</label>${seg('dock', [['free', 'Floating'], ['left', '⇤ Dock left'], ['right', 'Dock right ⇥']])}`}
       <div class="mh">Tabs</div>
       <div class="tchk">${TABS.map(([k, i, l]) => `<label><input type="checkbox" data-tabshow="${k}" ${ui.hidden.includes(k) ? '' : 'checked'}> ${i} ${l}</label>`).join('')}</div>
-      <label class="hk"><input type="checkbox" data-hotkey ${ui.hotkey ? 'checked' : ''}> <b>Alt+N</b> shows / hides the window</label></div>
+      ${mobile ? '' : `<label class="hk"><input type="checkbox" data-hotkey ${ui.hotkey ? 'checked' : ''}> <b>Alt+N</b> shows / hides the window</label>`}</div>
       <div class="mrow"><button data-reset class="ghost">Reset window</button><button data-opts>All settings…</button><button data-closemenu class="prim">Done</button></div>
-      <div class="tip">Tip: drag the corner ◢ to resize · double-click the title to minimise.</div>
+      <div class="tip">${mobile ? 'Tip: tap – to shrink the sheet, × to close it. The round button brings it back.' : 'Tip: drag the corner ◢ to resize · double-click the title to minimise.'}</div>
       <div class="tip">NullTools v${esc(chrome.runtime.getManifest().version)} · <a href="https://icons8.com" target="_blank" rel="noopener" class="cr">Icons by Icons8</a></div>`;
     self.NT.ICONS?.iconize(m);
   }

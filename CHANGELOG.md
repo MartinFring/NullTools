@@ -2,6 +2,11 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.31.0
+- **Android / Firefox support.** New `tools/build_firefox.py` builds a Firefox package from the same code (Firefox runs the background as an event page and needs an add-on id). Toolbar badge, window focus and the dev auto-reload are skipped where the browser doesn't offer them, so nothing breaks on Android.
+- **Phone layout.** On a touch screen or narrow window the floating window becomes a bottom sheet with finger-sized buttons, starts closed on first run (just the round button), folds with a tap on the title bar, and drops the drag/resize/dock options. The popup, hub and settings pages now have a viewport tag and fit a phone screen: the hub's sidebar becomes a scrolling strip, cards go single-column.
+- The extension description no longer mentions the removed boss and medical tools.
+
 ## 0.30.0
 - Sell advice rebuilt around how fast an item really sells. A cheapest ask is no longer a price on its own: NullTools now needs real trades behind it and looks at units sold per day over the last week. Starter-monster loot that only sells a few per week (or has a single hopeful listing) goes to **merchants**, with the reason shown ("only 3 sold in 7 days – too slow to list").
 - New "→ List N on Marketplace · ~Nd" suggestion for what does sell: it only recommends as many as should clear within your chosen window (Settings → "Only suggest listing what should sell within this many days", default 14), sells the rest to merchants, and uses buy orders first when they pay more.

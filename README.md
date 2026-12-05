@@ -89,6 +89,17 @@ To update: `git pull` (or download the ZIP again over the old folder), then pres
 
 If you used the "Nullvald – Toolkit" userscript, turn it off in Tampermonkey: NullTools replaces it.
 
+## Install on Android (Firefox)
+
+Chrome on Android can't run extensions, but Firefox for Android can. On a phone the in-game window becomes a bottom sheet (tap the round button to open it, tap the title bar to fold it), and the popup and hub fit the screen.
+
+1. Build the package on a computer: `python3 tools/build_firefox.py` creates `dist/nulltools-firefox-<version>.xpi` (or download it from the release page when one is attached).
+2. Copy the `.xpi` to your phone.
+3. In Firefox for Android: open the menu → **Settings** → **About Firefox**, tap the logo five times to unlock the debug menu, then go back to Settings → **Install extension from file** and pick the `.xpi`. (Release Firefox only installs files that Mozilla has signed; an unsigned build installs in Firefox Nightly, or after it has been signed on addons.mozilla.org.)
+4. Allow the extension to run on nullvald.com when Firefox asks, then open the game.
+
+Prices and inventory sync whenever you open the game, because Android may pause background work.
+
 ## Development
 - Plain Manifest V3, no build step: edit the files and reload the extension.
 - `shared/` holds the logic shared by every surface:

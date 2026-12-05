@@ -2,7 +2,12 @@
  * - keeps the latest game snapshot (sent by open Nullvald tabs, or fetched here when none is open)
  * - shows a number on the toolbar icon
  */
-importScripts('shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js');
+// Chrome runs this as a service worker (importScripts); Firefox runs it as an event page with the same files listed in its manifest
+if (typeof importScripts === 'function') importScripts('shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js');
+// toolbar badge / title and window focus are desktop-only extras: never let a missing API (Android) break the rest
+const ACTION = chrome.action || chrome.browserAction;
+const act = (fn, arg) => { try { const r = ACTION?.[fn]?.(arg); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not available here */ } };
+const IS_FIREFOX = !!chrome.runtime.getManifest().browser_specific_settings;
 const { KEYS, mergeCfg, parseSnapshot, projectBar, nextQuarterHour, fmtDur, clock, now, abs, BOSS_CLAIM_CD,
         parseFightLog, parseInventory, parseMarketList, parseMarketView } = self.NT;
 
@@ -212,7 +217,7 @@ async function openGame(url) {
   const tabs = await chrome.tabs.query({ url: ['https://www.nullvald.com/*', 'https://nullvald.com/*'] });
   if (tabs.length) {
     await chrome.tabs.update(tabs[0].id, { url, active: true });
-    chrome.windows.update(tabs[0].windowId, { focused: true });
+    try { chrome.windows?.update?.(tabs[0].windowId, { focused: true })?.catch?.(() => {}); } catch (e) { /* Android has no window API */ }
   } else chrome.tabs.create({ url });
 }
 
@@ -221,24 +226,24 @@ async function updateBadge() {
   const cfg = await getCfg();
   const snap = (await get(KEYS.snap))[KEYS.snap];
   if (!snap || !snap.loggedIn) {
-    chrome.action.setBadgeText({ text: snap ? '?' : '' });
-    chrome.action.setBadgeBackgroundColor({ color: '#6d6252' });
-    chrome.action.setTitle({ title: snap ? 'NullTools – not logged in to Nullvald' : 'NullTools' });
+    act('setBadgeText', { text: snap ? '?' : '' });
+    act('setBadgeBackgroundColor', { color: '#6d6252' });
+    act('setTitle', { title: snap ? 'NullTools – not logged in to Nullvald' : 'NullTools' });
     return;
   }
   const b = snap.bars[cfg.badge];
-  if (!b || cfg.badge === 'none') { chrome.action.setBadgeText({ text: '' }); }
+  if (!b || cfg.badge === 'none') { act('setBadgeText', { text: '' }); }
   else {
     const p = projectBar(b);
     const full = p.cur >= b.max;
-    chrome.action.setBadgeText({ text: String(p.cur > 999 ? Math.floor(p.cur / 1000) + 'k' : p.cur) });
-    chrome.action.setBadgeBackgroundColor({ color: full ? '#c0392b' : '#8a6a2a' });
+    act('setBadgeText', { text: String(p.cur > 999 ? Math.floor(p.cur / 1000) + 'k' : p.cur) });
+    act('setBadgeBackgroundColor', { color: full ? '#c0392b' : '#8a6a2a' });
   }
   const lines = Object.values(snap.bars).map((bar) => {
     const p = projectBar(bar);
     return `${bar.label}: ${p.cur}/${bar.max}${p.fullAt ? ` (full ${clock(p.fullAt)})` : ' FULL'}`;
   });
-  chrome.action.setTitle({ title: `NullTools – ${snap.name || ''} Lv ${snap.level || '?'}\n${lines.join('\n')}` });
+  act('setTitle', { title: `NullTools – ${snap.name || ''} Lv ${snap.level || '?'}\n${lines.join('\n')}` });
 }
 
 /* ---------------- wiring ---------------- */
@@ -263,7 +268,7 @@ async function tick() {
 const RUNNING_VERSION = chrome.runtime.getManifest().version;
 let lastDevCheck = 0;
 async function devCheck() {
-  if (chrome.runtime.getManifest().update_url) return;          // packed / store install: Chrome updates it
+  if (chrome.runtime.getManifest().update_url || IS_FIREFOX) return;   // packed / store / Firefox install: the browser updates it
   if (Date.now() - lastDevCheck < 3000) return;
   lastDevCheck = Date.now();
   try {
