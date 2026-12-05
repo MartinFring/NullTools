@@ -2,6 +2,9 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.33.1
+- Firefox / Android: the Items hub, full planner and Settings panel opened unstyled at the bottom of the page. Nullvald's security policy blocks inline styles in Firefox, so the panel now loads its styles the same way the in-game window does.
+
 ## 0.33.0
 - **No more new windows.** The full planner, the Items hub and Settings now open over the game page, with "Items hub", "Settings" and "Back to the game" at the top (Esc or a click outside also closes it). From the popup they open over your Nullvald tab when it is in front. Works in the installed Nullvald app window too, which can't open tabs. On a phone it fills the screen with a one-line bar and finger-sized buttons.
 - Items hub on phones: the planner, gathering and stats grids no longer push the page sideways on narrow screens.
