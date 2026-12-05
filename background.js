@@ -216,21 +216,6 @@ async function openGame(url) {
   } else chrome.tabs.create({ url });
 }
 
-/* ---------------- bosses: remember when each one was first seen (the window's boss list uses it) ---------------- */
-async function recordBosses() {
-  const data = await get([KEYS.snap, KEYS.bossSeen]);
-  const snap = data[KEYS.snap]; if (!snap || !snap.loggedIn) return;
-  const seen = data[KEYS.bossSeen] || {}, t = now();
-  let changed = false;
-  for (const b of snap.bosses || []) {
-    if (b.end && b.end < t) continue;
-    const key = `${b.name}|${b.end}`;
-    if (!seen[key]) { seen[key] = { ...b, firstSeen: t }; changed = true; }
-  }
-  for (const k of Object.keys(seen)) if (seen[k].end && seen[k].end < t - 86400) { delete seen[k]; changed = true; }
-  if (changed) await set({ [KEYS.bossSeen]: seen });
-}
-
 /* ---------------- toolbar badge ---------------- */
 async function updateBadge() {
   const cfg = await getCfg();
@@ -259,7 +244,6 @@ async function updateBadge() {
 /* ---------------- wiring ---------------- */
 async function tick() {
   await poll(false);
-  await recordBosses();
   await updateBadge();
   const cfg = await getCfg();
   const d = await get([KEYS.snap, KEYS.lastSync, KEYS.fullImport]);
@@ -303,7 +287,7 @@ async function afterSelfUpdate() {
   // (the window shows the new version in its menu – no desktop notification)
 }
 
-chrome.runtime.onInstalled.addListener(() => chrome.storage.local.remove(['nt_alerted', 'nt_notify_urls']));
+chrome.runtime.onInstalled.addListener(() => chrome.storage.local.remove(['nt_alerted', 'nt_notify_urls', 'nt_boss_seen', 'nt_boss_claims']));
 chrome.runtime.onInstalled.addListener(async () => {
   afterSelfUpdate();
   const cfg = (await get(KEYS.cfg))[KEYS.cfg];
@@ -315,7 +299,7 @@ chrome.runtime.onStartup.addListener(() => { chrome.alarms.create('tick', { peri
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'tick') { devCheck(); tick(); } });
 
 chrome.storage.onChanged.addListener((changes) => {
-  if (changes[KEYS.snap] || changes[KEYS.cfg]) { updateBadge(); if (changes[KEYS.snap]) recordBosses(); }
+  if (changes[KEYS.snap] || changes[KEYS.cfg]) updateBadge();
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {

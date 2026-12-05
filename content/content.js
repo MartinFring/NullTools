@@ -2,8 +2,8 @@
  * - sends the page's game snapshot to the extension (dashboard)
  * - hunting efficiency on /hunting-grounds
  * - loot & drop log from the Fight log
- * - boss claim tracking, mission tracking, item/monster icon library
- * - optional in-page window (Meters · Bosses · Medical · Loot)
+ * - mission tracking, item/monster icon library
+ * - optional in-page window (Overview · Planner · Tracker · Inventory · Missions · Items · Deeds · Loot)
  * Read-only: never clicks game buttons.
  */
 (async function () {
@@ -139,18 +139,7 @@
     }
   }
 
-  /* ---------------- boss claims (battle page victory vs a known boss) ---------------- */
-  function trackBossClaim() {
-    if (!/^\/battle/.test(path)) return;
-    const res = $('.result.result-good');
-    const enemy = $('.fighter-enemy b')?.textContent.trim();
-    if (!res || !enemy) return;
-    const seen = load(KEYS.bossSeen, {});
-    const knownBoss = Object.values(seen).some((s) => s.name === enemy) || (snap?.bosses || []).some((b) => b.name === enemy);
-    if (!knownBoss) return;
-    const claims = load(KEYS.bossClaims, {});
-    if (!claims[enemy] || now() - claims[enemy] > 600) { claims[enemy] = now(); save(KEYS.bossClaims, claims); }
-  }
+
 
   /* ---------------- loot & drop log (imported automatically by the background) ---------------- */
   let fights = load(KEYS.fights, {});
@@ -817,13 +806,8 @@
       else if (L && !L.stale) chips.push(`<a class="chip" href="${abs('adventurers-guild')}">📜 ${L.handed}/${L.total} missions</a>`);
       else if (L?.stale) chips.push(`<a class="chip hot" href="${abs('adventurers-guild')}">📜 New missions</a>`);
     } catch (e) { /* */ }
-    const claims = load(KEYS.bossClaims, {});
-    const boss = (s.bosses || []).find((x) => (!x.end || x.end > t) && !(claims[x.name] && t - claims[x.name] < BOSS_CLAIM_CD) && !(s.level && x.level && s.level > x.level + 15));
-    if (boss) chips.push(`<a class="chip hot" href="${esc(abs(boss.href))}">👑 ${esc(boss.name.split(' ')[0] === 'The' ? boss.name : boss.name.split(',')[0])} awake</a>`);
     const pk = bag?.slots ? bag : load('nt_pack');
     chips.push(`<a class="chip" href="#" data-gotab="bag">🎒 Pack ${pk?.slots ? `${pk.used}/${pk.slots}` : '–'}</a>`);
-    const med = s.cds?.medical; const mLeft = med?.end ? Math.max(0, med.end - t) : 0;
-    chips.push(`<a class="chip" href="#" data-gotab="medical">🩹 Medical: ${mLeft ? fmtDur(mLeft) : 'none'}</a>`);
     const bst = s.cds?.booster; const bLeft = bst?.end ? Math.max(0, bst.end - t) : 0;
     if (bLeft) chips.push(`<a class="chip" href="${abs('inventory')}">🍯 Boosters: ${fmtDur(bLeft)}</a>`);
     h += `<div class="chips">${chips.join('')}</div>`;
@@ -833,61 +817,6 @@
       h += f && f.over > 0
         ? `<div class="trainline warn">🏋 <b>Train now</b> · +${f.over} bonus focus fades in ${q}</div>`
         : `<a class="trainline" href="${abs('training-hall')}"><b>Training</b> · ${e ? Math.floor(e.cur / 5) + ' sessions' : ''}${f ? ` · focus ${f.cur}/${s.bars.focus.max}` : ''} · sweets fade in ${q}</a>`;
-    }
-    return h;
-  }
-  function renderBosses() {
-    const s = snap || load(KEYS.snap); const t = now();
-    const claims = load(KEYS.bossClaims, {});
-    const live = (s?.bosses || []).filter((b) => !b.end || b.end > t);
-    let h = '<h6>Awake now</h6>';
-    if (!live.length) h += '<div class="empty">No bosses awake in your range.</div>';
-    else {
-      h += '<table class="tbl"><tr><th>Boss</th><th>Left</th><th>Leaves</th></tr>';
-      for (const b of live) {
-        const cd = claims[b.name] ? BOSS_CLAIM_CD - (t - claims[b.name]) : 0;
-        const outgrown = s.level && b.level && s.level > b.level + 15;
-        const tag = outgrown ? '<span class="bad">outgrown</span>' : cd > 0 ? `<span class="warn">claim in ${fmtDur(cd)}</span>` : '<span class="good">claimable</span>';
-        h += `<tr><td>${link(abs(b.href), ic('monster', b.name) + esc(b.name), "Go to the boss's hunting ground", wikiRegion(b.region))}
-          <div class="sub">${esc(b.region)}${b.level ? ' · Lv ' + b.level : ''} · ${tag}</div></td>
-          <td>${b.left != null ? `${b.left}/${b.total}` : '?'}</td><td>${b.end ? fmtDur(b.end - t) : '?'}</td></tr>`;
-      }
-      h += '</table>';
-    }
-    const active = Object.entries(claims).filter(([, at]) => t - at < BOSS_CLAIM_CD);
-    h += '<h6>Your claim cooldowns (4h)</h6>';
-    if (!active.length) h += '<div class="empty">None running.</div>';
-    else for (const [name, at] of active) h += `<div class="kv"><span>${ic('monster', name)}${esc(name)}</span><b>${fmtDur(BOSS_CLAIM_CD - (t - at))}</b><button class="x" data-unclaim="${esc(name)}" title="Remove">×</button></div>`;
-    h += '<div class="note">Claims are recorded automatically when you win against a boss.</div>';
-    return h;
-  }
-  function renderMedical() {
-    const s = snap || load(KEYS.snap);
-    const med = s?.cds?.medical;
-    if (!med) return '<div class="empty">Medical cooldown not found.</div>';
-    const t = now();
-    const remaining = med.end ? Math.max(0, med.end - t) : 0;
-    const mult = 1 - 0.03 * Math.min(10, Math.max(0, cfg.ironStomach));
-    let h = `<div class="kv"><span>Medical cooldown</span><b>${remaining ? fmtDur(remaining) : 'none'}</b></div>
-      <div class="kv"><span>Cap</span><b>6h${remaining >= MED_CAP ? ' – <span class="bad">capped</span>' : ''}</b></div>
-      ${remaining ? `<div class="kv"><span>Clears at</span><b>${clock(med.end)}</b></div>` : ''}
-      <div class="mini big"><div style="width:${Math.min(100, (remaining / MED_CAP) * 100)}%"></div></div>
-      <h6>You can still use (in a row)</h6><table class="tbl"><tr><th>Item</th><th>+cd</th><th>Uses</th><th>Total</th></tr>`;
-    for (const it of MED_ITEMS) {
-      const n = remaining >= MED_CAP ? 0 : Math.ceil((MED_CAP - remaining) / (it.cd * 60 * mult));
-      const total = it.heal ? `+${fmtNum(n * it.heal)} hp` : `−${fmtDur(n * it.salve * 60)}`;
-      const owned = icons.itemIds[it.name];
-      h += `<tr${it.salve ? ' class="salve"' : ''}><td>${link(owned ? itemHref(it.name) : abs('shops'), ic('item', it.name, FALLBACK.potion) + it.short, owned ? 'Show in your inventory' : 'Buy at the shops')}</td>
-        <td>${Math.round(it.cd * mult)}m</td><td>${n}</td><td>${total}</td></tr>`;
-    }
-    h += '</table>';
-    const hb = s.bars?.health;
-    if (hb) {
-      const p = projectBar(hb, t); const missing = hb.max - p.cur;
-      if (missing > 0) {
-        const best = MED_ITEMS.filter((i) => i.heal).find((i) => i.heal >= missing);
-        h += `<div class="note">Missing ${missing} health. ${best ? `One <b>${best.short}</b> covers it.` : 'Needs several draughts.'} Natural regen: full ${p.fullAt ? 'in ' + fmtDur(p.fullAt - t) : 'now'}.</div>`;
-      }
     }
     return h;
   }
@@ -959,7 +888,7 @@
     const recipes = Object.values(load(KEYS.shops)?.items || {}).map((it) => ({ ...it, effect: self.NT.items.shortEffect(it) }));
     const P = self.NT.planner.plan({ snap: snap || load(KEYS.snap) || {}, fights, monsters: load(KEYS.mons, {}), inv: load(KEYS.inventory), valueOf,
       priceOf: (n) => marketValue(byName[n]), gold: load(KEYS.gold)?.g ?? null, skills: load(KEYS.skills)?.skills || {}, catalog: load(KEYS.shops),
-      deeds: load(self.NT.KEYS.deeds)?.list || null, deedHist: load(self.NT.KEYS.deedHist, {}), guild: load(KEYS.guild), bossClaims: load(KEYS.bossClaims, {}), train: load(KEYS.train), cal: load(KEYS.cal), boons: load(KEYS.boons), recipes, cfg });
+      deeds: load(self.NT.KEYS.deeds)?.list || null, deedHist: load(self.NT.KEYS.deedHist, {}), guild: load(KEYS.guild), train: load(KEYS.train), cal: load(KEYS.cal), boons: load(KEYS.boons), recipes, cfg });
     planCache = { at: Date.now(), P };
     return P;
   }
@@ -983,7 +912,7 @@
     };
     let h = '';
 
-    // 1. do now – full bars, missions to hand in, bosses, repairs
+    // 1. do now – full bars, missions to hand in, repairs
     h += sec('now', 'Do now', '', P.recs.filter((r) => r.cat === 'now' || r.cat === 'missions').slice(0, 4).map(row).join(''));
 
     // 1b. training – when a focus jump pays off (sweets push focus over max, then train a big pile of energy)
@@ -1225,7 +1154,7 @@
     body.querySelectorAll('input[data-sel]').forEach((i) => (out[i.dataset.sel] = Math.max(0, Math.min(+i.max || 9999, +i.value || 0))));
     return out;
   }
-  const TABS = [['meters', '⏱', 'Overview'], ['planner', '🧭', 'Planner'], ['bag', '🎒', 'Inventory'], ['track', '⭐', 'Tracker'], ['missions', '📋', 'Missions'], ['items', '📦', 'Items'], ['boss', '👑', 'Bosses'], ['deeds', '🏅', 'Deeds'], ['medical', '🩹', 'Medical'], ['loot', '📜', 'Loot']];
+  const TABS = [['meters', '⏱', 'Overview'], ['planner', '🧭', 'Planner'], ['bag', '🎒', 'Inventory'], ['track', '⭐', 'Tracker'], ['missions', '📋', 'Missions'], ['items', '📦', 'Items'], ['deeds', '🏅', 'Deeds'], ['loot', '📜', 'Loot']];
   function renderDeedsTab() {
     const groups = deedGroups();
     if (!groups) return '<div class="empty">Open the Deeds page once (or wait for the hourly check) so NullTools can read your deeds.</div>';
@@ -1569,7 +1498,6 @@
       else if (t.dataset.act === 'planner') msg({ type: 'tierlist', view: 'planner' });
       else if (t.dataset.act === 'tracked') msg({ type: 'tierlist', view: 'tracked' });
       else if (t.dataset.bag) bagClick(t);
-      else if (t.dataset.unclaim) { const c = load(KEYS.bossClaims, {}); delete c[t.dataset.unclaim]; save(KEYS.bossClaims, c); redraw(true); }
     });
     body.addEventListener('input', (e) => { if (e.target.dataset.sel) { bagSel[e.target.dataset.sel] = +e.target.value || 0; } });
     body.addEventListener('change', (e) => {
@@ -1696,7 +1624,6 @@
       const L = self.NT.missions.live(load(KEYS.guild), fights, load(KEYS.inventory));
       if (L && !L.stale && L.ready) badge.missions = L.ready;
       const t = now();
-      const awake = (s.bosses || []).filter((b) => !b.end || b.end > t).length; if (awake) badge.boss = awake;
       if (cfg.mods.planner !== false) { const n = plannerNow().recs.filter((r) => r.cat === 'now').length; if (n) badge.planner = n; }
       if (bag && bag.slots) badge.bag = `${bag.used}/${bag.slots}`;
     } catch (x) { /* badges are optional */ }
@@ -1705,7 +1632,7 @@
   function redraw(force) {
     if (win && ui.min && !ui.closed) { chromeAt = 0; updateChrome(); }
     if (!win || ui.closed || ui.min) return;
-    const enabled = { meters: cfg.mods.meters || cfg.mods.focus, planner: cfg.mods.planner !== false, track: cfg.mods.track !== false, bag: cfg.mods.bag !== false, missions: cfg.mods.missions !== false, items: cfg.mods.items !== false, boss: cfg.mods.boss, deeds: cfg.mods.deeds !== false, medical: cfg.mods.medical, loot: cfg.mods.loot };
+    const enabled = { meters: cfg.mods.meters || cfg.mods.focus, planner: cfg.mods.planner !== false, track: cfg.mods.track !== false, bag: cfg.mods.bag !== false, missions: cfg.mods.missions !== false, items: cfg.mods.items !== false, deeds: cfg.mods.deeds !== false, loot: cfg.mods.loot };
     for (const k of ui.hidden || []) enabled[k] = false;
     if (!enabled[ui.tab]) ui.tab = Object.keys(enabled).find((k) => enabled[k]) || 'meters';
     updateChrome();
@@ -1715,7 +1642,7 @@
       b.classList.toggle('on', b.dataset.tab === ui.tab);
     });
     if (!force && (ui.tab === 'loot' || ui.tab === 'bag') && root.activeElement) return; // don't interrupt the dropdown / typing
-    const html = { planner: renderPlannerTab, track: renderTrackTab, bag: renderBagTab, meters: renderMeters, missions: renderMissionsTab, items: renderItemsTab, boss: renderBosses, deeds: renderDeedsTab, medical: renderMedical, loot: renderLoot }[ui.tab]();
+    const html = { planner: renderPlannerTab, track: renderTrackTab, bag: renderBagTab, meters: renderMeters, missions: renderMissionsTab, items: renderItemsTab, deeds: renderDeedsTab, loot: renderLoot }[ui.tab]();
     if (html !== lastHtml || force) {
       const open = $$('details[open] summary a.lnk', body).map((a) => a.textContent);
       body.innerHTML = html; lastHtml = html; self.NT.ICONS?.iconize(body);
@@ -1732,7 +1659,6 @@
   if (!snap) return; // not logged in / not a game page
   safe(harvestIcons);
   safe(readMissions);
-  safe(trackBossClaim);
   if (cfg.mods.loot && /^\/fight-log\/pve/.test(path)) safe(mergeFightsFromPage);
   if (cfg.market) { safe(learnMarket); safe(marketEnhance); }
   if (cfg.mods.deeds !== false) safe(deedsPage);

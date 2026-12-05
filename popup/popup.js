@@ -94,7 +94,7 @@ function render() {
       const recipes = Object.values(data[KEYS.shops]?.items || {}).map((it) => ({ ...it, effect: NT.items.shortEffect(it) }));
       const P = NT.planner.plan({ snap, fights: data[KEYS.fights] || {}, monsters: data[KEYS.mons] || {}, inv: data[KEYS.inventory], valueOf,
         priceOf: (n) => marketValue(byName[n]), gold: data[KEYS.gold]?.g ?? null, skills: data[KEYS.skills]?.skills || {}, catalog: data[KEYS.shops],
-        deeds: data[NT.KEYS.deeds]?.list || null, deedHist: data[NT.KEYS.deedHist] || {}, guild: data[KEYS.guild], bossClaims: data[KEYS.bossClaims] || {}, train: data[KEYS.train], cal: data[KEYS.cal], boons: data[KEYS.boons], recipes, cfg });
+        deeds: data[NT.KEYS.deeds]?.list || null, deedHist: data[NT.KEYS.deedHist] || {}, guild: data[KEYS.guild], train: data[KEYS.train], cal: data[KEYS.cal], boons: data[KEYS.boons], recipes, cfg });
       if (P.recs.length) {
         const r = P.recs[0];
         const link = r.link === 'tool' || r.link === 'tierlist' ? null : r.link;
@@ -126,12 +126,7 @@ function render() {
     if (L && !L.stale && L.ready) chips.push(`<a href="#" class="chip hot" data-open="adventurers-guild">📜 Missions <span class="cb">${L.ready} ready</span></a>`);
     else if (L && !L.stale) chips.push(`<a href="#" class="chip" data-open="adventurers-guild">📜 ${L.handed}/${L.total} missions</a>`);
     else if (L?.stale) chips.push(`<a href="#" class="chip hot" data-open="adventurers-guild">📜 New missions</a>`);
-    const claims0 = data[KEYS.bossClaims] || {};
-    const bz = (snap.bosses || []).find((x) => (!x.end || x.end > t) && !(claims0[x.name] && t - claims0[x.name] < BOSS_CLAIM_CD) && !(snap.level && x.level && snap.level > x.level + 15));
-    if (bz) chips.push(`<a href="#" class="chip hot" data-open="${esc(bz.href)}">👑 ${esc(bz.name)} awake</a>`);
     const pk = data.nt_pack; if (pk?.slots) chips.push(`<a href="#" class="chip" data-open="inventory">🎒 Pack ${pk.used}/${pk.slots}</a>`);
-    const md = snap.cds?.medical; const ml = md?.end ? Math.max(0, md.end - t) : 0;
-    chips.push(`<a href="#" class="chip" data-open="inventory">🩹 Medical: ${ml ? fmtDur(ml) : 'none'}</a>`);
     const bs = snap.cds?.booster; const bl = bs?.end ? Math.max(0, bs.end - t) : 0;
     if (bl) chips.push(`<a href="#" class="chip" data-open="inventory">🍯 Boosters: ${fmtDur(bl)}</a>`);
     top += `<div class="chips">${chips.join('')}</div>`;
@@ -151,29 +146,7 @@ function render() {
     }
     return `<div class="cd" data-open="${link}" title="${label}"><i>${label}</i><b>${val}</b><div class="mini"><div style="width:${Math.min(100, pct)}%"></div></div></div>`;
   };
-  h += `<h3>Cooldowns</h3><div class="cds">${cdBox('Medical', 'medical', 6, 'inventory')}${cdBox('Booster', 'booster', 24, 'inventory')}${cdBox('Tolerance', 'tolerance', 0, 'temple#cleansing')}</div>`;
-  const med = cds.medical;
-  if (med) {
-    const left = med.end ? Math.max(0, med.end - t) : 0;
-    const mult = 1 - 0.03 * Math.min(10, cfg.ironStomach || 0);
-    const minor = left >= MED_CAP ? 0 : Math.ceil((MED_CAP - left) / (15 * 60 * mult));
-    h += `<div class="row"><span class="muted">Minor draughts you can still drink in a row</span><b>${minor}</b></div>`;
-  }
-
-  // ---- bosses ----
-  const claims = data[KEYS.bossClaims] || {};
-  const bosses = (snap.bosses || []).filter((b) => !b.end || b.end > t);
-  h += `<h3>Bosses <small>${bosses.length ? bosses.length + ' awake' : ''}</small></h3>`;
-  if (!bosses.length) h += '<div class="empty">No bosses awake in your range.</div>';
-  for (const b of bosses) {
-    const cd = claims[b.name] ? BOSS_CLAIM_CD - (t - claims[b.name]) : 0;
-    const outgrown = snap.level && b.level && snap.level > b.level + 15;
-    const tag = outgrown ? '<span class="bad">outgrown</span>' : cd > 0 ? `<span class="warn">claim in ${fmtDur(cd)}</span>` : '<span class="good">claimable</span>';
-    h += `<div class="row click" data-open="${esc(b.href)}"><span class="nm">${icon('monster', b.name)}<span>${esc(b.name)}
-      <small>${esc(b.region)}${b.level ? ' · Lv ' + b.level : ''} · ${tag}</small></span></span>
-      <span class="r">${b.left != null ? `${b.left}/${b.total} left` : ''}<br><span class="muted">${b.end ? 'leaves ' + fmtDur(b.end - t) : ''}</span></span></div>`;
-  }
-
+  h += `<h3>Cooldowns</h3><div class="cds">${cdBox('Booster', 'booster', 24, 'inventory')}${cdBox('Tolerance', 'tolerance', 0, 'temple#cleansing')}</div>`;
   // ---- Adventurers' Guild missions ----
   if (cfg.mods.missions !== false) {
     const L = NT.missions.live(data[KEYS.guild], data[KEYS.fights], data[KEYS.inventory]);

@@ -45,8 +45,6 @@
     <div class="opt"><label for="m-meters">Meters <small>Live bar countdowns in the in-page window</small></label><input type="checkbox" id="m-meters" data-k="mods.meters"></div>
     <div class="opt"><label for="m-focus">Training timer <small>Sessions available, next energy tick, bonus focus fading</small></label><input type="checkbox" id="m-focus" data-k="mods.focus"></div>
     <div class="opt"><label for="m-hunt">Hunting efficiency <small>Gold &amp; XP per courage on monster cards, ★ best picks, mission outlines, sorting</small></label><input type="checkbox" id="m-hunt" data-k="mods.hunt"></div>
-    <div class="opt"><label for="m-boss">Boss tracker <small>Awake bosses, 4h claim cooldowns</small></label><input type="checkbox" id="m-boss" data-k="mods.boss"></div>
-    <div class="opt"><label for="m-medical">Medical planner <small>How many draughts/salves you can still use before the 6h cap</small></label><input type="checkbox" id="m-medical" data-k="mods.medical"></div>
     <div class="opt"><label for="m-deeds">Deed planner <small>Sorts your deeds into almost done, quick wins, suited for you, stretch and later – with time estimates</small></label><input type="checkbox" id="m-deeds" data-k="mods.deeds"></div>
     <div class="opt"><label for="m-bag">Inventory &amp; travel pack in the window <small>🎒 tab: consumables, tools and gear at a glance – use, pack, unpack, pin and save a loadout without opening the Inventory page</small></label><input type="checkbox" id="m-bag" data-k="mods.bag"></div>
     <div class="opt"><label for="m-planner">Planner <small>“Next best” in the popup and the 🧭 Planner tab: best monster, gathering spot, upgrades, deeds and missions for your character</small></label><input type="checkbox" id="m-planner" data-k="mods.planner"></div>
@@ -85,7 +83,7 @@
 
   <section>
     <h3>Your character</h3>
-    <div class="opt"><label for="ironStomach">Iron stomach Boon rank <small>Medical items add 3% less cooldown per rank</small></label><input type="number" id="ironStomach" min="0" max="10" data-k="ironStomach"></div>
+    <div class="opt"><label for="ironStomach">Iron stomach Boon rank <small>Boosters and draughts add 3% less cooldown per rank</small></label><input type="number" id="ironStomach" min="0" max="10" data-k="ironStomach"></div>
   </section>
 
   <section>
@@ -93,7 +91,7 @@
     <div class="opt"><label>Stored fights <small id="fightCount"></small></label>
       <span class="btns"><button class="btn" id="csv">Export CSV</button><button class="btn" id="backup">Backup (JSON)</button></span></div>
     <div class="opt"><label>Restore a backup</label><input type="file" id="restore" accept="application/json"></div>
-    <div class="opt"><label>Clear all NullTools data <small>Settings, fight log, icons, boss claims</small></label><button class="btn" id="clear">Clear…</button></div>
+    <div class="opt"><label>Clear all NullTools data <small>Settings, fight log, icons, tracking list</small></label><button class="btn" id="clear">Clear…</button></div>
   </section>
 
   <section id="about">

@@ -1,6 +1,6 @@
 /* NullTools – Planner: "what's the best next thing to do?"
  * Combines your level, bars, gold, inventory, fight log, monster cards, gathering skills & tools,
- * guild missions, bosses, shop recipes and tracked recipes into ranked recommendations. Deeds have their own tab.
+ * guild missions, shop recipes and tracked recipes into ranked recommendations. Deeds have their own tab.
  * Wiki facts used: courage is spent by both hunting and gathering; stats only grow by training;
  * newcomer protection and free repairs end at level 10; carried gold can be taken (bank it);
  * tool tiers open zones 1/10 (Worn), 20/30, 40/50, 60/70, 80/90; bonus finds sell for 3× the main material;
@@ -603,17 +603,6 @@
         const h = hunts.find((x) => x.name === m.target); if (h) h.missionLeft = m.need - m.liveHave;
       }
     } else if (L && L.stale) add({ cat: 'missions', icon: '📜', title: "New day – pick up today's guild missions", why: '8 missions a day, reset at midnight UTC.', link: 'adventurers-guild', score: 75 });
-
-    /* 3. bosses */
-    for (const b of snap.bosses || []) {
-      if (b.end && b.end < now) continue;
-      const claimed = ctx.bossClaims?.[b.name];
-      const cd = claimed ? 4 * 3600e3 - (now - claimed) : 0;
-      if (level && b.level && level > b.level + BOSS_OUTGROWN) continue;
-      if (cd > 0) continue;
-      const gap = b.level && level ? b.level - level : 0;
-      add({ cat: 'now', icon: '👑', title: `Boss awake: ${b.name}${b.level ? ' (Lv ' + b.level + ')' : ''}`, why: `${gap > 3 ? `${gap} levels above you – bring friends or draughts. ` : ''}Claimable now${b.left != null ? ` · ${b.left}/${b.total} left` : ''}.`, link: b.href || 'bosses', score: gap > 6 ? 55 : 85 });
-    }
 
     /* 4. hunting */
     if (bestGold) add({ cat: 'hunt', icon: '💰', title: `Best gold: ${bestGold.name}`, why: `≈ ${bestGold.gpc.toFixed(1)}g per courage${bestGold.lootFight ? ` (incl. ~${Math.round(bestGold.lootFight)}g loot/fight)` : ''} · ${Math.round(bestGold.win * 100)}% win · ${bestGold.courage} courage${bestGold.useHist ? ` · from your ${bestGold.n} fights` : ' · card estimate'}`, link: 'hunting-grounds', score: 65, data: bestGold });

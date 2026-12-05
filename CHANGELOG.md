@@ -2,6 +2,10 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.27.0
+- Removed the Bosses and Medical tabs, their overview/popup chips, the Medical cooldown box and the boss-awake planner tips.
+- Removed the boss tracker and medical planner toggles from Settings; old boss data is cleared on update.
+
 ## 0.26.0 – No more alerts
 - **Desktop alerts and notifications are gone:** bars almost full, custom thresholds, bosses awake, missions ready or about to expire, bonus focus fading, cooldowns cleared, the update notice and the test alert. The game already tells you when a bar is full.
 - Removed with them: the 🔔 button in the popup, the bells on the bar tiles, the whole Alerts section in Settings, and the extension's "notifications" permission.
