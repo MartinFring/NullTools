@@ -2,6 +2,14 @@
 
 All notable changes to NullTools, newest first.
 
+## Unreleased
+- **The default theme is now Nullvald itself.** "Brass" is renamed "Nullvald" and uses the game's own colours from nullvald.com: its near-black ground, panels, borders, text, gold headings, gold buttons and its success and danger colours. NullTools now looks like part of the game.
+- Button borders in the Nullvald theme are stronger (3.5:1 instead of about 2:1), so buttons stay visible on the dark panels.
+- The popup, Items hub and settings load Cinzel and Inter from Google Fonts, the same link the game uses; before, headings fell back to Georgia on most computers.
+- Parchment: the success green is darker (#356b1c) so it is readable on the light page (5.4:1, was 4.1:1).
+- Modern light: the accent is a deeper indigo (#4338ca) so white text on it is readable.
+- Matches the NullTools design system (tokens, components and the "borrow from Nullvald first" rule).
+
 ## 0.32.1
 - Under the hood: the in-game script is split into one file per window tab (`content/tabs/`), one per game page it adds to (`content/pages/`), the window itself and the start-up, instead of one 150 KB file. Nothing changes on screen.
 - Removed leftover code from the old boss and medical tools (unused constants, the sidebar boss reader and their icons).
