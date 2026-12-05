@@ -2,7 +2,7 @@
 
 All notable changes to NullTools, newest first.
 
-## Unreleased
+## 0.33.0
 - **No more new windows.** The full planner, the Items hub and Settings now open over the game page, with "Items hub", "Settings" and "Back to the game" at the top (Esc or a click outside also closes it). From the popup they open over your Nullvald tab when it is in front. Works in the installed Nullvald app window too, which can't open tabs. On a phone it fills the screen with a one-line bar and finger-sized buttons.
 - Items hub on phones: the planner, gathering and stats grids no longer push the page sideways on narrow screens.
 - **The game's own icons.** New default icon set "Nullvald (game art)": energy, courage, health, focus, gold, hunt, gather, train, market, missions, inventory, loot, boss, potion, XP and materials use Nullvald's pixel icons, loaded from nullvald.com. Everything else keeps the iOS outline icons. Switch back any time in Look settings.
