@@ -106,6 +106,12 @@ Prices and inventory sync whenever you open the game, because Android may pause 
   - `core.js`: parsers, the market check and the theme engine
   - `planner.js`, `items.js`, `missions.js`, `deeds.js`, `bestiary.js`
   - `icons.js`: the embedded Icons8 icons
+- `content/` is the script that runs on the game's pages, split up so each part is easy to find:
+  - `base.js`: shared state and helpers (storage, icons, links); `main.js`: start-up, runs last
+  - `window.js`: the in-page window (CSS, menu, title bar, redraw)
+  - `tabs/`: one file per window tab (overview, planner, inventory, tracker, missions, items, deeds, loot)
+  - `pages/`: what NullTools adds to game pages (hunting grounds, market, shops, gathering)
+  - The files share `NT.content`, and their order in `manifest.json` matters: `base.js` first, `main.js` last.
 - `icons8.json` records which Icons8 pack and icon ids are used. Keep new icons in the same pack.
 - See [CHANGELOG.md](CHANGELOG.md) for the version history.
 
