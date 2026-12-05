@@ -23,7 +23,9 @@
   button:focus-visible{outline:none;border-color:var(--gold,#d9a94e);box-shadow:0 0 0 2px #13100d,0 0 0 4px var(--gold,#d9a94e)}
   button.on{border-color:var(--gold,#d9a94e);color:var(--gold-2,#f0c66e)}
   iframe{flex:1;width:100%;border:0;background:var(--bg,#13100d)}
-  @media (max-width:760px){.pn{width:100vw;height:100vh;border-radius:0;border:0}.ov{background:none}}`;
+  button{white-space:nowrap;min-height:36px}
+  @media (max-width:760px){.pn{width:100vw;height:100vh;height:100dvh;border-radius:0;border:0}.ov{background:none}
+    .tt,.lg{display:none}.hd{gap:6px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top))}button{min-height:44px;padding:6px 12px}}`;
 
   function close() {
     if (!host) return;
@@ -44,7 +46,7 @@
       const root = host.attachShadow({ mode: 'open' });
       root.innerHTML = `<style>${CSS}</style><div class="ov"><section class="pn" role="dialog" aria-modal="true" aria-label="NullTools">
         <div class="hd"><span class="tt">NullTools</span><button type="button" data-p="hub">Items hub</button><button type="button" data-p="settings">Settings</button>
-        <span class="sp"></span><button type="button" data-x>Back to the game</button></div><iframe title="NullTools"></iframe></section></div>`;
+        <span class="sp"></span><button type="button" data-x>Back<span class="lg"> to the game</span></button></div><iframe title="NullTools"></iframe></section></div>`;
       frame = root.querySelector('iframe');
       root.querySelector('.ov').addEventListener('click', (e) => {
         if (e.target.classList.contains('ov')) return close();
