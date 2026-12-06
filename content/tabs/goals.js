@@ -58,6 +58,11 @@
     h += g.ignored.length
       ? g.ignored.map((x) => `<div class="zr"><span>${esc(x.title)}</span><div class="row-btns"><button type="button" data-gon="${esc(x.key)}">Turn on</button></div></div>`).join('')
       : '<div class="empty">Nothing ignored. Press ⋯ on a suggestion to ignore it.</div>';
+    const kept = load(KEYS.keepAll, []);
+    h += `<h6><span>Items I keep all of</span></h6>`;
+    h += kept.length
+      ? kept.map((n) => `<div class="zr"><span>✋ ${esc(n)}</span><div class="row-btns"><button type="button" data-keepall="${esc(n)}" data-on="0">Follow advice</button></div></div>`).join('')
+      : '<div class="empty">None. Press ✋ Keep all on an item (Items › Sell or keep, or the Library) and NullTools stops suggesting to sell it.</div>';
     h += `<div class="mrow" style="margin-top:10px"><button type="button" class="ghost" data-greset>Reset my goals</button></div>`;
     return `<div class="cz">${h}</div>`;
   }
@@ -114,5 +119,5 @@
   // the ⋯ button that goes next to a suggestion
   const rxBtn = (r) => `<button type="button" class="rx" data-rx="${esc(r.key || self.NT.planner.recKey(r))}" data-rt="${esc(String(r.title).replace(/<[^>]+>/g, ''))}" aria-haspopup="menu" aria-label="More options for this suggestion" title="Ignore or change your goals">⋯</button>`;
 
-  Object.assign(C, { renderGoalsTab, rxBtn });
+  Object.assign(C, { renderGoalsTab, rxBtn, showToast });
 })();

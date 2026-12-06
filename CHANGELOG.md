@@ -2,6 +2,10 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.43.0
+- **✋ Keep all: tell NullTools not to sell an item.** Some cheap early items cost courage to farm again, so you may want to hold on to them. In the Library, open an item and press **✋ Keep all, don't sell**; in the window, Items › Sell or keep has a **✋ Keep all** button on every line it would sell (with Undo). The item then shows *✋ Keep all* and drops out of every sell suggestion: Safe to sell, Worth listing, the tags on your Inventory page and "Sell N spare items" in Now and Plan.
+- **Change your mind any time.** Press **Follow NullTools advice** on the item, or find all of them under Goals › My goals › *Items I keep all of*.
+
 ## 0.42.0
 - **A tidier Items page in the Library.** One line per item: picture, name, stage, how many you have, the advice (Keep / List N / Merchant / Use) and what it's worth. Press a line to open its details on the right (a sheet from the bottom on phones): why that advice, what it makes, prices and the actions. Filters are small buttons at the top (Owned, Tier, Stage, Tracked), and each tier can be folded away.
 - **See what a setting does before you pick it.** Settings in the window now has a preview next to it (a foldable strip on phones): point at a setting and the part it changes lights up in a small copy of the window. The All settings page has the same preview on the right, and pointing at a feature shows a sample of what it adds in the game.

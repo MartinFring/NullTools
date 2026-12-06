@@ -78,6 +78,7 @@
   details.mon summary span:last-child{color:#e3c17a;font-size:12.5px}
   details.mon .kv{padding-left:10px;font-size:12.5px}
   .row-btns{display:flex;gap:5px;flex-wrap:wrap}
+  .kab{background:none;border:1px solid #4f6585;color:#9cc3ff;border-radius:9px;padding:0 7px;margin-left:6px;font:inherit;font-size:11px;line-height:18px;cursor:pointer;white-space:nowrap} .kab:hover{background:#2b3f60} .kab:focus-visible{outline:2px solid #d9a441;outline-offset:1px}
   button.x{background:none;border:0;color:#9c8b6c;cursor:pointer}
   .row-btns button{background:#3a2c1c;border:1px solid #6b5432;color:#e3c17a;border-radius:5px;padding:3px 8px;cursor:pointer;font:inherit;font-size:12.5px}
   .row-btns button:disabled{opacity:.5}

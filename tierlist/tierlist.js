@@ -101,7 +101,7 @@ async function load() {
   cfg = mergeCfg(data[KEYS.cfg]); NT.setMarketOpts(cfg, data[KEYS.boons] || null);
   NT.THEME.applyLookToDocument(data[KEYS.ui]); drawThemes();
   NT.items.useCatalog(data[KEYS.shops]);
-  NT.items.setTracked(data[KEYS.tracked], data[KEYS.inventory]); NT.items.setBank(data.nt_bank);
+  NT.items.setTracked(data[KEYS.tracked], data[KEYS.inventory]); NT.items.setBank(data.nt_bank); NT.items.setKeepAll(data[KEYS.keepAll]);
   render();
 }
 chrome.storage.onChanged.addListener(load);
@@ -199,6 +199,7 @@ function renderMaterials() {
 }
 function adviceTags(x) {
   const a = x.adv; if (!a) return '';
+  if (a.mine) return `<span class="pill2 keep mine" title="You chose to keep all of these">✋ Keep all</span>`;
   return `${a.sell ? `<span class="pill2 sell">Sell ${fmtNum(a.sell)}</span>` : ''}${a.keep ? `<span class="pill2 keep">${a.all ? 'Keep all' : 'Keep ' + fmtNum(a.keep)}</span>` : ''}`;
 }
 const ROUTE = { merchants: 'merchants', market: 'Marketplace', order: 'buy order', mixed: 'mixed' };
@@ -231,7 +232,7 @@ function materialDetail(x, tq) {
   return `<button type="button" class="idet-x" data-iclose aria-label="Close">×</button>
     <div class="dh"><a class="ico big" href="#" data-open="${esc(link)}"${NT.itemTip.attr(x.name, x.inv?.id)}>${ic ? img(ic, x.name) : (x.src.type === 'loot' ? '💀' : '⛏')}</a>
       <div><h2>${esc(x.name)}</h2><div class="dsrc">${sl ? `<a href="#" data-open="${sl}">${esc(x.src.text || '')}</a>` : esc(x.src.text || '')}${ms.label ? ' · ' + stagePill(ms) : ''}</div></div></div>
-    ${a ? `<div class="advb"><div class="l1">${adviceTags(x)}</div>${a.why.length ? `<small>${esc(a.why.join('; '))}</small>` : ''}${plan && plan.why?.length ? `<small>${esc(plan.why.join('; '))}</small>` : ''}</div>`
+    ${a ? `<div class="advb"><div class="l1">${adviceTags(x)}</div>${a.why.length && !a.mine ? `<small>${esc(a.why.join('; '))}</small>` : ''}${plan && plan.why?.length ? `<small>${esc(plan.why.join('; '))}</small>` : ''}${keepAllCtl(x)}</div>`
       : `<div class="advb dim"><small>${esc(NT.items.TIERS.find((t) => t[0] === x.tier)?.[2] || '')}</small></div>`}
     ${x.inv || tq ? `<h5>You have</h5>${x.inv ? `<div class="kv"><span>In your inventory</span><b>${fmtNum(x.inv.qty)}</b></div>` : ''}${tq ? `<div class="kv"><span>🎯 Tracked recipes need</span><b>${fmtNum(tq)}${(x.inv?.qty || 0) >= tq ? ' ✓' : ''}</b></div>` : ''}` : ''}
     ${makes || mission ? `<h5>${makes ? 'Makes' : 'Used for'}</h5><div class="dmks">${makes}${mission}</div>` : ''}
@@ -239,6 +240,19 @@ function materialDetail(x, tq) {
       ${pa ? `<div class="kv"><span>Marketplace ${verdictChip(x.p)}</span><b>${priceLine(x) || '–'}</b></div>` : ''}${x.p?.buyOrder ? `<div class="kv"><span>Buy order</span><b>${fmtNum(x.p.buyOrder)}g${x.p.wants ? ` · wants ${x.p.wants}` : ''}</b></div>` : ''}` : ''}
     <div class="acts"><a class="btn primary" href="#" data-open="${esc(link)}">${x.inv ? 'Open in Inventory' : 'Open on the Marketplace'}</a>${x.inv ? `<a class="btn" href="#" data-open="${esc(idOf(x.name) || x.inv?.id ? `market?view=${x.inv?.id || idOf(x.name)}` : 'market')}">Market ↗</a>` : ''}</div>`;
 }
+
+// the player's own "Keep all": switch the sell advice off for one item, and back on
+function keepAllCtl(x) {
+  const a = x.adv; if (!a || !x.inv) return '';
+  if (a.mine) return `<div class="kall"><span>You keep all of these. NullTools won't suggest selling them.</span><button type="button" class="btn sm" data-keepall="${esc(x.name)}" data-on="0">Follow NullTools advice</button></div>`;
+  if (a.all) return '';
+  return `<div class="kall"><button type="button" class="btn sm" data-keepall="${esc(x.name)}" data-on="1" title="Never suggest selling this item, for example when it is costly to farm again">✋ Keep all, don't sell</button></div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-keepall]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  chrome.storage.local.set({ [KEYS.keepAll]: NT.items.toggleKeepAll(data[KEYS.keepAll], b.dataset.keepall, b.dataset.on === '1') });   // storage change redraws
+}, true);
 
 // market price only when it is backed by real sales; a lone ask is shown as such, never as a price
 function priceLine(x) {

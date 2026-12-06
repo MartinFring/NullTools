@@ -367,6 +367,10 @@ details.pop { position: relative; } details.pop summary::-webkit-details-marker 
 .irow .stg { margin: 0; }
 .pill2 { font-size: 11px; font-weight: 650; border: 1px solid; border-radius: 9px; padding: 0 7px; line-height: 17px; white-space: nowrap; }
 .pill2.sell { color: #e07560; border-color: #8a3a30; } .pill2.keep { color: #7fb0ff; border-color: #4f6585; }
+.pill2.keep.mine { color: #cfe1ff; border-style: solid; background: rgba(79, 101, 133, .25); }
+.idet .kall { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px dotted #4a3a25; }
+.idet .kall span { flex: 1 1 160px; color: var(--soft); font-size: 12px; } .idet .kall .btn.sm { padding: 5px 10px; font-size: 12px; }
+@media (max-width: 860px) { .idet .kall .btn.sm { padding: 9px 12px; } }
 .trk-d { font-size: 11px; }
 .idet { position: sticky; top: 86px; border: 1px solid #4a3a25; border-radius: 10px; background: linear-gradient(#2a211a, #221a14); padding: 14px 16px; max-height: calc(100vh - 100px); overflow: auto; }
 .idet-empty { color: var(--muted); font-size: 12.5px; padding: 20px 4px; text-align: center; }
