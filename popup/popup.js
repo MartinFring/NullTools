@@ -51,7 +51,7 @@ function sections(h) {
   return parts.map((p) => {
     if (!p.startsWith('<h3>')) return p;
     const end = p.indexOf('</h3>');
-    const title = p.slice(4, end), key = title.replace(/<small>[\s\S]*$/, '').replace(/<[^>]+>/g, '').trim();
+    const title = p.slice(4, end), key = NT.textOf(title.replace(/<small>[\s\S]*$/, ''));
     return `<details class="sec" data-key="${esc(key)}" ${fold[key] ? '' : 'open'}><summary>${title}</summary><div class="sb">${p.slice(end + 5)}</div></details>`;
   }).join('');
 }

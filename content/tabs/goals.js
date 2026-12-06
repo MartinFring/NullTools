@@ -70,8 +70,9 @@
   // ⋯ on a suggestion: ignore it, or go to My goals
   function ignore(key, title) {
     const g = goals(); if (g.ignored.some((x) => x.key === key)) return;
-    g.ignored = [...g.ignored, { key, title: String(title).replace(/<[^>]+>/g, '') }]; setGoals(g);
-    showToast(`Ignored: ${title}. Turn it back on in Goals → My goals.`, () => { const h = goals(); h.ignored = h.ignored.filter((x) => x.key !== key); setGoals(h); });
+    const plain = NT.textOf(title);
+    g.ignored = [...g.ignored, { key, title: plain }]; setGoals(g);
+    showToast(`Ignored: ${plain}. Turn it back on in Goals → My goals.`, () => { const h = goals(); h.ignored = h.ignored.filter((x) => x.key !== key); setGoals(h); });
   }
   function showToast(text, undo) {
     toast = { text, undo, at: Date.now() };
@@ -117,7 +118,7 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && C.body?.querySelector('.rxm')) closeMenus(); });
 
   // the ⋯ button that goes next to a suggestion
-  const rxBtn = (r) => `<button type="button" class="rx" data-rx="${esc(r.key || self.NT.planner.recKey(r))}" data-rt="${esc(String(r.title).replace(/<[^>]+>/g, ''))}" aria-haspopup="menu" aria-label="More options for this suggestion" title="Ignore or change your goals">⋯</button>`;
+  const rxBtn = (r) => `<button type="button" class="rx" data-rx="${esc(r.key || self.NT.planner.recKey(r))}" data-rt="${esc(NT.textOf(r.title))}" aria-haspopup="menu" aria-label="More options for this suggestion" title="Ignore or change your goals">⋯</button>`;
 
   Object.assign(C, { renderGoalsTab, rxBtn, showToast });
 })();

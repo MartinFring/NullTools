@@ -72,3 +72,15 @@ test('happy jump: booster slots and the Dawnbreak Elixir', () => {
   assert.ok(withEl.best.elixirFocus >= 300);
   assert.equal(without.best.elixirFocus, null);
 });
+
+test('decode unescapes once (code scanning: double unescaping)', () => {
+  assert.equal(NT.decode('Fish &amp; Chips'), 'Fish & Chips');
+  assert.equal(NT.decode('&amp;lt;b&amp;gt;'), '&lt;b&gt;');
+  assert.equal(NT.decode('a &lt; b'), 'a < b');
+});
+
+test('textOf gives plain text and never leaves a tag behind', () => {
+  assert.equal(NT.textOf('Train <b>Strength</b> <small>(3 left)</small>'), 'Train Strength (3 left)');
+  assert.ok(!/[<>]/.test(NT.textOf('<scr<script>ipt>alert(1)</script>')));
+  assert.equal(NT.textOf(null), '');
+});

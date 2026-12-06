@@ -37,9 +37,18 @@
   }
 
   const decode = (s) => String(s || '')
-    .replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
+    .replace(/&#0?39;/g, "'").replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&'); // &amp; last, so "&amp;lt;" stays "&lt;" (no double unescape)
   const stripTags = (s) => decode(String(s || '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+  // Plain text of an HTML snippet we built ourselves (titles with <b>, <small> …). Uses the
+  // browser's parser where there is one (popup, content script); a page is never run by it.
+  const textOf = (h) => {
+    if (typeof DOMParser === 'function') return (new DOMParser().parseFromString(String(h ?? ''), 'text/html').body.textContent || '').trim();
+    let s = String(h ?? ''), prev;
+    do { prev = s; s = s.replace(/<[^<>]*>/g, ''); } while (s !== prev);
+    return s.replace(/[<>]/g, '').trim();
+  };
   const num = (s) => +String(s == null ? '' : s).replace(/[,\s]/g, '') || 0;
   const attr = (tag, name) => { const m = tag.match(new RegExp('\\b' + name + '="([^"]*)"')); return m ? decode(m[1]) : null; };
 
@@ -693,6 +702,6 @@
     ORIGIN, DEFAULT_CFG, KEYS,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
     SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice,
-    fmtDur, clock, esc, fmtNum, abs, slug, num, decode, stripTags, now,
+    fmtDur, clock, esc, fmtNum, abs, slug, num, decode, stripTags, textOf, now,
   };
 })(typeof self !== 'undefined' ? self : this);

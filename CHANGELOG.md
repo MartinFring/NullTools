@@ -2,6 +2,10 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.43.1
+- **Safety fixes from GitHub's code scanning.** Text read from game pages is now unescaped exactly once, so something like `&amp;lt;` can no longer turn into a real `<`. Suggestion titles you ignore in Goals (and the folded sections in the popup) are turned into plain text with the browser's own parser instead of a quick find-and-replace. Nothing you see should change, except the "Ignored: …" note no longer shows stray formatting.
+- The automatic test run on GitHub now only gets read access to the code.
+
 ## 0.43.0
 - **✋ Keep all: tell NullTools not to sell an item.** Some cheap early items cost courage to farm again, so you may want to hold on to them. In the Library, open an item and press **✋ Keep all, don't sell**; in the window, Items › Sell or keep has a **✋ Keep all** button on every line it would sell (with Undo). The item then shows *✋ Keep all* and drops out of every sell suggestion: Safe to sell, Worth listing, the tags on your Inventory page and "Sell N spare items" in Now and Plan.
 - **Change your mind any time.** Press **Follow NullTools advice** on the item, or find all of them under Goals › My goals › *Items I keep all of*.
