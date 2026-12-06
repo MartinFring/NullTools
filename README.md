@@ -20,9 +20,9 @@ Floats over every game page. You can drag it, resize it, dock it to an edge, or 
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/images/window-overview.webp" alt="Overview tab"><br><b>Overview</b><br><sub>Next-up card, live bars, status chips</sub></td>
-    <td align="center" width="33%"><img src="docs/images/window-planner.webp" alt="Planner tab"><br><b>Planner</b><br><sub>Do now, happy jump, best monsters</sub></td>
-    <td align="center" width="33%"><img src="docs/images/window-inventory.webp" alt="Inventory tab"><br><b>Inventory &amp; travel pack</b><br><sub>Use, pack, unpin, save a loadout</sub></td>
+    <td align="center" width="33%"><img src="docs/images/window-overview.webp" alt="Now section"><br><b>Now</b><br><sub>Next-up card, shortcuts, status chips</sub></td>
+    <td align="center" width="33%"><img src="docs/images/window-planner.webp" alt="Plan view"><br><b>Goals › Plan</b><br><sub>Do now, happy jump, best monsters</sub></td>
+    <td align="center" width="33%"><img src="docs/images/window-inventory.webp" alt="Bag view"><br><b>Items › Bag</b><br><sub>Use, pack, unpin, save a loadout</sub></td>
   </tr>
 </table>
 
@@ -34,10 +34,10 @@ Floats over every game page. You can drag it, resize it, dock it to an edge, or 
   </tr>
 </table>
 
-### The Items hub
-A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, a market check and your farming list.
+### The Library
+A full-page companion (opened from the Library button in the window's rail): planner, keep-or-sell tier list, recipes, tool upgrades, a market check and your farming list.
 
-<p align="center"><img src="docs/images/hub-planner.webp" alt="Planner in the Items hub" width="100%"><br><sub><b>Planner</b>: what to do now, the best monsters for gold and XP, and which consumables to craft next – with where every material comes from</sub></p>
+<p align="center"><img src="docs/images/hub-planner.webp" alt="Planner in the Library" width="100%"><br><sub><b>Planner</b>: what to do now, the best monsters for gold and XP, and which consumables to craft next – with where every material comes from</sub></p>
 
 <table>
   <tr>
@@ -56,9 +56,9 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
   &nbsp;&nbsp;
   <img src="docs/images/themes.webp" alt="Modern dark with Colour icons, Modern light with Glossy, Forest with Pixel, Crimson with serif fonts, Brass with a teal accent" width="100%">
 </p>
-<p align="center"><sub>Modern dark + Colour icons · Modern light + Glossy · Forest + Pixel · Crimson + Serif · Brass + Teal accent. Switch them in the window's ⚙ Settings, the hub sidebar or the settings page.</sub></p>
+<p align="center"><sub>Modern dark + Colour icons · Modern light + Glossy · Forest + Pixel · Crimson + Serif · Brass + Teal accent. Switch them in the window's ⚙ Settings, the Library sidebar or the settings page.</sub></p>
 
-> Screenshots use sample data. Game artwork is left out.
+> Screenshots use sample data and some show older layouts. Game artwork is left out.
 
 ## Features
 - **In-game window** (draggable, resizable, dockable):
@@ -86,7 +86,7 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
 ## Install (Chrome / Edge / Brave)
 1. Download this repository (green **Code** button → **Download ZIP**, or `git clone https://github.com/MartinFring/NullTools.git`) and keep the folder somewhere permanent – Chrome loads it from there.
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
-3. Click **Load unpacked** and choose the `nulltools` folder (the one containing `manifest.json`).
+3. Click **Load unpacked** and choose the downloaded folder (the one containing `manifest.json`).
 4. Pin NullTools to the toolbar (puzzle-piece icon → pin).
 5. Open Nullvald once while logged in. The dashboard fills in straight away.
 
@@ -96,7 +96,7 @@ If you used the "Nullvald – Toolkit" userscript, turn it off in Tampermonkey: 
 
 ## Install on Android (Firefox)
 
-Chrome on Android can't run extensions, but Firefox for Android can. On a phone the in-game window becomes a bottom sheet (tap the round button to open it, tap the title bar to fold it), and the popup and hub fit the screen.
+Chrome on Android can't run extensions, but Firefox for Android can. On a phone the in-game window becomes a bottom sheet (tap the round button to open it, tap the title bar to fold it), and the popup and Library fit the screen.
 
 1. On your phone, download `nulltools-firefox-<version>.xpi` from the [latest release](https://github.com/MartinFring/NullTools/releases/latest). That file is signed by Mozilla and installs in regular Firefox. (The `-unsigned.xpi` only installs in Firefox Nightly. You can also build it yourself with `python3 tools/build_firefox.py`, which writes `dist/nulltools-firefox-<version>.xpi`.)
 2. In Firefox for Android: open the menu → **Settings** → **About Firefox**, tap the logo five times to unlock the debug menu, then go back to Settings → **Install extension from file** and pick the `.xpi`.
@@ -108,16 +108,19 @@ New versions are built, signed and attached to a GitHub release automatically; s
 
 ## Development
 - Plain Manifest V3, no build step: edit the files and reload the extension.
-- `shared/` holds the logic shared by every surface:
+- `shared/`: logic shared by every surface
   - `core.js`: parsers, the market check and the theme engine
-  - `planner.js`, `items.js`, `missions.js`, `deeds.js`, `bestiary.js`
-  - `icons.js`: the embedded Icons8 icons
-  - `content/` is the script that runs on the game's pages, split up so each part is easy to find:
+  - `planner.js`, `goals.js`, `items.js`, `missions.js`, `deeds.js`, `bestiary.js`: game data and advice
+  - `icons.js`: the embedded Icons8 icons; `itemtip.js`: item tooltips; `preview.js`: the live settings preview; `embed.js`: lets pages shown over the game close with Esc
+- `content/`: the script that runs on the game's pages, split up so each part is easy to find
   - `base.js`: shared state and helpers (storage, icons, links); `main.js`: start-up, runs last
-  - `window.js`: the in-page window (CSS, section rail and view tabs, Settings, title bar, redraw)
-  - `tabs/`: one file per window view (overview, planner, inventory, tracker, missions, items, deeds, loot, market, stats)
+  - `window.js`: the in-page window (CSS, section rail and view tabs, Settings, title bar, redraw); `overlay.js`: opens the Library and settings over the game
+  - `tabs/`: one file per window view (overview, planner, goals, inventory, bank, tracker, missions, items, deeds, loot, market, stats)
   - `pages/`: what NullTools adds to game pages (hunting grounds, market, shops, gathering, lodgings)
   - The files share `NT.content`, and their order in `manifest.json` matters: `base.js` first, `main.js` last.
+- `tierlist/`: the Library page; `popup/`: the toolbar popup; `options/`: the All settings page; `background.js`: the service worker (badge, alarms, sync)
+- `tests/`: parser and advice tests on saved game pages. Run `node --test` from the repository root.
+- `tools/build_firefox.py`: builds the Firefox / Android package into `dist/`.
 - `icons8.json` records which Icons8 pack and icon ids are used. Keep new icons in the same pack.
 - See [CHANGELOG.md](CHANGELOG.md) for the version history.
 

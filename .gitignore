@@ -1,10 +1,16 @@
-# local / generated
-.superdesign/
-icons8/
-*.zip
-.nt-update.zip
-.DS_Store
-node_modules/
+# Build output (python3 tools/build_firefox.py) and local phone builds
 dist/
 .android/
 *.xpi
+*.zip
+
+# Local tools and downloads (not part of the extension)
+icons8/
+.superdesign/
+node_modules/
+__pycache__/
+
+# Editor / OS files
+.DS_Store
+.vscode/
+.idea/
