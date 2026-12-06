@@ -236,7 +236,7 @@
   .sc-g{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px}
   .sc{display:flex;align-items:center;gap:5px;min-width:0;padding:6px 8px;border:1px solid #4a3a25;border-radius:7px;background:rgba(0,0,0,.22);color:#e9dcc4;text-decoration:none;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sc:hover{border-color:#d9a441;color:#f0d08a} .sc .ni{width:15px;height:15px;flex:none} .sc small{margin-left:auto;font-size:10.5px;color:#9c8b6c}
-  .sc-g.sc-t{grid-template-columns:repeat(2,1fr)} .sc .scn{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .sc-g.sc-t{grid-template-columns:repeat(2,1fr)} .sc .scn{min-width:0;overflow:hidden;text-overflow:ellipsis} .sc.at{border-color:#8a6a2a} .sc.at small{color:#8fd16f}
   .w.mob .sc{min-height:40px}
   .chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
   .chips .chip{font-size:12.5px;padding:3px 9px} .chips .chip.hot{border-color:#8a6a2a}

@@ -23,6 +23,8 @@
   ];
   // wiki/travel: minutes on foot from the city (horses and the Wayfarer Boon make it shorter)
   const TRAVEL_MIN = { 'Nullvald Outskirts': 0, 'Whispering Wildwood': 8, 'The Sunken Coast': 12, 'Mirefen Marsh': 16, 'Sunscorch Expanse': 20, Gravemoor: 25, 'Frostpeak Reaches': 30, 'Stormcrag Highlands': 38, 'Emberveil Wastes': 45 };
+  // the game's own key for each place (data-node / data-open-node on the Hunting Grounds map)
+  const NODE = { 'Nullvald Outskirts': 'outskirts', 'Whispering Wildwood': 'wildwood', 'The Sunken Coast': 'coast', 'Mirefen Marsh': 'mirefen', 'Sunscorch Expanse': 'sunscorch', Gravemoor: 'gravemoor', 'Frostpeak Reaches': 'frostpeak', 'Stormcrag Highlands': 'stormcrag', 'Emberveil Wastes': 'emberveil' };
   const norm = (s) => String(s || '').toLowerCase().replace(/^(the|an?)\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
   const MONSTERS = {};   // norm name -> { name, level, region, boss }
   for (const r of REGIONS) {
@@ -65,5 +67,5 @@
   }
   const findMaterial = (name) => GATHER[norm(name)] || null;
 
-  g.NT_BESTIARY = { REGIONS, TRAVEL_MIN, MONSTERS, GATHER, regionByName, findMonster, findMaterial, norm };
+  g.NT_BESTIARY = { REGIONS, TRAVEL_MIN, NODE, MONSTERS, GATHER, regionByName, findMonster, findMaterial, norm };
 })(typeof self !== 'undefined' ? self : this);

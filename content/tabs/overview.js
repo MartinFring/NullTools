@@ -74,10 +74,10 @@
     const v = load('nt_visits', {});
     const top = Object.entries(v).filter(([k]) => PAGES[k]).sort((a, b) => b[1] - a[1]).map(([k]) => k);
     for (const k of DEFAULT_SC) if (!top.includes(k)) top.push(k);
-    const B = self.NT_BESTIARY; const lvl = s.level || 1; const learned = load('nt_regionlinks', {});
+    const B = self.NT_BESTIARY; const lvl = s.level || 1; const here = load('nt_here', null);
     const open = B.REGIONS.filter((r) => r.min <= lvl).slice(-3);   // where you're strong enough to go: the newest three
-    const reg = open.map((r) => { const m = B.TRAVEL_MIN[r.name]; const short = r.name.replace(/^(The |Nullvald )/, '');
-      return `<a class="sc tr" href="${esc(abs((learned[r.name] || 'hunting-grounds').split('#')[0]) + '#nt-go=' + encodeURIComponent(r.name))}" title="${esc(`${r.name} · monsters Lv ${r.min}–${r.max}${m ? ` · ${m} min on foot` : ' · no travel time'}`)}">🧭 <span class="scn">${esc(short)}</span><small>${m ? m + ' min' : 'here'}</small></a>`; }).join('');
+    const reg = open.map((r) => { const node = B.NODE[r.name]; const m = B.TRAVEL_MIN[r.name]; const short = r.name.replace(/^(The |Nullvald )/, ''); const at = here && here.node === node;
+      return `<a class="sc tr${at ? ' at' : ''}" href="${esc(abs('hunting-grounds') + '#nt-go=' + node)}" title="${esc(`${r.name} · monsters Lv ${r.min}–${r.max}${m ? ` · ${m} min on foot from the city` : ' · no travel time'}`)}">🧭 <span class="scn">${esc(short)}</span><small>${at ? 'you’re here' : m ? m + ' min' : 'no walk'}</small></a>`; }).join('');
     return `<div class="scs"><div class="sc-h">Most used</div><div class="sc-g">${top.slice(0, 6).map((k) => `<a class="sc" href="${esc(abs(k))}">${PAGES[k][0]} ${esc(PAGES[k][1])}</a>`).join('')}</div>
       <div class="sc-h">Travel <span>opens the map with the place marked</span></div><div class="sc-g sc-t">${reg}</div></div>`;
   }
