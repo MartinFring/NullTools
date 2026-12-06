@@ -30,3 +30,14 @@ test('hunt suggestions say where the monster lives and link to that place', () =
   assert.match(r.link, /^hunting-grounds#nt-go=outskirts&nt-m=/);
   assert.match(P.recParts(r).title, /📍 Nullvald Outskirts · no travel time/);
 });
+test('one Guild mission left comes first, with what is still needed and where', () => {
+  const S2 = load(['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/planner.js']);
+  const at = S2.NT.missions.dayStartUTC() + 60;
+  const ms = [...Array(7)].map((_, i) => ({ kind: 'hunt', target: 'Field Rat', need: 1, have: 1, handed: true }));
+  ms.push({ kind: 'gather', target: 'Rabbit Pelt', need: 10, have: 6, handed: false });
+  const m = Object.fromEntries(OUT.map((n) => [n, card(0.95)]));
+  const recs = S2.NT.planner.plan({ snap: { level: 10, bars: {} }, monsters: m, fights: {}, inv: { items: [] }, valueOf: () => 0, guild: { at, missions: ms, today: { handed: 7, total: 8 } } }).recs;
+  assert.match(recs[0].title, /^Finish the last Guild mission: 4 more Rabbit Pelt/);
+  assert.match(recs[0].why, /7\/8 handed in/);
+  assert.equal(recs[0].link, 'gathering');
+});

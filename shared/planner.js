@@ -588,7 +588,9 @@
   }
   // a suggestion keeps its key while its numbers change ("Train – energy 80/100" and "… 100/100" are the same suggestion)
   const recKey = (r) => String((r.cat || '') + ':' + (r.title || '')).replace(/\d[\d,.]*/g, '#');
-  const prioOf = (goals) => { const ks = PRIO.map(([k]) => k); const o = (goals?.prio || []).filter((k) => ks.includes(k)); for (const k of ks) if (!o.includes(k)) o.push(k); return o; };
+  // your main goal (v0.41) decides what comes first: reach the next ground = training then hunting, a level = XP, gold = selling
+  const GOAL_PRIO = { zone: ['train', 'hunt'], level: ['xp', 'hunt'], gold: ['gold', 'hunt'] };
+  const prioOf = (goals) => { const ks = PRIO.map(([k]) => k); const o = (GOAL_PRIO[goals?.main?.type] || goals?.prio || []).filter((k) => ks.includes(k)); for (const k of ks) if (!o.includes(k)) o.push(k); return o; };
   function skipped(r, skip) {
     if (!skip) return false;
     if (skip.jump && /^Happy jump/.test(r.title || '')) return true;
@@ -603,7 +605,7 @@
     for (let i = recs.length - 1; i >= 0; i--) {
       const r = recs[i]; r.key = recKey(r); r.area = areaOf(r);
       if (ign.has(r.key) || skipped(r, skip)) { recs.splice(i, 1); continue; }
-      const idx = r.area ? order.indexOf(r.area) : -1;
+      const idx = r.area && !r.mission ? order.indexOf(r.area) : -1;
       if (idx >= 0) { r.score += (n - 1 - idx) * 4; r.prio = PRIO.find(([k]) => k === r.area)[1]; r.prioRank = idx + 1; }
     }
   }
@@ -656,6 +658,17 @@
     const L = NT.missions && ctx.guild ? NT.missions.live(ctx.guild, ctx.fights, inv) : null;
     if (L && !L.stale) {
       if (L.ready) add({ cat: 'now', icon: '📜', title: `Hand in ${L.ready} guild mission${L.ready > 1 ? 's' : ''}`, why: `Ready now – each pays gold, XP and rank points. Handing in all of today's missions gives a Dawnbreak Elixir.`, link: 'adventurers-guild', score: 92 });
+      // the last mission or two of the day come first: all 8 handed in = a Dawnbreak Elixir (a second full Train max)
+      const todo = L.missions.filter((x) => !x.handed && !x.ready);
+      if (todo.length && todo.length <= 2 && L.total) {
+        const m = todo[0], mp = NT.missions.plan(m, { monsters: ctx.monsters, inv });
+        const mon = m.kind === 'hunt' ? B.findMonster(m.target) : null, gi = m.kind === 'gather' ? B.findMaterial(m.target) : null;
+        const loc = mon ? at(mon.region, m.target) : gi ? { ...at(gi.region), where: `${gi.spot} (${gi.region})`, link: 'gathering' } : { link: mp.href || 'adventurers-guild' };
+        const what = m.kind === 'hunt' ? `slay ${m.need - m.liveHave} more ${m.target}` : m.kind === 'train' ? `${m.need - m.liveHave} more energy of training` : `${m.need - m.liveHave} more ${m.target}`;
+        add({ cat: 'now', icon: '📜', title: todo.length === 1 ? `Finish the last Guild mission: ${what}` : `${todo.length} Guild missions left: ${what}${todo[1] ? ' and ' + todo[1].target : ''}`,
+          why: `${L.handed}/${L.total} handed in. Finish all of today's missions for a Dawnbreak Elixir (energy, courage, health and focus refilled). ${mp.text}.`,
+          score: todo.length === 1 ? 130 : 94, tag: 'Daily', mission: true, ...loc });
+      }
       for (const m of L.missions.filter((x) => !x.handed && !x.ready && x.kind === 'hunt')) {
         const h = hunts.find((x) => x.name === m.target); if (h) h.missionLeft = m.need - m.liveHave;
       }
@@ -811,5 +824,5 @@
 .nt-where{display:block;color:var(--soft);font-weight:600;font-size:.92em;margin:1px 0}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
-  NT.planner = { PRIO, SKIP, prioOf, recKey, areaOf, steer, slotsFor, setFocusPoints, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  NT.planner = { PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, setFocusPoints, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);

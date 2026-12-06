@@ -64,10 +64,10 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
 - **In-game window** (draggable, resizable, dockable):
   - four sections, one per question, in a side rail with badges (along the bottom on a phone):
     - **Now** (what should I do now?): a Next-up card, Shortcuts (your most used pages and one-tap travel to the hunting grounds), status chips and the training line. The four bar tiles are off by default (the game's top bar shows them); turn them on in ✎ Customise
-    - **Goals** (what am I working toward?): Plan (the planner), My goals (your priority order, what you never do, and suggestions you ignored), Tracked (your shopping / tracking list), Guild missions, Deeds
+    - **Goals** (what am I working toward?): Plan (the planner), My goals (one main goal with its plan, where gold buys the most training, what you never do, and suggestions you ignored), Tracked (your shopping / tracking list), Guild missions, Deeds
     - **Items** (what do I do with my stuff?): Bag (inventory & travel pack: pack, unpack, keep packed, named loadouts you can load or pack in one press, foldable categories, a clear warning when you're outside the city), Bank (plan your next happy jump with the planner's kit or your own saved kits, set things aside for later or for sale, and a step-by-step happy jump helper with a quarter-hour timer), Sell or keep, Market (what is worth listing, buy orders that beat merchants, and real deals)
     - **Log** (how am I doing?): Fights (loot log) and Stats (gold, XP and loot per hour, gold per day, best monsters)
-  - **⋯ on every suggestion:** ignore it (with Undo) or change your goals; the planner, popup and hub all follow your priorities
+  - **⋯ on every suggestion:** ignore it (with Undo) or change your goals; the planner, popup and hub all follow your main goal
   - **✎ Customise** (title bar): move sections and Now cards with ↑ ↓, hide any section, view or card, turn the keep/sell tags off, reset with undo. The buttons only show while ✎ is on.
   - **Settings** (⚙ in the title bar) right in the window: look, window size and position
   - item tooltips: hover any material or consumable for what it's used for, its S–C grade and why
@@ -116,7 +116,7 @@ New versions are built, signed and attached to a GitHub release automatically; s
   - `base.js`: shared state and helpers (storage, icons, links); `main.js`: start-up, runs last
   - `window.js`: the in-page window (CSS, section rail and view tabs, Settings, title bar, redraw)
   - `tabs/`: one file per window view (overview, planner, inventory, tracker, missions, items, deeds, loot, market, stats)
-  - `pages/`: what NullTools adds to game pages (hunting grounds, market, shops, gathering)
+  - `pages/`: what NullTools adds to game pages (hunting grounds, market, shops, gathering, lodgings)
   - The files share `NT.content`, and their order in `manifest.json` matters: `base.js` first, `main.js` last.
 - `icons8.json` records which Icons8 pack and icon ids are used. Keep new icons in the same pack.
 - See [CHANGELOG.md](CHANGELOG.md) for the version history.

@@ -2,6 +2,12 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.41.0
+- **One main goal instead of a priority list.** Goals › My goals now asks what you're working toward: **Reach the next hunting ground**, **Reach a level** (pick the level) or **Save gold for something** (an amount and what it's for). NullTools spells out the plan: XP or gold still to go, the best monster for it, and about how many days it takes. Now and Plan put what serves your goal first.
+- **Where gold buys the most training.** Goals › My goals compares a happy jump every day, the next Training Hall programme and the next two homes: how much more training a day each one gives, what it costs (homes: price minus the 75% you get back for your current home, plus daily upkeep) and the gold per extra session over 30 days. The best value is marked, and **Save for it** makes it your goal.
+- **Track a home from the Lodgings page.** Every home for sale gets a **🎯 Track as goal** tick box. NullTools also remembers your current home and max focus from that page, so home upgrades count in the training maths.
+- **The last Guild mission comes first.** When only one mission of the day is left (for example 7/8 handed in and 4 more Rabbit Pelt to go), Next up says **Finish the last Guild mission**, with what is still needed and where, ahead of everything else. All 8 handed in gives the Dawnbreak Elixir.
+
 ## 0.40.1
 - **Hunting suggestions say where to go.** "Best gold: Old Mill Spider" (and Best XP, Spend courage, Farm X) now shows the hunting ground with its walk time, e.g. *📍 Nullvald Outskirts · no travel time*, and the button says **Go to Nullvald Outskirts**. It opens Hunting Grounds with that place marked on the map and in the list; when you're already there, the monster's own card is marked instead. Works in the window, the popup and the Library.
 

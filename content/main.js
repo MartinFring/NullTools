@@ -10,7 +10,7 @@
   const { KEYS, mergeCfg } = NT;
   const { cache, every, harvestIcons, load, msg, normIcons, path, pushSnapshot, safe, save, ui, applyLook, buildUi,
           isMobile, redraw, themeVars, huntEnhance, learnMarket, marketEnhance, markTracked, refreshTrackUi,
-          shopPage, gatheringPage, guildPage, readMissions, renderGuildPanel, deedsPage, renderDeedsPanel,
+          shopPage, gatheringPage, lodgingsPage, guildPage, readMissions, renderGuildPanel, deedsPage, renderDeedsPanel,
           mergeFightsFromPage } = C;
 
   /* ---------------- storage (sync cache over chrome.storage.local) ---------------- */
@@ -91,6 +91,7 @@
     if (/^\/training-hall/.test(path)) { const tr = self.NT.parseTraining(html); if (tr) { save(KEYS.train, tr); if (tr.focus > 0 && tr.focusMult) save(KEYS.focusPts, { ...load(KEYS.focusPts, {}), [tr.focus]: tr.focusMult }); } }
   });
   if (C.cfg.mods.items !== false) { safe(shopPage); safe(gatheringPage); }
+  safe(lodgingsPage);
   if (/^\/(inventory|market)/.test(path)) safe(() => markTracked());
   every(10000, () => msg({ type: 'devcheck' }));   // wakes the worker so a new unpacked version is picked up
   if (C.cfg.mods.hunt) { safe(huntEnhance); every(3000, () => safe(huntEnhance)); }

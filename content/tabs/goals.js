@@ -8,16 +8,50 @@
 
   const goals = () => Object.assign({ prio: [], skip: {}, ignored: [] }, load(KEYS.goals, {}));
   function setGoals(g) { save(KEYS.goals, g); C.cache[KEYS.goals] = g; C.planCache = null; redraw(true); }
-  let editOrder = false, toast = null;
+  let toast = null;
+  const GOAL_TYPES = [['zone', 'Reach the next hunting ground'], ['level', 'Reach a level'], ['gold', 'Save gold for something']];
+
+  // everything the goal maths needs, from what NullTools has already read
+  function goalCtx() {
+    const P = C.plannerNow(), snap = C.snap || load(KEYS.snap) || {}, bars = snap.bars || {}, G = self.NT.goals;
+    const home = load(KEYS.home), train = load(KEYS.train), jb = P.jump?.best;
+    const stat = G.statOptions({ maxFocus: home?.maxFocus || bars.focus?.max, home: home?.name, prog: train?.prog || 1, energyMax: bars.energy?.max,
+      energyDay: G.perDay(bars.energy), jump: jb ? { extra: jb.extra, cost: jb.cost } : null, gold: load(KEYS.gold)?.g ?? null });
+    return { level: snap.level, xp: snap.xp, bars, gold: load(KEYS.gold)?.g ?? null, hunts: P.hunts, region: P.region, nextRegion: P.nextRegion, stat, home, train };
+  }
+
+  function goalHtml(g) {
+    const G = self.NT.goals, m = g.main || {}, ctx = goalCtx(), out = G.plan(m, ctx);
+    let h = `<h6><span>My main goal</span></h6><div class="gpick" role="radiogroup" aria-label="Main goal">`;
+    h += GOAL_TYPES.map(([k, l]) => `<button type="button" role="radio" aria-checked="${m.type === k}" class="${m.type === k ? 'on' : ''}" data-gtype="${k}">${esc(l)}</button>`).join('');
+    h += `</div>`;
+    if (m.type === 'level') h += `<label class="gin">Level <input type="number" min="${(ctx.level || 1) + 1}" max="100" value="${esc(m.level || (ctx.level || 1) + 1)}" data-gnum="level"></label>`;
+    if (m.type === 'gold') h += `<div class="gin"><label>Gold <input type="number" min="0" step="1000" value="${esc(m.gold || '')}" data-gnum="gold" placeholder="100000"></label><label>for <input type="text" value="${esc(m.label || '')}" data-gtxt="label" placeholder="a new home"></label></div>`;
+    if (!m.type) return h + `<div class="note">Pick one. NullTools then puts what gets you there first in Now and Plan.</div>`;
+    h += `<div class="gplan"><b class="gt">🎯 ${esc(out.title || '')}${out.days ? ` <small>≈ ${esc(G.days(out.days))}</small>` : ''}</b>`;
+    for (const f of out.facts) h += `<div class="gf">${esc(f)}</div>`;
+    if (out.steps.length) h += `<ol class="gs">${out.steps.map((s) => `<li><b>${esc(s.t)}</b><small>${esc(s.s || '')}${s.where ? ` · 📍 ${esc(s.where)}` : ''}</small></li>`).join('')}</ol>`;
+    for (const u of out.unknown) h += `<div class="gf dim">ⓘ ${esc(u)}</div>`;
+    return h + `</div>`;
+  }
+
+  // happy jump vs next programme vs a better home: what a day of training gains per gold
+  function statHtml(g) {
+    const G = self.NT.goals, ctx = goalCtx(), S = ctx.stat;
+    let h = `<h6><span>Where gold buys the most training</span></h6>`;
+    if (!S) return h + `<div class="empty">Open the Training Hall once so NullTools knows your focus and programme.</div>`;
+    if (!S.opts.length) h += `<div class="empty">Nothing to compare yet.</div>`;
+    h += S.opts.map((o, i) => `<div class="zr gso${i === 0 ? ' best' : ''}"><span>${i === 0 ? '<b class="gbest">Best value</b> ' : ''}${esc(o.name)}<small>${esc(G.statLine(o))} · ${Number.isFinite(o.per30) ? esc(G.gold(o.per30)) + ' per extra session over 30 days' : '–'}${o.price ? (o.afford ? ' · you can afford it' : '') : ''}</small></span>${o.price ? `<div class="row-btns"><button type="button" data-gsave="${i}" ${g.main?.type === 'gold' && g.main.label === o.name ? 'disabled' : ''}>${g.main?.type === 'gold' && g.main.label === o.name ? 'Your goal' : 'Save for it'}</button></div>` : ''}</div>`).join('');
+    const notes = [];
+    if (!S.homeKnown) notes.push(`<a href="${esc(NT.abs('lodgings'))}">Open Lodgings once</a> to compare homes too.`);
+    if (!ctx.train?.prog) notes.push('Open the Training Hall once so your programme counts.');
+    notes.push('Counted as if you train all your energy every day. Homes cost upkeep every day, a programme is paid once and lasts.');
+    return h + `<div class="note">${notes.join(' ')}</div>`;
+  }
 
   function renderGoalsTab() {
-    const g = goals(), PL = self.NT.planner, order = PL.prioOf(g);
-    const lbl = (k) => PL.PRIO.find((x) => x[0] === k)[1];
-    let h = `<h6><span>Priorities</span></h6><div class="note" style="margin:0 0 6px">Suggestions for your top priorities come first. The default follows a normal day: spend energy, spend courage, then deal with what you got.</div><div class="gz">`;
-    order.forEach((k, i) => {
-      h += `<div class="zr"><span><b class="gn">${i + 1}</b>${esc(lbl(k))}${g.skip[k] ? ' <small>(you don\'t do this)</small>' : ''}</span>${editOrder ? `<div class="zb"><button type="button" data-gmv="${k}" data-d="-1" aria-label="Move ${esc(lbl(k))} up" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" data-gmv="${k}" data-d="1" aria-label="Move ${esc(lbl(k))} down" ${i === order.length - 1 ? 'disabled' : ''}>↓</button></div>` : ''}</div>`;
-    });
-    h += `</div><div class="row-btns" style="margin-top:6px"><button type="button" data-gedit>${editOrder ? 'Done' : 'Change order'}</button></div>`;
+    const g = goals(), PL = self.NT.planner;
+    let h = goalHtml(g) + statHtml(g);
     h += `<h6><span>I don't do</span></h6><div class="gz">${PL.SKIP.map(([k, l]) => `<label class="zt"><input type="checkbox" data-gskip="${k}" ${g.skip[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
       <div class="note" style="margin:2px 0 0">NullTools never suggests these.</div>`;
     h += `<h6><span>Ignored suggestions</span></h6>`;
@@ -58,13 +92,21 @@
     }
     if (!t.closest('.rxm')) closeMenus();
     const g = goals();
-    const mv = t.closest('[data-gmv]');
-    if (mv) { const o = self.NT.planner.prioOf(g), i = o.indexOf(mv.dataset.gmv), j = i + +mv.dataset.d; if (j < 0 || j >= o.length) return true;
-      [o[i], o[j]] = [o[j], o[i]]; g.prio = o; setGoals(g); C.body.querySelector(`[data-gmv="${mv.dataset.gmv}"][data-d="${mv.dataset.d}"]`)?.focus(); return true; }
-    if (t.closest('[data-gedit]')) { editOrder = !editOrder; redraw(true); return true; }
+    const ty = t.closest('[data-gtype]');
+    if (ty) { const k = ty.dataset.gtype; g.main = g.main?.type === k ? g.main : { type: k }; if (k === 'level') g.main.level = g.main.level || ((C.snap?.level || 1) + 1); setGoals(g); return true; }
+    const sv = t.closest('[data-gsave]');
+    if (sv) { const o = goalCtx().stat?.opts[+sv.dataset.gsave]; if (!o) return true; const old = JSON.stringify(g);
+      g.main = { type: 'gold', gold: Math.round(o.price), label: o.name, ...(o.kind === 'home' ? { home: o.name } : {}) }; setGoals(g);
+      showToast(`Goal: save ${self.NT.goals.gold(o.price)} for ${o.name}.`, () => setGoals(JSON.parse(old))); return true; }
     const sk = t.closest('[data-gskip]'); if (sk) { g.skip = { ...g.skip, [sk.dataset.gskip]: sk.checked }; setGoals(g); return true; }
     const on = t.closest('[data-gon]'); if (on) { g.ignored = g.ignored.filter((x) => x.key !== on.dataset.gon); setGoals(g); return true; }
     if (t.closest('[data-greset]')) { const old = JSON.stringify(g); setGoals({ prio: [], skip: {}, ignored: [] }); showToast('Goals reset to the default.', () => setGoals(JSON.parse(old))); return true; }
+    return false;
+  });
+  onBody.change.push((e) => {
+    const t = e.target, g = goals();
+    if (t.matches?.('[data-gnum]')) { const v = Math.max(0, Math.round(+t.value || 0)); g.main = { ...(g.main || {}), [t.dataset.gnum]: v }; setGoals(g); return true; }
+    if (t.matches?.('[data-gtxt]')) { g.main = { ...(g.main || {}), [t.dataset.gtxt]: t.value.trim().slice(0, 60) }; delete g.main.home; setGoals(g); return true; }
     return false;
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && C.body?.querySelector('.rxm')) closeMenus(); });

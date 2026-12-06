@@ -315,6 +315,15 @@
   .cz .zr.sub{padding-left:16px} .cz .zr.sub>span{font-size:12.5px;color:#c9b894}
   .cz .zb{display:flex;gap:4px} .cz .zb button{width:28px;height:28px;padding:0;border:1px solid #5a4629;border-radius:6px;background:#2a2017;color:#e3c17a;cursor:pointer;font:inherit;font-size:13px}
   .cz .zb button:hover:not(:disabled){border-color:#d9a441} .cz .zb button:disabled{opacity:.3;cursor:default} .cz .zb button.eye.off{color:#7d6f58}
+  .cz .gpick{display:flex;flex-direction:column;gap:5px} .cz .gpick button{text-align:left;padding:8px 10px;border:1px solid #5a4629;border-radius:8px;background:#2a2017;color:#e9dcc4;font:inherit;font-size:13px;cursor:pointer}
+  .cz .gpick button:hover{border-color:#d9a441} .cz .gpick button.on{border-color:#d9a441;background:#3a2a17;color:#f3d48c;font-weight:700} .cz .gpick button.on::before{content:'● ';color:#d9a441}
+  .cz .gin{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;font-size:12.5px;color:#c9b894} .cz .gin label{display:flex;align-items:center;gap:6px} .cz .gin input{width:110px;padding:5px 7px;border:1px solid #5a4629;border-radius:6px;background:#1d1610;color:#e9dcc4;font:inherit;font-size:13px}
+  .cz .gin input[type=text]{width:150px}
+  .cz .gplan{margin-top:10px;padding:9px 11px;border:1px solid #6b5230;border-left:3px solid #d9a441;border-radius:8px;background:#231a12}
+  .cz .gplan .gt{display:block;font-size:14px;color:#f3d48c;margin-bottom:4px} .cz .gplan .gt small{font-weight:400;color:#c9b894;font-size:12px}
+  .cz .gf{font-size:12.5px;color:#e9dcc4;margin:3px 0} .cz .gf.dim{color:#9c8b6c;font-size:11.5px}
+  .cz .gs{margin:6px 0 2px;padding-left:20px} .cz .gs li{margin:4px 0;font-size:12.5px;color:#e9dcc4} .cz .gs li small{display:block;color:#9c8b6c;font-size:11.5px}
+  .cz .gso.best>span{color:#f3d48c} .cz .gbest{display:inline-block;font-size:10px;text-transform:uppercase;letter-spacing:.04em;padding:0 5px;border-radius:6px;background:#4a6b2a;color:#e8f5d0;margin-right:4px;vertical-align:1px}
   .cz .zt{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12.5px;color:#e9dcc4} .cz .zt input{width:16px;height:16px;accent-color:#d9a441}
   .cz .mrow{margin-top:10px}
   .hidrow{display:block;width:100%;margin-top:8px;padding:7px;border:1px dashed #4a3a25;border-radius:6px;background:none;color:#9c8b6c;font:inherit;font-size:12px;cursor:pointer;text-align:center} .hidrow:hover{color:#f0d08a;border-color:#9b7433}
@@ -692,7 +701,7 @@
     updateChrome();
     C.win.querySelector('.ebar').style.display = C.edit ? '' : 'none';
     if (C.edit) { const html = customiseHtml(); if (html !== lastHtml) { C.body.innerHTML = html; lastHtml = html; self.NT.ICONS?.iconize(C.body); } return; }
-    if (!force && (ui.tab === 'loot' || ui.tab === 'bag' || ui.tab === 'bank') && C.root.activeElement) return; // don't interrupt the dropdown / typing
+    if (!force && (ui.tab === 'loot' || ui.tab === 'bag' || ui.tab === 'bank' || ui.tab === 'mygoals') && C.root.activeElement) return; // don't interrupt the dropdown / typing
     const render = { mygoals: C.renderGoalsTab, planner: C.renderPlannerTab, track: C.renderTrackTab, bag: C.renderBagTab, bank: C.renderBankTab, meters: C.renderMeters, missions: C.renderMissionsTab, items: C.renderItemsTab,
       deeds: C.renderDeedsTab, loot: C.renderLoot, market: C.renderMarketTab, stats: C.renderStatsTab }[ui.tab];
     const html = render ? render() : settingsHtml(ui.tab);
