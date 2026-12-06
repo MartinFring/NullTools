@@ -37,16 +37,16 @@ Floats over every game page. You can drag it, resize it, dock it to an edge, or 
 ### The Library
 A full-page companion (opened from the Library button in the window's rail): planner, keep-or-sell tier list, recipes, tool upgrades, a market check and your farming list.
 
-<p align="center"><img src="docs/images/hub-planner.webp" alt="Planner in the Library" width="100%"><br><sub><b>Planner</b>: what to do now, the best monsters for gold and XP, and which consumables to craft next – with where every material comes from</sub></p>
+<p align="center"><img src="docs/images/library-plan.webp" alt="Plan in the Library" width="100%"><br><sub><b>Plan</b>: what to do now, the best monsters for gold and XP, and which consumables to craft next – with where every material comes from</sub></p>
 
 <table>
   <tr>
-    <td align="center" width="50%"><img src="docs/images/hub-materials.webp" alt="Materials tier list"><br><b>Materials</b><br><sub>S/A/B/C tiers: what to keep, what to sell, and what it makes</sub></td>
-    <td align="center" width="50%"><img src="docs/images/hub-market.webp" alt="Market check"><br><b>Market</b><br><sub>Fair prices from real trades, how fast items sell, false listings flagged</sub></td>
+    <td align="center" width="50%"><img src="docs/images/library-items.webp" alt="Items list"><br><b>Items</b><br><sub>S/A/B/C tiers: what to keep, what to sell, and what it makes</sub></td>
+    <td align="center" width="50%"><img src="docs/images/library-market.webp" alt="Market prices"><br><b>Market prices</b><br><sub>Fair prices from real trades, how fast items sell, false listings flagged</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><img src="docs/images/hub-calc.webp" alt="Training calculator"><br><b>Training calculator</b><br><sub>Check a focus jump session by session, calibrated to your own gains</sub></td>
-    <td align="center" width="50%"><img src="docs/images/hub-tools.webp" alt="Tool upgrades"><br><b>Tools</b><br><sub>Every gathering tool upgrade: what you have, what's missing and where to get it</sub></td>
+    <td align="center" width="50%"><img src="docs/images/library-calc.webp" alt="Training calculator"><br><b>Training calculator</b><br><sub>Check a focus jump session by session, calibrated to your own gains</sub></td>
+    <td align="center" width="50%"><img src="docs/images/library-tools.webp" alt="Tool upgrades"><br><b>Tools</b><br><sub>Every gathering tool upgrade: what you have, what's missing and where to get it</sub></td>
   </tr>
 </table>
 
@@ -58,7 +58,7 @@ A full-page companion (opened from the Library button in the window's rail): pla
 </p>
 <p align="center"><sub>Modern dark + Colour icons · Modern light + Glossy · Forest + Pixel · Crimson + Serif · Brass + Teal accent. Switch them in the window's ⚙ Settings, the Library sidebar or the settings page.</sub></p>
 
-> Screenshots use sample data and some show older layouts. Game artwork is left out.
+> Screenshots use sample data. The hero and theme pictures show an older layout. Game artwork is left out.
 
 ## Features
 - **In-game window** (draggable, resizable, dockable):
@@ -80,7 +80,7 @@ A full-page companion (opened from the Library button in the window's rail): pla
   - **Tools:** gathering tool upgrade tracker.
   - **Market:** fair prices, trends, and flags for odd trades.
   - **Tracked:** recipes you're farming for.
-- **Look settings:** eight themes (Brass, Midnight, Parchment, Modern dark, Modern light, Forest, Crimson, High contrast), accent colours, five Icons8 icon styles (iOS outline, iOS filled, Colour, Glossy, Pixel), heading and body fonts, density, corners, opacity and an Alt+N hotkey.
+- **Look settings:** eight themes (Nullvald, Midnight, Parchment, Modern dark, Modern light, Forest, Crimson, High contrast), accent colours, five Icons8 icon styles (iOS outline, iOS filled, Colour, Glossy, Pixel), heading and body fonts, density, corners, opacity and an Alt+N hotkey.
 - **Toolbar badge** with the bar of your choice (courage by default).
 
 ## Install (Chrome / Edge / Brave)
