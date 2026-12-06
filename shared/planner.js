@@ -612,6 +612,9 @@
   function plan(ctx) {
     const recs = [];
     const add = (r) => recs.push(r);
+    // where a monster lives: the hunting ground, its walk time, and a link that opens the map with that place marked
+    const at = (region, mon) => { const node = B.NODE?.[region]; if (!node) return {}; const m = B.TRAVEL_MIN?.[region];
+      return { link: 'hunting-grounds#nt-go=' + node + (mon ? '&nt-m=' + encodeURIComponent(mon) : ''), where: region, walk: m ? `${m} min walk from the city` : 'no travel time' }; };
     const { snap = {}, gold, inv, cfg = {}, now = Date.now() } = ctx;
     const level = snap.level ?? null;
     const bars = snap.bars || {};
@@ -645,7 +648,7 @@
       const sk = ctx.goals?.skip || {};   // what you don't do is never the target
       const g0 = sk.hunt ? null : bestGold, s0 = sk.gather ? null : bestSpot;
       const target = g0 && s0 && s0.vpc > g0.gpc ? `gather at ${s0.spot}` : g0 ? `hunt ${g0.name}` : s0 ? (sk.hunt ? `gather at ${s0.spot}` : `hunt, or gather at ${s0.spot}`) : sk.gather ? 'hunt' : sk.hunt ? 'gather' : 'hunt or gather';
-      add({ cat: 'now', icon: '🔥', title: `Spend courage – ${co.cur}/${co.max}: ${target}`, why: 'Courage refills every 5 minutes; a full bar is wasted regen.', link: /gather/.test(target) ? 'gathering' : 'hunting-grounds', score: 90 - (1 - co.pct) * 30 });
+      add({ cat: 'now', icon: '🔥', title: `Spend courage – ${co.cur}/${co.max}: ${target}`, why: 'Courage refills every 5 minutes; a full bar is wasted regen.', link: /gather/.test(target) ? 'gathering' : 'hunting-grounds', score: 90 - (1 - co.pct) * 30, ...(/^hunt /.test(target) && g0 ? at(g0.region) : {}) });
     }
     if (he && he.pct < 0.4 && co && co.cur >= 5) add({ cat: 'now', icon: '❤', title: `Heal before hunting – health ${he.cur}/${he.max}`, why: 'A loss sends you to the Temple to wait. Drink a draught or wait for regen.', link: 'inventory', score: 80 });
 
@@ -659,8 +662,8 @@
     } else if (L && L.stale) add({ cat: 'missions', icon: '📜', title: "New day – pick up today's guild missions", why: '8 missions a day, reset at midnight UTC.', link: 'adventurers-guild', score: 75 });
 
     /* 4. hunting */
-    if (bestGold) add({ cat: 'hunt', icon: '💰', title: `Best gold: ${bestGold.name}`, why: `≈ ${bestGold.gpc.toFixed(1)}g per courage${bestGold.lootFight ? ` (incl. ~${Math.round(bestGold.lootFight)}g loot/fight)` : ''} · ${Math.round(bestGold.win * 100)}% win · ${bestGold.courage} courage${bestGold.useHist ? ` · from your ${bestGold.n} fights` : ' · card estimate'}`, link: 'hunting-grounds', score: 65, data: bestGold });
-    if (bestXp && bestXp !== bestGold) add({ cat: 'hunt', icon: '⭐', title: `Best XP: ${bestXp.name}`, why: `≈ ${bestXp.xpc.toFixed(2)} XP per courage · ${Math.round(bestXp.win * 100)}% win`, link: 'hunting-grounds', score: 58, data: bestXp });
+    if (bestGold) add({ cat: 'hunt', icon: '💰', title: `Best gold: ${bestGold.name}`, why: `≈ ${bestGold.gpc.toFixed(1)}g per courage${bestGold.lootFight ? ` (incl. ~${Math.round(bestGold.lootFight)}g loot/fight)` : ''} · ${Math.round(bestGold.win * 100)}% win · ${bestGold.courage} courage${bestGold.useHist ? ` · from your ${bestGold.n} fights` : ' · card estimate'}`, link: 'hunting-grounds', score: 65, data: bestGold, ...at(bestGold.region, bestGold.name) });
+    if (bestXp && bestXp !== bestGold) add({ cat: 'hunt', icon: '⭐', title: `Best XP: ${bestXp.name}`, why: `≈ ${bestXp.xpc.toFixed(2)} XP per courage · ${Math.round(bestXp.win * 100)}% win`, link: 'hunting-grounds', score: 58, data: bestXp, ...at(bestXp.region, bestXp.name) });
     const stretch = hunts.filter((h) => h.win >= 0.35 && h.win < 0.6).sort((a, b) => b.gpc - a.gpc)[0];
     if (stretch && (!bestGold || stretch.gpc > bestGold.gpc * 1.3)) add({ cat: 'hunt', icon: '🎯', title: `Train for ${stretch.name}`, why: `Pays ≈ ${stretch.gpc.toFixed(1)}g/courage (vs ${bestGold ? bestGold.gpc.toFixed(1) : '?'}) but only ~${Math.round(stretch.win * 100)}% win. A few more training sessions should make it your best target.`, link: 'training-hall', score: 45 });
     // tracked loot: which monster drops it
@@ -669,7 +672,7 @@
       if (missing <= 0 || B.findMaterial(name)) continue;
       const src = hunts.filter((h) => h.drops.some((d) => d.name === name)).sort((a, b) => (b.drops.find((d) => d.name === name).per) - (a.drops.find((d) => d.name === name).per))[0];
       const ls = NT.items.sourceOf(name);
-      add({ cat: 'hunt', icon: '💀', title: `Farm ${missing}× ${name} for your tracked recipes`, why: src ? `${src.name} dropped it ${src.drops.find((d) => d.name === name).n}× in ${src.n} fights (${Math.round(src.win * 100)}% win)` : `${ls.text || 'monster loot'}${ls.level && level && ls.level > level + 5 ? ` – Lv ${ls.level}, too high for now: buy it on the Marketplace` : ''}`, link: src ? 'hunting-grounds' : 'market', score: 60 });
+      add({ cat: 'hunt', icon: '💀', title: `Farm ${missing}× ${name} for your tracked recipes`, why: src ? `${src.name} dropped it ${src.drops.find((d) => d.name === name).n}× in ${src.n} fights (${Math.round(src.win * 100)}% win)` : `${ls.text || 'monster loot'}${ls.level && level && ls.level > level + 5 ? ` – Lv ${ls.level}, too high for now: buy it on the Marketplace` : ''}`, link: src ? 'hunting-grounds' : 'market', score: 60, ...(src ? at(src.region, src.name) : {}) });
     }
     // next hunting ground
     const curRegion = B.REGIONS.find((r) => level != null && level >= r.min && level <= r.max) || B.REGIONS[0];
@@ -793,7 +796,7 @@
     const why = opt.full ? r.why : (r.short || clipWhy(r.why, opt.max || 90));
     return {
       icon: `<span class="nt-ci">${r.icon}</span>`,
-      title: `${r.tag ? `<span class="nt-tag">${esc(r.tag)}</span>` : ''}<b class="nt-tt">${esc(t)}${pct != null ? ` <span class="nt-pc">${pct}%</span>` : ''}</b>` + (pct != null ? `<span class="nt-pb"><i style="width:${pct}%"></i></span>` : ''),
+      title: `${r.tag ? `<span class="nt-tag">${esc(r.tag)}</span>` : ''}<b class="nt-tt">${esc(t)}${pct != null ? ` <span class="nt-pc">${pct}%</span>` : ''}</b>` + (pct != null ? `<span class="nt-pb"><i style="width:${pct}%"></i></span>` : '') + (r.where ? `<small class="nt-where">📍 ${esc(r.where)} · ${esc(r.walk || '')}</small>` : ''),
       why: `<small class="nt-why">${opt.noCat ? '' : `<span class="nt-cat">${CAT[r.cat] || ''}</span>`}${whyHtml(why)}</small>`,
     };
   }
@@ -805,6 +808,7 @@
 .nt-pb{display:block;height:3px;border-radius:2px;background:var(--line2);margin:3px 0 2px;overflow:hidden;max-width:180px} .nt-pb i{display:block;height:100%;background:var(--cc);border-radius:2px}
 .nt-why{color:var(--soft2)} .nt-why .nt-gd{color:var(--soft);font-weight:600}
 .nt-tag{display:inline-block;margin-right:5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:0 5px;border-radius:6px;color:var(--soft2);border:1px solid var(--line2);vertical-align:1px}
+.nt-where{display:block;color:var(--soft);font-weight:600;font-size:.92em;margin:1px 0}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
   NT.planner = { PRIO, SKIP, prioOf, recKey, areaOf, steer, slotsFor, setFocusPoints, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };

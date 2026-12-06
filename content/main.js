@@ -65,16 +65,19 @@
     if (hereNode) save('nt_here', { node: hereNode, at: Date.now() });
   });
   // a Travel shortcut opens Hunting Grounds with #nt-go=<place>: mark that place so it's easy to find (you press Travel yourself)
-  if (/^\/hunting-grounds/.test(path) && /nt-go=/.test(location.hash)) safe(() => {
-    const node = (location.hash.split('nt-go=')[1] || '').replace(/[^a-z]/g, '');
+  const goMark = () => { if (/^\/hunting-grounds/.test(path) && /nt-go=/.test(location.hash)) safe(() => {
+    const hp = new URLSearchParams(location.hash.slice(1)); const node = (hp.get('nt-go') || '').replace(/[^a-z]/g, ''), mon = hp.get('nt-m') || '';
     const mark = () => {
-      const els = [...document.querySelectorAll(`[data-open-node="${node}"], .map-node[data-node="${node}"]`)];
+      // you're already there: mark the monster's card; otherwise the place on the map and in the list
+      const card = mon && [...document.querySelectorAll('.monster')].find((c) => (c.querySelector('h3')?.textContent || '').trim().startsWith(mon));
+      const els = card ? [card] : [...document.querySelectorAll(`[data-open-node="${node}"], .map-node[data-node="${node}"]`)];
       if (!els.length) return false;
       for (const el of els) { el.style.outline = '3px solid #e3b65c'; el.style.outlineOffset = '3px'; el.style.borderRadius = el.style.borderRadius || '8px'; }
       els[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); return true;
     };
     if (!mark()) setTimeout(mark, 800);
-  });
+  }); };
+  goMark(); addEventListener('hashchange', goMark);
   safe(readMissions);
   if (C.cfg.mods.loot && /^\/fight-log\/pve/.test(path)) safe(mergeFightsFromPage);
   if (C.cfg.market) { safe(learnMarket); safe(marketEnhance); }

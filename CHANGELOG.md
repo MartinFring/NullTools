@@ -2,6 +2,9 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.40.1
+- **Hunting suggestions say where to go.** "Best gold: Old Mill Spider" (and Best XP, Spend courage, Farm X) now shows the hunting ground with its walk time, e.g. *📍 Nullvald Outskirts · no travel time*, and the button says **Go to Nullvald Outskirts**. It opens Hunting Grounds with that place marked on the map and in the list; when you're already there, the monster's own card is marked instead. Works in the window, the popup and the Library.
+
 ## 0.40.0
 - **Know where you are.** The Bag now says it loudly: a red banner when you're outside Nullvald ("only your travel pack is with you", and storage is greyed out), and an amber one in the city when your travel pack is empty.
 - **Saved loadouts you can find and use.** Name a loadout when you save it (for example *Foraging* or *Fighting*). All of them are listed under **Loadouts** at the top of the Bag: **Load** fills in the amounts, **🎒 Pack it** packs everything in one press, × deletes it. Tools and weapons can be part of a loadout too: tick **take** next to them. Your old loadout becomes "My loadout".

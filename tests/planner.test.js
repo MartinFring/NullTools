@@ -23,3 +23,10 @@ test('too few monsters seen: not sure yet', () => {
   const r = zone({ 'Field Rat': card(0.99) });
   assert.equal(r.tag, 'Coming up'); assert.match(r.why, /Not sure yet/);
 });
+test('hunt suggestions say where the monster lives and link to that place', () => {
+  const m = Object.fromEntries(OUT.map((n) => [n, card(0.95)]));
+  const r = P.plan({ snap: { level: 10, bars: {} }, monsters: m, fights: {}, inv: { items: [] }, valueOf: () => 0 }).recs.find((x) => /^Best gold/.test(x.title));
+  assert.equal(r.where, 'Nullvald Outskirts');
+  assert.match(r.link, /^hunting-grounds#nt-go=outskirts&nt-m=/);
+  assert.match(P.recParts(r).title, /📍 Nullvald Outskirts · no travel time/);
+});
