@@ -84,51 +84,102 @@
   // sweets, tonics and the Dawnbreak Elixir can be pinned to the next happy jump (Items › Bank)
   const isBooster = (r) => /\+\s*[\d,]+\s*(focus|energy)\b/i.test(r.desc) || /tonic|dawnbreak elixir/i.test(r.name);
   function slotsFor(type, qty) { const per = PACK_PER_SLOT[type] || 25; return Math.ceil(qty / per); }
+  /* saved loadouts: [{ name, items: [{ name, qty }] }] – by item name, so they survive the game renumbering rows.
+   * 0.38 kept one unnamed loadout in nt_loadout ({ rowId: qty }); it becomes "My loadout" the first time the Bag opens. */
+  function loadouts() {
+    let L = load('nt_loadouts', null);
+    if (!L) {
+      L = []; const old = load('nt_loadout', {});
+      const items = Object.entries(old || {}).map(([id, q]) => ({ name: C.bag?.rows.find((r) => r.id === id)?.name, qty: q })).filter((x) => x.name && x.qty > 0);
+      if (items.length) L.push({ name: 'My loadout', items });
+      if (C.bag) save('nt_loadouts', L);
+    }
+    return L;
+  }
+  const inCity = () => { const loc = (C.snap || load(KEYS.snap))?.location; return loc == null ? null : /^\s*Nullvald\s*$/i.test(loc); };
+  const fold = (k) => !!(C.ui.bagFold || {})[k];
+  const head = (k, title, extra) => `<h6 class="bf"><button type="button" class="bf-b" data-bagfold="${k}" aria-expanded="${!fold(k)}"><span class="bf-c">${fold(k) ? '▸' : '▾'}</span>${title}</button>${extra || ''}</h6>`;
   function renderBagTab() {
     if (!C.bag) { loadBag(false); return '<div class="empty">Reading your inventory…</div>'; }
     if (Date.now() - C.bag.at > 60000) loadBag(false);
-    const loadout = load('nt_loadout', {});
     const cons = C.bag.rows.filter((r) => r.type === 'consumable');
     const tools = C.bag.rows.filter((r) => r.type === 'tool');
     const gear = C.bag.rows.filter((r) => r.type === 'weapon' || r.type === 'armor' || r.type === 'armour');
     const btn = (id, action, label, extra = '') => `<button data-bag="${esc(action)}" data-id="${esc(id)}" ${extra}${bagBusy ? ' disabled' : ''}>${label}</button>`;
     const pct = C.bag.slots ? Math.min(100, (C.bag.used / C.bag.slots) * 100) : 0;
-    let h = `<h6>Travel pack <span class="sub">${C.bag.used ?? '?'} / ${C.bag.slots ?? '?'} slots${C.bag.mode ? ' · ' + esc(C.bag.mode) : ''}</span></h6><div class="mini big"><div style="width:${pct}%"></div></div>`;
+    const city = inCity(), out = city === false, loc = (C.snap || load(KEYS.snap))?.location || '';
     const inPack = C.bag.packed.filter((p) => !p.pinnedOnly);
-    h += inPack.length ? inPack.map((p) => `<div class="kv"><span${self.NT.itemTip.attr(p.name, p.id)}>${ic('item', p.name, FALLBACK.item)}${esc(p.text || p.name)}</span><span class="row-btns">${p.forms.unpack ? btn(p.id, 'unpack', 'Unpack', p.forms.unpack.max ? `data-max="${p.forms.unpack.max}"` : '') : ''}${p.forms.pin ? btn(p.id, 'pin', '📍 Pin') : ''}${p.forms.unpin ? btn(p.id, 'unpin', 'Unpin') : ''}</span></div>`).join('')
-      : '<div class="empty">Empty – outside Nullvald you only have what\'s in here.</div>';
+    // where you are decides what you can use: the pack is all you have outside the city
+    let h = '';
+    if (out) h += `<div class="bnr out"><b>🧭 You're outside Nullvald${loc ? ` (${esc(loc)})` : ''}</b><span>Only your travel pack is with you. Storage below can't be used until you're back in the city.</span></div>`;
+    else if (!inPack.length) h += `<div class="bnr warnp"><b>🎒 Your travel pack is empty</b><span>Outside Nullvald you only have what's packed. Pack before you leave town.</span></div>`;
+    h += `<h6>Travel pack <span class="sub">${C.bag.used ?? '?'} / ${C.bag.slots ?? '?'} slots${C.bag.mode ? ' · ' + esc(C.bag.mode) : ''}</span></h6><div class="mini big"><div style="width:${pct}%"></div></div>`;
+    h += inPack.map((p) => `<div class="kv"><span${self.NT.itemTip.attr(p.name, p.id)}>${ic('item', p.name, FALLBACK.item)}${esc(p.text || p.name)}</span><span class="row-btns">${p.forms.unpack ? btn(p.id, 'unpack', 'Unpack', p.forms.unpack.max ? `data-max="${p.forms.unpack.max}"` : '') : ''}${p.forms.pin ? btn(p.id, 'pin', '📍 Keep packed', 'title="The game\'s pin: stays in your pack when you get back to Nullvald"') : ''}${p.forms.unpin ? btn(p.id, 'unpin', 'Unpin') : ''}</span></div>`).join('');
     const pinnedOut = C.bag.packed.filter((p) => p.pinnedOnly);
-    if (pinnedOut.length) h += `<div class="sub" style="margin-top:4px">📍 Pinned (packed again on your next trip): ${pinnedOut.map((p) => `${esc(p.name)} ${p.forms.unpin ? `<span class="row-btns" style="display:inline-flex">${btn(p.id, 'unpin', 'Unpin')}</span>` : ''}`).join(' ')}</div>`;
+    if (pinnedOut.length) h += `<div class="sub" style="margin-top:4px">📍 Kept packed for your next trip: ${pinnedOut.map((p) => `${esc(p.name)} ${p.forms.unpin ? `<span class="row-btns" style="display:inline-flex">${btn(p.id, 'unpin', 'Unpin')}</span>` : ''}`).join(' ')}</div>`;
     if (bagMsg) h += `<div class="note">${esc(bagMsg)}</div>`;
 
-    // consumables with a quantity picker → pack selected / loadout
-    let selSlots = 0;
-    h += `<h6>Consumables</h6>`;
-    h += cons.length ? cons.map((r) => {
-      const want = bagSel[r.id] ?? loadout[r.id] ?? 0;
-      if (want > 0) selSlots += slotsFor(r.type, want);
-      const max = r.forms.pack?.max || r.qty;
-      return `<div class="kv bag"><span>${ic('item', r.name, r.icon || FALLBACK.potion)}<span><b class="nm"${self.NT.itemTip.attr(r.name, r.id)} tabindex="0">${esc(r.name)}</b> <span class="sub">×${r.qty}</span>${wTrk(r.name)}<br><span class="sub">${esc(self.NT.items.shortEffect({ desc: r.desc }) || r.desc.slice(0, 40))}</span></span></span>
-        <span class="row-btns">${r.forms.use ? btn(r.id, 'use', 'Use') : ''}${isBooster(r) && C.bankPinBtn ? C.bankPinBtn(r.name) : ''}${r.forms.pack ? `<span class="pkg" title="How many to put in your travel pack (10 per slot)"><span class="pkl">to pack</span><input type="number" class="q" min="0" max="${max}" value="${want}" data-sel="${esc(r.id)}" aria-label="How many ${esc(r.name)} to pack">${btn(r.id, 'pack', 'Pack')}</span>` : ''}</span></div>`;
-    }).join('') : '<div class="empty">No consumables.</div>';
-    if (cons.some((r) => r.forms.pack)) {
-      const free = C.bag.slots != null ? C.bag.slots - (C.bag.used || 0) : null;
-      h += `<div class="row-btns" style="margin-top:6px">${btn('', 'packsel', `🎒 Pack selected (${selSlots} slot${selSlots === 1 ? '' : 's'})`)}<button data-bag="saveload" ${bagBusy ? 'disabled' : ''}>💾 Save as loadout</button>${Object.keys(loadout).length ? `<button data-bag="clearload">Clear loadout</button>` : ''}</div>
-        ${free != null && selSlots > free ? `<div class="note warn">That needs ${selSlots} slots but only ${free} are free.</div>` : ''}`;
+    // saved loadouts: load one (fills the boxes below) or pack it in one press
+    const L = loadouts();
+    h += head('loads', `Loadouts <span class="sub">${L.length || 'none yet'}</span>`);
+    if (!fold('loads')) {
+      h += L.length ? L.map((l, i) => { const miss = l.items.filter((x) => !C.bag.rows.some((r) => r.name === x.name)).length;
+        return `<div class="kv lo"><span><b>${esc(l.name)}</b><span class="sub">${esc(l.items.map((x) => `${x.qty > 1 ? x.qty + '× ' : ''}${x.name}`).join(', '))}${miss ? ` · <span class="warn">${miss} not in storage</span>` : ''}</span></span>
+          <span class="row-btns"><button data-bag="lofill" data-i="${i}" title="Fill the boxes below with this loadout">Load</button><button data-bag="lopack" data-i="${i}"${bagBusy || out ? ' disabled' : ''} title="Pack everything in this loadout now">🎒 Pack it</button><button class="x" data-bag="lodel" data-i="${i}" aria-label="Delete ${esc(l.name)}">×</button></span></div>`; }).join('')
+        : '<div class="empty">Pick what you take below, then save it with a name, e.g. Foraging or Fighting.</div>';
     }
-    h += `<h6>Tools</h6>` + (tools.length ? tools.map((r) => `<div class="kv"><span>${ic('item', r.name, r.icon || FALLBACK.item)}${esc(r.name)}${wTrk(r.name)}</span><span class="row-btns">${r.forms.pack ? btn(r.id, 'pack', 'Pack') : `<span class="sub">${esc(r.tags.join(' · '))}</span>`}</span></div>`).join('') : '<div class="empty">No tools.</div>');
-    h += `<h6>Weapons &amp; armour</h6>` + (gear.length ? gear.map((r) => `<div class="kv"><span>${ic('item', r.name, r.icon || FALLBACK.item)}${esc(r.name)}${wTrk(r.name)}${r.equipped ? ' <span class="good sub">equipped</span>' : ''}</span><span class="row-btns">${r.forms.equip ? btn(r.id, 'equip', 'Equip') : ''}${r.forms.unequip ? btn(r.id, 'unequip', 'Unequip', 'data-confirm="1"') : ''}${r.forms.pack ? btn(r.id, 'pack', 'Pack') : ''}</span></div>`).join('') : '<div class="empty">No weapons or armour.</div>');
-    return h + `<div class="note">Pack before you leave town – you can't reach storage from the road. A slot holds 10 consumables, 25 other items or 1 weapon/armour piece; worn gear takes no slot. Back in Nullvald everything is unpacked except what you pin.</div>
-      <div class="row-btns" style="margin-top:6px"><button data-bag="refresh">↻ Refresh</button><a class="lnk sub" href="${abs('inventory')}" style="margin-left:auto">Open Inventory ↗</a></div>`;
+
+    // what's in storage: consumables with an amount, tools and gear with a tick
+    let selSlots = 0; const sel = (r) => bagSel[r.id] ?? 0;
+    for (const r of cons) if (sel(r) > 0) selSlots += slotsFor(r.type, sel(r));
+    for (const r of [...tools, ...gear]) if (sel(r)) selSlots += 1;
+    const st = out ? ' dim' : '';
+    h += head('cons', `Consumables <span class="sub">${cons.length}</span>`);
+    if (!fold('cons')) h += cons.length ? cons.map((r) => {
+      const want = sel(r);
+      const max = r.forms.pack?.max || r.qty;
+      return `<div class="kv bag${st}"><span>${ic('item', r.name, r.icon || FALLBACK.potion)}<span><b class="nm"${self.NT.itemTip.attr(r.name, r.id)} tabindex="0">${esc(r.name)}</b> <span class="sub">×${r.qty}</span>${wTrk(r.name)}${C.bankJumpTag ? C.bankJumpTag(r.name) : ''} <span class="sub">${esc(self.NT.items.shortEffect({ desc: r.desc }) || '')}</span></span></span>
+        <span class="row-btns">${r.forms.use ? btn(r.id, 'use', 'Use') : ''}${isBooster(r) && C.bankPinBtn ? C.bankPinBtn(r.name) : ''}${r.forms.pack ? `<span class="pkg" title="How many to take (10 per pack slot)"><input type="number" class="q" min="0" max="${max}" value="${want || ''}" placeholder="0" data-sel="${esc(r.id)}" aria-label="How many ${esc(r.name)} to pack">${btn(r.id, 'pack', 'Pack')}</span>` : ''}</span></div>`;
+    }).join('') : '<div class="empty">No consumables.</div>';
+    const take = (r) => r.forms.pack ? `<label class="tk" title="Take it on the next Pack selected"><input type="checkbox" data-selt="${esc(r.id)}" ${sel(r) ? 'checked' : ''}> take</label>` : '';
+    h += head('tools', `Tools <span class="sub">${tools.length}</span>`);
+    if (!fold('tools')) h += tools.length ? tools.map((r) => `<div class="kv${st}"><span>${ic('item', r.name, r.icon || FALLBACK.item)}${esc(r.name)}${wTrk(r.name)}</span><span class="row-btns">${take(r)}${r.forms.pack ? btn(r.id, 'pack', 'Pack') : `<span class="sub">${esc(r.tags.join(' · '))}</span>`}</span></div>`).join('') : '<div class="empty">No tools.</div>';
+    h += head('gear', `Weapons &amp; armour <span class="sub">${gear.length}</span>`);
+    if (!fold('gear')) h += gear.length ? gear.map((r) => `<div class="kv${st}"><span>${ic('item', r.name, r.icon || FALLBACK.item)}${esc(r.name)}${wTrk(r.name)}${r.equipped ? ' <span class="good sub">equipped</span>' : ''}</span><span class="row-btns">${take(r)}${r.forms.equip ? btn(r.id, 'equip', 'Equip') : ''}${r.forms.unequip ? btn(r.id, 'unequip', 'Unequip', 'data-confirm="1"') : ''}${r.forms.pack ? btn(r.id, 'pack', 'Pack') : ''}</span></div>`).join('') : '<div class="empty">No weapons or armour.</div>';
+    const any = Object.values(bagSel).some((v) => v > 0);
+    const free = C.bag.slots != null ? C.bag.slots - (C.bag.used || 0) : null;
+    h += `<div class="bag-foot"><div class="row-btns">${btn('', 'packsel', `🎒 Pack selected (${selSlots} slot${selSlots === 1 ? '' : 's'})`, out || !any ? 'disabled' : '')}</div>
+      ${any ? `<div class="lo-save"><input type="text" data-loname maxlength="30" placeholder="Name, e.g. Foraging" aria-label="Loadout name"><button data-bag="saveload">💾 Save as loadout</button></div>` : ''}
+      ${free != null && selSlots > free ? `<div class="note warn">That needs ${selSlots} slots but only ${free} are free.</div>` : ''}</div>`;
+    return h + `<div class="row-btns" style="margin-top:8px"><button data-bag="refresh">↻ Refresh</button><span class="nfo"><button type="button" class="nfo-b" aria-label="How the travel pack works" aria-expanded="false">ⓘ</button><span class="nfo-pop">A slot holds 10 consumables, 25 other items or 1 weapon or armour piece; worn gear takes no slot. Back in Nullvald everything is unpacked except what you keep packed with 📍. 🍯 Jump marks items for your next happy jump (Items › Bank); it has nothing to do with the pack.</span></span><a class="lnk sub" href="${abs('inventory')}" style="margin-left:auto">Open Inventory ↗</a></div>`;
   }
   function bagClick(t) {
     const act = t.dataset.bag, id = t.dataset.id;
     const row = C.bag?.rows.find((r) => r.id === id);
     if (act === 'refresh') return loadBag(true);
-    if (act === 'saveload') { const l = {}; for (const [k, v] of Object.entries(currentSel())) if (v > 0) l[k] = v; save('nt_loadout', l); bagMsg = Object.keys(l).length ? 'Loadout saved – it is pre-filled next time.' : 'Loadout cleared.'; return redraw(true); }
-    if (act === 'clearload') { save('nt_loadout', {}); bagSel = {}; bagMsg = 'Loadout cleared.'; return redraw(true); }
+    const L = loadouts(), li = +t.dataset.i;
+    if (act === 'saveload') {
+      Object.assign(bagSel, currentSel());
+      const items = Object.entries(bagSel).filter(([, v]) => v > 0).map(([k, v]) => ({ name: C.bag.rows.find((r) => r.id === k)?.name, qty: v })).filter((x) => x.name);
+      if (!items.length) { bagMsg = 'Pick what to take first.'; return redraw(true); }
+      const name = (C.body.querySelector('[data-loname]')?.value || '').trim().slice(0, 30) || `Loadout ${L.length + 1}`;
+      const i = L.findIndex((l) => l.name.toLowerCase() === name.toLowerCase());
+      if (i >= 0) L[i].items = items; else L.push({ name, items });
+      save('nt_loadouts', L); C.ui.bagFold = { ...(C.ui.bagFold || {}), loads: false }; C.saveUi();
+      bagMsg = `Saved "${name}". Find it under Loadouts.`; return redraw(true);
+    }
+    if (act === 'lodel') { const x = L.splice(li, 1)[0]; save('nt_loadouts', L); bagMsg = x ? `Deleted "${x.name}".` : ''; return redraw(true); }
+    if (act === 'lofill' || act === 'lopack') {
+      const l = L[li]; if (!l) return; bagSel = {}; const miss = [];
+      for (const x of l.items) { const r = C.bag.rows.find((rr) => rr.name === x.name && rr.forms.pack); if (r) bagSel[r.id] = Math.min(x.qty, r.forms.pack.max || r.qty); else miss.push(x.name); }
+      bagMsg = miss.length ? `Not in storage: ${miss.join(', ')}.` : act === 'lofill' ? `"${l.name}" loaded – check the amounts, then Pack selected.` : '';
+      if (act === 'lofill') return redraw(true);
+      const list = Object.entries(bagSel).map(([k, v]) => ({ id: k, action: 'pack', qty: v, name: C.bag.rows.find((r) => r.id === k)?.name }));
+      return list.length ? bagAction(list) : redraw(true);
+    }
     if (act === 'packsel') {
-      const list = Object.entries(currentSel()).filter(([, v]) => v > 0).map(([k, v]) => ({ id: k, action: 'pack', qty: v, name: C.bag.rows.find((r) => r.id === k)?.name }));
+      Object.assign(bagSel, currentSel());
+      const list = Object.entries(bagSel).filter(([, v]) => v > 0).map(([k, v]) => ({ id: k, action: 'pack', qty: v, name: C.bag.rows.find((r) => r.id === k)?.name }));
       if (!list.length) { bagMsg = 'Pick how many of each to pack first.'; return redraw(true); }
       return bagAction(list);
     }
@@ -144,7 +195,12 @@
     return out;
   }
   onBody.input.push((e) => { if (e.target.dataset.sel) { bagSel[e.target.dataset.sel] = +e.target.value || 0; } });
-  onBody.click.push((e) => { const t = e.target.closest('button[data-bag]'); if (t) { bagClick(t); return true; } });
+  onBody.change.push((e) => { const t = e.target; if (t.dataset?.selt) { bagSel[t.dataset.selt] = t.checked ? 1 : 0; redraw(true); } else if (t.dataset?.sel) redraw(true); });
+  onBody.click.push((e) => {
+    const f = e.target.closest('[data-bagfold]'); if (f) { const k = f.dataset.bagfold; C.ui.bagFold = { ...(C.ui.bagFold || {}), [k]: !fold(k) }; C.saveUi(); redraw(true); return true; }
+    if (e.target.closest('[data-selt]')) return true;
+    const t = e.target.closest('button[data-bag]'); if (t) { bagClick(t); return true; }
+  });
 
   Object.assign(C, { renderBagTab, loadBag, bagAction });
 })();

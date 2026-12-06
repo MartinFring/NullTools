@@ -41,16 +41,20 @@
     const used = J.reduce((a, e) => a + unitsOf(cat, e.name) * e.qty, 0), total = slotsTotal();
     const missing = J.filter((e) => (have[e.name] || 0) < e.qty);
     let h = `<div class="bk-tray"><div class="bk-hd"><span>🍯</span><b>Next happy jump</b>${J.length ? `<button type="button" class="bk-go" data-bk="start">${run ? 'Resume' : 'Start'}</button>` : ''}</div>`;
-    h += J.length ? `<div class="bk-tiles">${J.map((e) => tile(e, have)).join('')}</div>` : '<div class="empty">Nothing pinned yet. Use the planner\'s kit below, press 📍 Pin on a booster in the Bag, or add one at the bottom.</div>';
+    h += J.length ? `<div class="bk-tiles">${J.map((e) => tile(e, have)).join('')}</div>` : '<div class="empty">Nothing pinned yet. Use the planner\'s kit below, press 🍯 Jump on a booster in the Bag, build your own kit, or add one at the bottom.</div>';
     if (J.length) h += `<div class="bk-cd"><span>Cooldown room</span><span class="bk-bar"><i style="width:${Math.min(100, (used / total) * 100)}%${used > total ? ';background:#e07560' : ''}"></i></span><span>${used} / ${total}</span></div>`;
     if (used > total) h += `<div class="note warn">That's more than one booster cooldown holds (${total} half-hour slots). Take something off.</div>`;
     // the planner's kit, one press away
     let kit = null; try { kit = C.plannerNow().jump?.best || null; } catch (e) { /* planner not ready */ }
     if (kit?.items?.length) {
       const same = kit.items.every((p) => J.some((e) => e.name === p.name && e.qty >= p.n));
-      if (!same) h += `<div class="bk-sug"><span>🧭</span><span class="m"><b>Planner's kit</b><small>${esc(kit.items.map((p) => `${p.n}× ${p.name}`).join(' + '))}</small></span><button type="button" data-bk="usekit">Pin this kit</button></div>`;
+      if (!same) h += `<div class="bk-sug"><span>🧭</span><span class="m"><b>Planner's kit</b><small>${esc(kit.items.map((p) => `${p.n}× ${p.name}`).join(' + '))}</small></span><button type="button" data-bk="usekit">Use this kit</button></div>`;
     }
+    h += `<div class="row-btns" style="margin-top:8px"><button type="button" data-bk="build" class="${C.ui.bkBuild ? 'on' : ''}" aria-pressed="${!!C.ui.bkBuild}">✎ Build my own kit</button></div>`;
+    const kits = load('nt_kits', []);
+    if (kits.length) h += `<div class="bk-kits">${kits.map((k, i) => `<span class="bk-kit"><button type="button" data-bkkit="${i}" title="${esc(k.items.map((x) => `${x.qty}× ${x.name}`).join(' + '))}">${esc(k.name)}</button><button type="button" class="x" data-bkkitdel="${i}" aria-label="Delete kit ${esc(k.name)}">×</button></span>`).join('')}</div>`;
     h += '</div>';
+    if (C.ui.bkBuild) h += builder(J, have, cat, total);
     if (J.length) {
       h += `<h6>Order <span class="sub">· tonics first, sweets right before training</span></h6>`;
       h += J.map((e, i) => `<div class="bk-r" data-i="${i}"><span class="bk-n">${i + 1}</span>${ic('item', e.name, C.FALLBACK.potion)}<span class="m"><b${NT.itemTip.attr(e.name)}>${esc(e.name)}</b><small>${(have[e.name] || 0) >= e.qty ? `<span class="good">have ${have[e.name]}</span>` : `<span class="warn">have ${have[e.name] || 0} · to get ${e.qty - (have[e.name] || 0)}</span>`}${unitsOf(cat, e.name) ? ` · ${unitsOf(cat, e.name) * e.qty} slot${unitsOf(cat, e.name) * e.qty === 1 ? '' : 's'}` : ''}</small></span>
@@ -61,10 +65,32 @@
     }
     return h;
   }
+  /* ✎ Build my own kit: every booster the shops sell (the ones you own first), with how much cooldown each takes */
+  let draft = null;
+  function builder(J, have, cat, total) {
+    if (!draft) draft = Object.fromEntries(J.map((e) => [e.name, e.qty]));
+    const all = Object.keys(cat).filter((n) => unitsOf(cat, n) > 0);
+    if ((have[ELIXIR] || 0) > 0 || draft[ELIXIR]) all.push(ELIXIR);
+    if (!all.length) return '<div class="note">Open the shops once so NullTools knows which boosters exist and how much cooldown each takes.</div>';
+    const used = Object.entries(draft).reduce((a, [n, q]) => a + unitsOf(cat, n) * q, 0);
+    const row = (n) => { const u = n === ELIXIR ? 0 : unitsOf(cat, n), q = draft[n] || 0, own = have[n] || 0;
+      return `<div class="bk-r bb${q ? ' on' : ''}" data-bbn="${esc(n)}">${ic('item', n, C.FALLBACK.potion)}<span class="m"><b${NT.itemTip.attr(n)}>${esc(n)}</b><small>${esc(NT.items.shortEffect?.(cat[n] || {}) || '')}${u ? ` · ${u} slot${u === 1 ? '' : 's'} each` : n === ELIXIR ? ' · refills energy, keeps focus' : ''} · <span class="${own >= q ? '' : 'warn'}">have ${own}</span></small></span>
+        <span class="bk-q"><button type="button" data-bbq="-1" aria-label="One fewer"${q ? '' : ' disabled'}>−</button><b>${q}</b><button type="button" data-bbq="1" aria-label="One more">+</button></span></div>`; };
+    const owned = all.filter((n) => have[n] || draft[n]).sort((a, b) => unitsOf(cat, b) - unitsOf(cat, a));
+    const rest = all.filter((n) => !owned.includes(n)).sort((a, b) => unitsOf(cat, b) - unitsOf(cat, a));
+    return `<div class="bk-build"><div class="bk-hd"><b>Your own kit</b><span class="sub">${used} / ${total} cooldown slots</span></div>
+      <div class="bk-cd"><span class="bk-bar"><i style="width:${Math.min(100, (used / total) * 100)}%${used > total ? ';background:#e07560' : ''}"></i></span></div>
+      ${owned.map(row).join('') || '<div class="empty">You own no boosters yet. Pick from the shop list below.</div>'}
+      ${rest.length ? `<details class="bb-more"><summary>Boosters you don't own (${rest.length})</summary>${rest.map(row).join('')}</details>` : ''}
+      ${used > total ? `<div class="note warn">More than one booster cooldown holds. Take something off.</div>` : ''}
+      <div class="row-btns" style="margin-top:6px"><button type="button" data-bk="builduse" class="prim">Use as my next jump</button><button type="button" data-bk="buildclear">Clear</button></div>
+      <div class="lo-save"><input type="text" data-bkkitname maxlength="30" placeholder="Save as, e.g. Cheap kit" aria-label="Kit name"><button type="button" data-bk="buildsave">💾 Save kit</button></div></div>`;
+  }
+  const kitOrder = (items, cat) => { const el = items.filter((x) => x.name === ELIXIR); return [...items.filter((x) => x.name !== ELIXIR).sort((a, b) => unitsOf(cat, b.name) - unitsOf(cat, a.name)), ...el]; };
   function laterShelf(b, have) {
     if (!b.later.length) return '<div class="empty">Nothing set aside. Add items below that you plan to use later – sell advice will leave them alone.</div>';
     return b.later.map((e, i) => `<div class="bk-r" data-i="${i}">${ic('item', e.name, C.FALLBACK.item)}<span class="m"><b${NT.itemTip.attr(e.name)}>${esc(e.name)} ×${e.qty}</b><input class="bk-note" data-bknote placeholder="Why? (e.g. boss week)" value="${esc(e.note || '')}" aria-label="Note for ${esc(e.name)}"><small>${(have[e.name] || 0) >= e.qty ? '' : `<span class="warn">have ${have[e.name] || 0}</span>`}</small></span>
-      <span class="bk-q"><button type="button" data-bkq="-1" aria-label="One fewer">−</button><b>${e.qty}</b><button type="button" data-bkq="1" aria-label="One more">+</button></span><button type="button" data-bktojump title="Pin to the next happy jump">📍</button><button type="button" class="x" data-bkdel aria-label="Remove ${esc(e.name)}">×</button></div>`).join('');
+      <span class="bk-q"><button type="button" data-bkq="-1" aria-label="One fewer">−</button><b>${e.qty}</b><button type="button" data-bkq="1" aria-label="One more">+</button></span><button type="button" data-bktojump title="Move to the next happy jump">🍯</button><button type="button" class="x" data-bkdel aria-label="Remove ${esc(e.name)}">×</button></div>`).join('');
   }
   function saleShelf(b, have) {
     if (!b.sale.length) return '<div class="empty">Nothing marked for sale. Add items below and NullTools says where each one sells best.</div>';
@@ -86,10 +112,8 @@
     const b = getBank(), have = haveMap(), cur = C.ui.bkShelf || 'jump';
     let h = shelfTabs(b);
     h += cur === 'jump' ? jumpShelf(b, have) : cur === 'later' ? laterShelf(b, have) : saleShelf(b, have);
-    const names = Object.keys(have).sort();
-    h += `<div class="bk-add"><input list="nt-bk-names" placeholder="Add an item you own…" data-bkname aria-label="Item"><input type="number" min="1" value="1" data-bkn aria-label="How many">
-      <select data-bkto aria-label="Where">${SHELVES.map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${l}</option>`).join('')}</select><button type="button" data-bk="add">Add</button>
-      <datalist id="nt-bk-names">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist></div>`;
+    h += `<div class="bk-add"><span class="pk-w"><input placeholder="Add an item you own…" data-bkname aria-label="Item" autocomplete="off" role="combobox" aria-expanded="false"></span><input type="number" min="1" value="1" data-bkn aria-label="How many">
+      <select data-bkto aria-label="Where">${SHELVES.map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${l}</option>`).join('')}</select><button type="button" data-bk="add">Add</button></div>`;
     if (msg) h += `<div class="note">${esc(msg)}</div>`;
     return h + `<div class="note">Pinned and "later" items are reserved: sell advice and quick focus jumps leave them alone.</div>`;
   }
@@ -104,10 +128,29 @@
       else { let n = 1; try { n = C.plannerNow().jump?.best?.items?.find((p) => p.name === name)?.n || 1; } catch (er) { /* */ } addTo('jump', name, n); }
       redraw(true); return true;
     }
+    const bq = e.target.closest('[data-bbq]');
+    if (bq) { const n = bq.closest('[data-bbn]').dataset.bbn; draft = draft || {}; draft[n] = Math.max(0, (draft[n] || 0) + +bq.dataset.bbq); if (!draft[n]) delete draft[n]; redraw(true); return true; }
+    const kk = e.target.closest('[data-bkkit]');
+    if (kk) { const k = load('nt_kits', [])[+kk.dataset.bkkit]; if (k) { const b = getBank(); b.jump = k.items.map((x) => ({ ...x })); setBank(b); msg = `"${k.name}" is now your next jump.`; } redraw(true); return true; }
+    const kd = e.target.closest('[data-bkkitdel]');
+    if (kd) { const kits = load('nt_kits', []); const x = kits.splice(+kd.dataset.bkkitdel, 1)[0]; save('nt_kits', kits); msg = x ? `Deleted kit "${x.name}".` : ''; redraw(true); return true; }
+    const op = e.target.closest('[data-pkopt]');
+    if (op) { const box = op.closest('.bk-add'); const inp = box.querySelector('[data-bkname]'); inp.value = op.dataset.pkopt; box.querySelector('.pk-list')?.remove(); box.querySelector('[data-bkn]')?.focus(); return true; }
     const t = e.target.closest('[data-bk],[data-bkq],[data-bkmv],[data-bkdel],[data-bktojump]'); if (!t) return;
     const cur = C.ui.bkShelf || 'jump', b = getBank(), list = b[cur], i = +(t.closest('.bk-r')?.dataset.i ?? -1);
     msg = '';
     if (t.dataset.bk === 'start') { startRun(); return true; }
+    if (t.dataset.bk === 'build') { C.ui.bkBuild = !C.ui.bkBuild; draft = null; saveUi(); redraw(true); return true; }
+    if (t.dataset.bk === 'buildclear') { draft = {}; redraw(true); return true; }
+    if (t.dataset.bk === 'builduse' || t.dataset.bk === 'buildsave') {
+      const items = kitOrder(Object.entries(draft || {}).filter(([, q]) => q > 0).map(([name, qty]) => ({ name, qty })), catalogBy());
+      if (!items.length) { msg = 'Add at least one booster with +.'; redraw(true); return true; }
+      if (t.dataset.bk === 'builduse') { b.jump = items; setBank(b); C.ui.bkBuild = false; draft = null; saveUi(); msg = 'Your kit is now the next jump.'; }
+      else { const name = (C.body.querySelector('[data-bkkitname]')?.value || '').trim().slice(0, 30) || `Kit ${load('nt_kits', []).length + 1}`;
+        const kits = load('nt_kits', []), i = kits.findIndex((k) => k.name.toLowerCase() === name.toLowerCase());
+        if (i >= 0) kits[i].items = items; else kits.push({ name, items }); save('nt_kits', kits); msg = `Saved kit "${name}". Press it any time to make it your next jump.`; }
+      redraw(true); return true;
+    }
     if (t.dataset.bk === 'usekit') {
       const kit = C.plannerNow().jump?.best; if (!kit) return true;
       const keep = b.jump.filter((x) => !kit.items.some((p) => p.name === x.name));
@@ -133,15 +176,36 @@
     else if (t.hasAttribute('data-bktojump')) { const x = list.splice(i, 1)[0]; setBank(b); addTo('jump', x.name, x.qty); redraw(true); return true; }
     setBank(b); redraw(true); return true;
   });
+  /* the item picker: icons, how many you own, grouped like the game's Inventory tabs */
+  const GROUPS = [['consumable', 'Consumables'], ['resource', 'Materials'], ['material', 'Loot'], ['tool', 'Tools'], ['weapon', 'Weapons'], ['armor', 'Armour'], ['special', 'Special'], ['', 'Other']];
+  function pickerHtml(q) {
+    const inv = load(KEYS.inventory)?.items || [], seen = {}, by = {};
+    for (const it of inv) { if (seen[it.name]) { seen[it.name].qty += it.qty || 0; continue; } seen[it.name] = { ...it, qty: it.qty || 0 }; }
+    const ql = q.trim().toLowerCase();
+    for (const it of Object.values(seen)) { if (ql && !it.name.toLowerCase().includes(ql)) continue; const g = GROUPS.some(([k]) => k === it.type) ? it.type : ''; (by[g] ||= []).push(it); }
+    const html = GROUPS.filter(([k]) => by[k]).map(([k, l]) => `<div class="pk-g">${l}</div>` + by[k].sort((a, b) => a.name.localeCompare(b.name)).map((it) =>
+      `<button type="button" class="pk-o" role="option" data-pkopt="${esc(it.name)}">${ic('item', it.name, it.icon || C.FALLBACK.item)}<span class="pn">${esc(it.name)}</span><small>×${fmtNum(it.qty)}</small></button>`).join('')).join('');
+    return `<div class="pk-list" role="listbox">${html || '<div class="empty">Nothing you own matches.</div>'}</div>`;
+  }
+  function showPicker(inp) {
+    const w = inp.closest('.pk-w'); w.querySelector('.pk-list')?.remove();
+    w.insertAdjacentHTML('beforeend', pickerHtml(inp.value)); inp.setAttribute('aria-expanded', 'true'); NT.ICONS?.iconize(w);
+  }
+  onBody.input.push((e) => { if (e.target.matches?.('[data-bkname]')) showPicker(e.target); });
+  document.addEventListener('focusin', (e) => {
+    const t = e.composedPath?.()[0]; if (!t?.matches?.('[data-bkname]')) { C.body?.querySelectorAll('.pk-list').forEach((x) => { if (!x.contains(t)) { x.remove(); } }); return; }
+    showPicker(t);
+  });
   onBody.change.push((e) => {
     const n = e.target.closest('[data-bknote]'); if (!n) return;
     const b = getBank(), i = +n.closest('.bk-r').dataset.i; if (b.later[i]) { b.later[i].note = n.value.trim().slice(0, 60); setBank(b); }
   });
-  // the 📍 Pin button on boosters in the Bag view
+
+  // 🍯 Jump on boosters in the Bag: marks an item for your next happy jump (Items › Bank). Not the game's 📍 pack pin.
   C.bankPinBtn = (name) => {
     ensureCss();
     const on = getBank().jump.find((x) => x.name === name);
-    return `<button type="button" data-bkpin="${esc(name)}" class="${on ? 'on' : ''}" aria-pressed="${!!on}" title="${on ? 'Pinned to your next happy jump – press to unpin' : 'Pin to your next happy jump (Items › Bank)'}">📍 ${on ? 'Pinned ' + on.qty : 'Pin'}</button>`;
+    return `<button type="button" data-bkpin="${esc(name)}" class="jp${on ? ' on' : ''}" aria-pressed="${!!on}" title="${on ? `In your next happy jump plan (${on.qty}) – press to take it out` : 'Add to your next happy jump plan (Items › Bank)'}">🍯 ${on ? `In jump ×${on.qty}` : 'Jump'}</button>`;
   };
 
   /* =====================================================================
@@ -254,6 +318,20 @@
   Object.assign(C, { renderBankTab, drawJumpHelper: drawHelper });
 
   const JH_CSS = `
+  button.jp{border-style:dashed !important;color:#c9a6e8 !important;border-color:#7d5aa0 !important;background:transparent !important} button.jp.on{border-style:solid !important;background:rgba(150,100,200,.16) !important;color:#e2ccf5 !important}
+  .bk-kits{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px} .bk-kit{display:inline-flex;border:1px solid #6b5432;border-radius:6px;overflow:hidden} .bk-kit button{border:0 !important;border-radius:0 !important;background:#2a2017;color:#f0d08a;font:inherit;font-size:12px;padding:3px 8px;cursor:pointer} .bk-kit button.x{color:#9c8b6c;padding:3px 6px;border-left:1px solid #4a3a25 !important}
+  .bk-build{border:1px dashed #9b7433;border-radius:10px;padding:8px 9px;margin-bottom:8px} .bk-build .bk-hd{display:flex;justify-content:space-between;align-items:baseline}
+  .bk-r.bb{opacity:.75} .bk-r.bb.on{opacity:1} details.bb-more summary{cursor:pointer;font-size:12px;color:#9c8b6c;padding:6px 0}
+  .bk-build .prim{background:#4a3818 !important;border-color:#d9a441 !important}
+  .lo-save{display:flex;gap:5px;margin-top:6px} .lo-save input{flex:1;min-width:0;background:#1a140f;color:#e9dcc4;border:1px solid #5e4a2c;border-radius:5px;padding:3px 6px;font:inherit;font-size:12.5px}
+  .lo-save button{background:#3a2c1c;border:1px solid #6b5432;color:#e3c17a;border-radius:5px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+  .pk-w{position:relative;flex:1;min-width:0;display:flex} .pk-w input{flex:1;min-width:0}
+  .pk-list{position:absolute;left:0;right:-120px;top:calc(100% + 3px);z-index:9;max-height:260px;overflow:auto;background:#1e1712;border:1px solid #9b7433;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,.6);padding:4px 0}
+  .w.mob .pk-list{top:auto;bottom:calc(100% + 3px);right:auto;width:calc(100vw - 40px);max-height:45vh}
+  .pk-g{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#9c8b6c;padding:6px 10px 2px}
+  .pk-o{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;color:#e9dcc4;font:inherit;font-size:12.5px;text-align:left;padding:4px 10px;cursor:pointer} .pk-o:hover,.pk-o:focus-visible{background:#3b2f1c;outline:0}
+  .bk-add .pk-o{background:none;border:0;border-radius:0;color:#e9dcc4;font-size:12.5px;padding:4px 10px} .bk-add .pk-o:hover{background:#3b2f1c}
+  .pk-o .pn{flex:1;min-width:0} .pk-o small{color:#9c8b6c} .pk-o img.ic{width:20px;height:20px}
   .bk-dr{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}
   .bk-dr button{border:1px solid #5e4a2c;border-radius:8px 8px 3px 3px;padding:6px 7px 7px;background:linear-gradient(#2f251b,#211912);color:#e9dcc4;font:inherit;text-align:left;cursor:pointer;position:relative}
   .bk-dr button:after{content:"";position:absolute;left:38%;right:38%;bottom:3px;height:3px;border-radius:2px;background:#5e4a2c}

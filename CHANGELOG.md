@@ -2,6 +2,14 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.40.0
+- **Know where you are.** The Bag now says it loudly: a red banner when you're outside Nullvald ("only your travel pack is with you", and storage is greyed out), and an amber one in the city when your travel pack is empty.
+- **Saved loadouts you can find and use.** Name a loadout when you save it (for example *Foraging* or *Fighting*). All of them are listed under **Loadouts** at the top of the Bag: **Load** fills in the amounts, **🎒 Pack it** packs everything in one press, × deletes it. Tools and weapons can be part of a loadout too: tick **take** next to them. Your old loadout becomes "My loadout".
+- **Fold the Bag.** Press a heading (Loadouts, Consumables, Tools, Weapons & armour) to fold it away; NullTools remembers. Each item is one line where it fits, and the long explanation moved behind ⓘ.
+- **Happy jump marks look different from travel pins.** Boosters in your jump plan now show a purple **🍯 In jump ×11** button (dashed **🍯 Jump** when they're not). The game's own pin on packed items is now called **📍 Keep packed**.
+- **Build your own happy jump kit.** Items › Bank → Next jump → **✎ Build my own kit**: every booster the shops sell (yours first) with + and −, and how much of the booster cooldown it fills. **Use as my next jump**, or **Save kit** with a name; saved kits sit in the tray, one press to use.
+- **A better item picker.** "Add an item you own" opens a list with item pictures, how many you have, and the same groups as the game's Inventory (Consumables, Materials, Loot, Tools, Weapons, Armour). Type to filter.
+
 ## 0.39.0
 - **No more "move on" too early.** NullTools only says *Move on to the next hunting ground* when you win 80% or more against every monster of your current ground that it has numbers for. Otherwise it shows **Coming up** and names what still stands in the way (for example "Bandit Captain ~69% win, Goblin Raid Leader ~7% win: train until you win 80%+"). When it hasn't seen enough of the monsters yet, it says so instead of guessing.
 - **Shortcuts on Now.** The four big energy / courage / health / focus tiles are gone by default (the game's top bar already shows them). In their place: your **most used** pages (counted as you play) and **Travel** buttons for the hunting grounds you're strong enough for, with the walk time. A Travel button opens the Hunting Grounds page with that place marked; you still press the game's own Travel. Want the tiles back? ✎ Customise → Cards on Now.

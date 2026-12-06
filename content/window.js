@@ -167,7 +167,7 @@
   a.pl .up{font-size:11px;font-weight:600;color:#d6aa55}
   .kv.bag{align-items:flex-start} .kv.bag > span:first-child{display:flex;align-items:flex-start} .kv .nm{color:#e9dcc4;font-weight:500}
   .w.wide{width:350px} .kv.bag .row-btns{flex-wrap:nowrap}
-  .kv.bag{flex-wrap:wrap;row-gap:4px} .kv.bag>span:first-child{flex:1 1 100%} .kv.bag>.row-btns{margin-left:auto}
+  .kv.bag{flex-wrap:wrap;row-gap:4px} .kv.bag>span:first-child{flex:1 1 150px;min-width:0} .kv.bag>.row-btns{margin-left:auto}
   .pkg{display:inline-flex;align-items:center;border:1px solid #5e4a2c;border-radius:6px;overflow:hidden;background:#1a140f} .pkg .pkl{font-size:11px;color:#9c8b6c;padding:0 4px 0 6px;white-space:nowrap}
   .pkg input.q{border:0;border-left:1px solid #3d3020;border-radius:0;width:40px;text-align:center} .pkg button{border:0 !important;border-left:1px solid #5e4a2c !important;border-radius:0 !important}
   input.q{width:44px;background:#1a140f;color:#e9dcc4;border:1px solid #5e4a2c;border-radius:5px;padding:2px 4px;font:inherit;font-size:12.5px}
@@ -236,6 +236,14 @@
   .sc-g{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px}
   .sc{display:flex;align-items:center;gap:5px;min-width:0;padding:6px 8px;border:1px solid #4a3a25;border-radius:7px;background:rgba(0,0,0,.22);color:#e9dcc4;text-decoration:none;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sc:hover{border-color:#d9a441;color:#f0d08a} .sc .ni{width:15px;height:15px;flex:none} .sc small{margin-left:auto;font-size:10.5px;color:#9c8b6c}
+  .bnr{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:8px;margin-bottom:8px;font-size:12.5px;line-height:1.35}
+  .bnr b{font-size:13.5px} .bnr.out{background:rgba(224,117,96,.16);border:1px solid #e07560;color:#f3c3b8} .bnr.out b{color:#ffb4a3}
+  .bnr.warnp{background:rgba(224,160,58,.14);border:1px solid #e0a03a;color:#ecd3a4} .bnr.warnp b{color:#f0c66e}
+  h6.bf{padding-left:0} h6.bf::before{display:none} .bf-b{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;padding:0 0 0 2px;color:inherit;font:inherit;cursor:pointer;text-align:left}
+  .bf-b:hover{color:#f0d08a} .bf-c{display:inline-block;width:12px;color:var(--cc,#d6aa55);font-size:11px}
+  .kv.dim{opacity:.5} .kv.lo{align-items:flex-start} .kv.lo .row-btns{flex-wrap:nowrap} .kv.lo>span:first-child{display:flex;flex-direction:column;min-width:0}
+  .tk{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;color:#b9a888;cursor:pointer;margin-right:2px} .tk input{accent-color:#d9a441}
+  .bag-foot{margin-top:8px;padding-top:8px;border-top:1px solid #3d3020}
   .sc-g.sc-t{grid-template-columns:repeat(2,1fr)} .sc .scn{min-width:0;overflow:hidden;text-overflow:ellipsis} .sc.at{border-color:#8a6a2a} .sc.at small{color:#8fd16f}
   .w.mob .sc{min-height:40px}
   .chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
@@ -684,7 +692,7 @@
     updateChrome();
     C.win.querySelector('.ebar').style.display = C.edit ? '' : 'none';
     if (C.edit) { const html = customiseHtml(); if (html !== lastHtml) { C.body.innerHTML = html; lastHtml = html; self.NT.ICONS?.iconize(C.body); } return; }
-    if (!force && (ui.tab === 'loot' || ui.tab === 'bag') && C.root.activeElement) return; // don't interrupt the dropdown / typing
+    if (!force && (ui.tab === 'loot' || ui.tab === 'bag' || ui.tab === 'bank') && C.root.activeElement) return; // don't interrupt the dropdown / typing
     const render = { mygoals: C.renderGoalsTab, planner: C.renderPlannerTab, track: C.renderTrackTab, bag: C.renderBagTab, bank: C.renderBankTab, meters: C.renderMeters, missions: C.renderMissionsTab, items: C.renderItemsTab,
       deeds: C.renderDeedsTab, loot: C.renderLoot, market: C.renderMarketTab, stats: C.renderStatsTab }[ui.tab];
     const html = render ? render() : settingsHtml(ui.tab);
