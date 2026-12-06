@@ -8,7 +8,9 @@
 # Signing: when the repository secrets AMO_JWT_ISSUER and AMO_JWT_SECRET are
 # set, the package is signed by addons.mozilla.org on the "unlisted" channel
 # (self-distribution, no store listing) and the signed .xpi is attached.
-# Without them, only the unsigned build is attached. See docs/firefox-signing.md.
+# Without them, only the unsigned build is attached. If signing fails or Mozilla
+# holds the upload for a manual review (no signed file within 10 minutes), the
+# release is still created with the unsigned build. See docs/firefox-signing.md.
 
 name: Firefox release
 
@@ -72,6 +74,8 @@ jobs:
       - name: Sign on addons.mozilla.org (unlisted)
         id: sign
         if: steps.v.outputs.exists == 'false'
+        # A slow review or a refused upload must not stop the release.
+        continue-on-error: true
         env:
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
@@ -88,7 +92,7 @@ jobs:
             --source-dir dist/src \
             --artifacts-dir dist/signed \
             --channel unlisted \
-            --approval-timeout 1800000
+            --approval-timeout 600000
           signed=$(ls dist/signed/*.xpi | head -n1)
           cp "$signed" "dist/nulltools-firefox-$v-signed.xpi"
           echo "signed=dist/nulltools-firefox-$v-signed.xpi" >> "$GITHUB_OUTPUT"
@@ -99,6 +103,9 @@ jobs:
           v="${{ steps.v.outputs.version }}"
           mv "dist/nulltools-firefox-$v.xpi" "dist/nulltools-firefox-$v-unsigned.xpi"
           files=("dist/nulltools-firefox-$v-unsigned.xpi")
+          if [ "${{ steps.sign.outcome }}" != "success" ]; then
+            echo "::warning::Signing did not finish (AMO review pending or upload refused). Releasing the unsigned build; attach the signed .xpi from AMO later."
+          fi
           if [ -n "${{ steps.sign.outputs.signed }}" ]; then
             # The signed build is the one people install; the unsigned one stays for Firefox Nightly / testing.
             mv "${{ steps.sign.outputs.signed }}" "dist/nulltools-firefox-$v.xpi"

@@ -22,7 +22,7 @@ The push changes `manifest.json`, which starts the **Firefox release** workflow.
 
 1. skips the run if a release `vX.Y.Z` already exists;
 2. builds the package with `python3 tools/build_firefox.py`;
-3. if the AMO secrets are set, uploads it to AMO with `web-ext sign --channel unlisted` and waits for the signed file (up to 30 minutes);
+3. if the AMO secrets are set, uploads it to AMO with `web-ext sign --channel unlisted` and waits for the signed file (up to 10 minutes);
 4. creates the GitHub release `vX.Y.Z` with the CHANGELOG entry as release notes and attaches:
    - `nulltools-firefox-X.Y.Z.xpi`: the signed build, for release Firefox and Firefox for Android;
    - `nulltools-firefox-X.Y.Z-unsigned.xpi`: the unsigned build, for Firefox Nightly / Developer Edition or for testing.
@@ -34,7 +34,7 @@ You can also start it by hand: **Actions → Firefox release → Run workflow**.
 ## Good to know
 
 - **Every signed upload needs a new version number.** AMO refuses a version it has already seen, even if the first upload failed after it was received. If signing fails, fix the problem, bump to the next patch version and push again.
-- **If signing times out**, the upload is usually still being processed. Download the signed file from the AMO Developer Hub (*My Add-ons → NullTools → Manage Status & Versions*) and attach it to the release by hand, or delete the release and run the workflow again with a new version.
+- **If signing times out or fails**, the release is still created, with only the unsigned build, and the run shows a warning. Mozilla sometimes holds an upload for a manual review (status *Self, Awaiting Review* in *My Add-ons → NullTools → Manage Status & Versions*), which can take days. Once it is approved, download the signed file there and attach it to the release by hand as `nulltools-firefox-X.Y.Z.xpi`.
 - **Validation errors** from AMO appear in the workflow log. You can check a build locally first with `npx web-ext lint --source-dir <unzipped build>`.
 - **No automatic updates.** Unlisted builds installed from a file don't update themselves. Users install the new `.xpi` from the release page. Listing the add-on publicly on AMO (the *listed* channel, which goes through Mozilla's review) would give one-tap installs and auto-updates on Android; that can be done later with the same id.
 
