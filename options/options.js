@@ -1,6 +1,8 @@
 /* NullTools – settings page */
 const { KEYS, mergeCfg } = NT;
 let cfg;
+// v0.42: the preview beside the settings (its styles go in before the theme rewrites the page's stylesheets)
+document.head.insertAdjacentHTML('beforeend', `<style>${NT.preview.CSS}</style>`);
 
 const getPath = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
 const setPath = (o, p, v) => { const ks = p.split('.'); const last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; };
@@ -100,3 +102,27 @@ document.getElementById('clear').addEventListener('click', async (e) => {
 });
 
 init().then(markPreset);
+
+/* v0.42 preview: pointing at a setting shows what it changes; a feature shows a sample of what it adds and where */
+const esc = NT.esc;
+let pvKey = null;
+function drawPreview(row) {
+  const P = NT.preview, box = document.getElementById('pva'); if (!box) return;
+  const el = row && row.querySelector('[data-ui],[data-k]'), pre = row && (row.dataset.preset ? row : null);
+  const uiKey = el?.dataset.ui, k = el?.dataset.k;
+  const key = pre ? 'pre:' + pre.dataset.preset : uiKey || k || '';
+  if (key === pvKey && box.innerHTML) return; pvKey = key;
+  document.querySelectorAll('.pvon').forEach((x) => x.classList.remove('pvon')); if (row && key) row.classList.add('pvon');
+  const look = (L) => `<div class="pvwhat">◎ <span>${esc(L ? L[1] : 'Point at a setting to see what it changes. Look settings change this page too, as you pick.')}</span></div>${P.sample('now')}`;
+  let where = 'in your current look', body;
+  if (uiKey) body = look(P.LOOK[uiKey]);
+  else if (pre) { where = 'one item\'s sell advice'; body = `<div class="pvwhat">◎ <span>${esc(P.MARKET[pre.dataset.preset] || '')}</span></div>${P.sample('items')}`; }
+  else if (k && P.FEAT[k]) { const f = P.FEAT[k]; where = 'on ' + f[0]; body = `<div class="pvwhat">◎ <span>${esc(f[1])}</span></div><div data-hl="feat">${f[2]}</div>`; }
+  else body = look(null);
+  box.innerHTML = `<div class="pvhd"><b>Preview</b><small>${esc(where)}</small></div><div class="pvbd" ${uiKey ? `data-hl="${esc(uiKey)}"` : ''}>${body}</div>`;
+  NT.ICONS?.iconize(box);
+}
+const pvRow = (e) => e.target.closest?.('.opt, .pre');
+document.addEventListener('mouseover', (e) => { const r = pvRow(e); if (r) drawPreview(r); });
+document.addEventListener('focusin', (e) => { const r = pvRow(e); if (r) drawPreview(r); });
+drawPreview(null);

@@ -77,7 +77,7 @@
         const [, tl, , tc] = self.NT.items.TIERS.find((t) => t[0] === a.tier);
         const best = Math.floor(pi.plan(1).each);
         const uses = a.uses.length ? 'Used for: ' + [...new Set(a.uses.map((u) => u.use))].slice(0, 5).join(', ') : tl;
-        tierHtml = `<span${self.NT.itemTip.attr(it.name, id)} style="${pillCss};border-color:${tc};color:#1d1712;background:${tc};font-weight:700">${a.tier}</span>` + (C.ui.tags === false ? '' :
+        tierHtml = `<span${self.NT.itemTip.attr(it.name, id)} style="${pillCss};border-color:${tc};color:#1d1712;background:${tc};font-weight:700">${a.tier}</span>` + ((C.ui.tags === false || C.ui.tags === 'nt') ? '' :
           pill(a.label + (a.sell && best ? ` (~${G(best * a.sell)})` : ''), a.sell ? (a.tier === 'C' ? '#e07560' : '#e0a03a') : '#8fd16f', a.why.length ? 'Keeping for ' + a.why.join('; ') : tl));
       }
       if (mv == null && !(pi.p && (pi.p.cheapest || pi.p.buyOrder))) {
@@ -95,7 +95,7 @@
             pill(`${a.sold7}/wk`, a.flags.includes('slow') ? '#e0a03a' : '#9c8b6c', 'Units sold on the Marketplace in the last 7 days') : '') +
           (a && a.phantom ? pill(`⚠ ask ${G(a.ask)} not real`, '#e07560', 'The cheapest listing is far above anything that has actually sold. Treat it as a hopeful or false listing, not a price.') : '') +
           (a && !proven && !a.phantom && a.fair ? pill(`${a.sold7}/wk · rarely sells`, '#e0a03a', `Only ${a.sold7} sold in 7 days, so a listing may sit for a long time`) : '') +
-          (routeQty > 0 && C.ui.tags !== false ? routePills(pi, routeQty, it.equipped) : '') +
+          (routeQty > 0 && C.ui.tags !== false && C.ui.tags !== 'nt' ? routePills(pi, routeQty, it.equipped) : '') +
           (routeQty > 1 && pl.total ? pill(`×${routeQty} ≈ ${G(pi.plan(routeQty).total)}`, '#f0d08a', 'What the whole stack realistically brings') : '') +
           ` <a href="${abs('market?view=' + id)}" style="font-size:12px;color:#e3c17a">Market ↗</a>`;
       }

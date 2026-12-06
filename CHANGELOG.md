@@ -2,6 +2,15 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.42.0
+- **A tidier Items page in the Library.** One line per item: picture, name, stage, how many you have, the advice (Keep / List N / Merchant / Use) and what it's worth. Press a line to open its details on the right (a sheet from the bottom on phones): why that advice, what it makes, prices and the actions. Filters are small buttons at the top (Owned, Tier, Stage, Tracked), and each tier can be folded away.
+- **See what a setting does before you pick it.** Settings in the window now has a preview next to it (a foldable strip on phones): point at a setting and the part it changes lights up in a small copy of the window. The All settings page has the same preview on the right, and pointing at a feature shows a sample of what it adds in the game.
+- **Customise does much more.** ✎ Customise now has four tabs:
+  - **Layout:** start from Everything, Minimal, Hunter or Trader (with Undo), rename sections and views, pick a section icon, move a view to another section, and choose which view the window opens on.
+  - **Now:** per card options. Next up shows 1, 3 or 5 suggestions with or without the why line; pick which shortcuts are always shown and how many; chips on one line; training as a line or a card.
+  - **Window:** side rail with icons and names, icons only or names only; badges as numbers, dots or off; item tags on game pages and in NullTools, only in NullTools, or off.
+  - **Share:** the layout code, as before. Using someone's code now keeps your own main goal.
+
 ## 0.41.0
 - **One main goal instead of a priority list.** Goals › My goals now asks what you're working toward: **Reach the next hunting ground**, **Reach a level** (pick the level) or **Save gold for something** (an amount and what it's for). NullTools spells out the plan: XP or gold still to go, the best monster for it, and about how many days it takes. Now and Plan put what serves your goal first.
 - **Where gold buys the most training.** Goals › My goals compares a happy jump every day, the next Training Hall programme and the next two homes: how much more training a day each one gives, what it costs (homes: price minus the 75% you get back for your current home, plus daily upkeep) and the gold per extra session over 30 days. The best value is marked, and **Save for it** makes it your goal.

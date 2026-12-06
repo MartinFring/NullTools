@@ -11,14 +11,17 @@
     const card = {}; let h = '';
     if (C.cfg.mods.planner !== false) {
       try {
-        const r = plannerNow().recs[0];
+        const recs = plannerNow().recs; const r = recs[0]; const no = C.nowOpt ? C.nowOpt('next') : { n: 1, why: true };
         if (r) {
           const tl = r.link === 'tool' || r.link === 'tierlist';
           const href = tl ? '#' : abs(r.link || '');
           const dest = r.where || { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[r.link] || (tl ? 'NullTools' : 'it');
           const rp = self.NT.planner.recParts(r, { noCat: true, full: true });
-          card.next = `<div class="nextup" data-cat="${esc(r.cat)}">${rp.icon}<div class="pm"><small class="up">Next up · ${esc(self.NT.planner.CAT[r.cat] || '')}</small>${rp.title}${rp.why}
-            <a class="go" href="${esc(href)}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''}>Go to ${esc(dest)} →</a></div>${C.rxBtn ? C.rxBtn(r) : ''}</div>`;
+          // ✎ Customise → Now: 1, 3 or 5 suggestions, with or without the why line
+          const more = recs.slice(1, Math.max(1, no.n || 1)).map((x) => { const xl = x.link === 'tool' || x.link === 'tierlist';
+            return `<a href="${esc(xl ? '#' : abs(x.link || ''))}" ${xl ? `data-tl="${x.link === 'tool' ? 'tools' : 'materials'}"` : ''}>${esc(x.title || '')}<small>${esc(self.NT.planner.CAT[x.cat] || '')}</small></a>`; }).join('');
+          card.next = `<div class="nextup" data-cat="${esc(r.cat)}">${rp.icon}<div class="pm"><small class="up">Next up · ${esc(self.NT.planner.CAT[r.cat] || '')}</small>${rp.title}${no.why === false ? '' : rp.why}
+            <a class="go" href="${esc(href)}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''}>Go to ${esc(dest)} →</a></div>${C.rxBtn ? C.rxBtn(r) : ''}</div>${more ? `<div class="nx-more">${more}</div>` : ''}`;
         }
       } catch (e) { /* planner optional */ }
     }
@@ -47,11 +50,12 @@
     chips.push(`<a class="chip" href="#" data-gotab="bag">🎒 Pack ${pk?.slots ? `${pk.used}/${pk.slots}` : '–'}</a>`);
     const bst = s.cds?.booster; const bLeft = bst?.end ? Math.max(0, bst.end - t) : 0;
     if (bLeft) chips.push(`<a class="chip" href="${abs('inventory')}">🍯 Boosters: ${fmtDur(bLeft)}</a>`);
-    card.chips = `<div class="chips">${chips.join('')}</div>`;
+    card.chips = C.nowOpt?.('chips').size === 'line' ? `<div class="chipline">${chips.map((c) => c.replace(/ class="chip[^"]*"/, '')).join(' · ')}</div>` : `<div class="chips">${chips.join('')}</div>`;
     if (C.cfg.mods.focus && (s.bars.energy || s.bars.focus)) {
       const e = s.bars.energy ? projectBar(s.bars.energy, t) : null, f = s.bars.focus ? projectBar(s.bars.focus, t) : null;
       const q = fmtDur(nextQuarterHour(t) - t);
-      card.train = f && f.over > 0
+      if (C.nowOpt?.('train').size === 'card' && !(f && f.over > 0)) card.train = `<a class="traincard" href="${abs('training-hall')}"><b>🏋 Training</b>${e ? `<span>${Math.floor(e.cur / 5)}<small>sessions</small></span>` : ''}${f ? `<span>${f.cur}/${s.bars.focus.max}<small>focus</small></span>` : ''}<span>${q}<small>sweets fade in</small></span></a>`;
+      else card.train = f && f.over > 0
         ? `<div class="trainline warn">🏋 <b>Train now</b> · +${f.over} bonus focus fades in ${q}</div>`
         : `<a class="trainline" href="${abs('training-hall')}"><b>Training</b> · ${e ? Math.floor(e.cur / 5) + ' sessions' : ''}${f ? ` · focus ${f.cur}/${s.bars.focus.max}` : ''} · sweets fade in ${q}</a>`;
     }
@@ -74,12 +78,17 @@
     const v = load('nt_visits', {});
     const top = Object.entries(v).filter(([k]) => PAGES[k]).sort((a, b) => b[1] - a[1]).map(([k]) => k);
     for (const k of DEFAULT_SC) if (!top.includes(k)) top.push(k);
+    const o = C.nowOpt ? C.nowOpt('shortcuts') : { n: 6, travel: true, pin: [] };
+    // pages the player pinned in ✎ Customise come first, then the most used ones up to the chosen number
+    const pins = (o.pin || []).filter((k) => PAGES[k]);
+    const list = [...pins, ...top.filter((k) => !pins.includes(k)).slice(0, o.n ?? 6)];
     const B = self.NT_BESTIARY; const lvl = s.level || 1; const here = load('nt_here', null);
     const open = B.REGIONS.filter((r) => r.min <= lvl).slice(-3);   // where you're strong enough to go: the newest three
     const reg = open.map((r) => { const node = B.NODE[r.name]; const m = B.TRAVEL_MIN[r.name]; const short = r.name.replace(/^(The |Nullvald )/, ''); const at = here && here.node === node;
       return `<a class="sc tr${at ? ' at' : ''}" href="${esc(abs('hunting-grounds') + '#nt-go=' + node)}" title="${esc(`${r.name} · monsters Lv ${r.min}–${r.max}${m ? ` · ${m} min on foot from the city` : ' · no travel time'}`)}">🧭 <span class="scn">${esc(short)}</span><small>${at ? 'you’re here' : m ? m + ' min' : 'no walk'}</small></a>`; }).join('');
-    return `<div class="scs"><div class="sc-h">Most used</div><div class="sc-g">${top.slice(0, 6).map((k) => `<a class="sc" href="${esc(abs(k))}">${PAGES[k][0]} ${esc(PAGES[k][1])}</a>`).join('')}</div>
-      <div class="sc-h">Travel <span>opens the map with the place marked</span></div><div class="sc-g sc-t">${reg}</div></div>`;
+    if (!list.length && !o.travel) return '';
+    return `<div class="scs">${list.length ? `<div class="sc-h">${pins.length && !o.n ? 'Shortcuts' : 'Most used'}</div><div class="sc-g">${list.map((k) => `<a class="sc" href="${esc(abs(k))}">${PAGES[k][0]} ${esc(PAGES[k][1])}</a>`).join('')}</div>` : ''}
+      ${o.travel ? `<div class="sc-h">Travel <span>opens the map with the place marked</span></div><div class="sc-g sc-t">${reg}</div>` : ''}</div>`;
   }
 
   Object.assign(C, { renderMeters });

@@ -84,6 +84,17 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-creset]')) { calcState().sweets = {}; calcSave(); render(); }
 });
 $('#own').addEventListener('change', () => render());
+// Items view: pick a line to open its details, fold tier headings, the filter pills
+document.addEventListener('click', (e) => {
+  if (view !== 'materials') return;
+  if (!e.target.closest('details.pop')) { popOpen = null; document.querySelectorAll('details.pop[open]').forEach((d) => d.removeAttribute('open')); }
+  if (e.target.closest('[data-ownp]')) { $('#own').checked = !$('#own').checked; render(); return; }
+  const f = e.target.closest('[data-tfold]'); if (f) { const t = f.dataset.tfold; tFold.has(t) ? tFold.delete(t) : tFold.add(t); try { localStorage.setItem('nt_tfold', JSON.stringify([...tFold])); } catch (er) {} render(); return; }
+  if (e.target.closest('[data-iclose]')) { selItem = null; render(); return; }
+  const r = e.target.closest('[data-isel]'); if (r) { selItem = selItem === r.dataset.isel ? null : r.dataset.isel; render(); document.querySelector(`[data-isel="${CSS.escape(selItem || r.dataset.isel)}"]`)?.focus({ preventScroll: true }); return; }
+});
+document.addEventListener('toggle', (e) => { const d = e.target; if (d.matches?.('details.pop')) { if (d.open) { popOpen = d.dataset.pop; document.querySelectorAll('details.pop[open]').forEach((o) => o !== d && o.removeAttribute('open')); } else if (popOpen === d.dataset.pop) popOpen = null; } }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && view === 'materials' && selItem) { selItem = null; render(); } });
 
 async function load() {
   data = await chrome.storage.local.get(null);
@@ -124,7 +135,10 @@ function sellValueFn() {
 }
 function priceByName() { const m = {}; for (const p of Object.values(data[KEYS.prices] || {})) if (p?.name) m[p.name] = p; return m; }
 
-/* ---------- materials view ---------- */
+/* ---------- materials view (v0.42: one line per item, details on the side) ---------- */
+let selItem = null, popOpen = null;
+const tFold = new Set((() => { try { return JSON.parse(localStorage.getItem('nt_tfold') || '[]'); } catch (e) { return []; } })());
+let matRows = [];
 function renderMaterials() {
   const inv = data[KEYS.inventory];
   const prices = priceByName();
@@ -137,22 +151,30 @@ function renderMaterials() {
     return { ...x, p, net: mv != null ? Math.floor(mv * (1 - tax)) : null, mer: merchantPrice(p, x.inv), adv: x.inv ? NT.items.advise(x.inv, cfg) : null };
   });
 
-  let sellCount = 0, sellBest = 0, sellAsk = 0, kinds = 0, keepKinds = 0, listKinds = 0;
+  let sellCount = 0, sellBest = 0, kinds = 0, keepKinds = 0, listKinds = 0;
   for (const x of items) {
     if (!x.adv) continue;
-    if (x.adv.sell && x.inv.tradable !== false) { kinds++; sellCount += x.adv.sell; const pl = NT.sellPlan(x.p, x.inv, cfg, x.adv.sell); sellBest += pl.total; sellAsk += (x.mer || 0) * x.adv.sell; if (pl.listQty) listKinds++; }
+    if (x.adv.sell && x.inv.tradable !== false) { kinds++; sellCount += x.adv.sell; const pl = NT.sellPlan(x.p, x.inv, cfg, x.adv.sell); x.plan = pl; sellBest += pl.total; if (pl.listQty) listKinds++; }
     else if (x.adv.keep) keepKinds++;
   }
+  $('#sum').className = 'sum slim';
   $('#sum').innerHTML = inv?.items?.length
-    ? `<div><i>Safe to sell</i><b>${sellCount}</b> <span class="muted">items · ${kinds} kinds</span></div>
-       <div><i>Realistic value</i><b style="color:var(--gold2)">${fmtNum(sellBest)}g</b> <span class="muted">· ${fmtNum(sellAsk)}g if all to merchants${listKinds ? ` · ${listKinds} kind${listKinds > 1 ? 's' : ''} worth listing` : ' · nothing sells fast enough to list'}</span></div>
-       <div><i>Keeping</i><b>${keepKinds}</b> <span class="muted">kinds</span></div>`
-    : `<div><i>Your inventory</i><b>not read yet</b> <span class="muted">– open the Inventory once to personalise this list</span></div>`;
+    ? `<span><b>${fmtNum(sellCount)}</b> safe to sell <span class="muted">(${kinds} kinds)</span></span><span><b class="gd">${fmtNum(sellBest)}g</b> realistic value${listKinds ? ` <span class="muted">· ${listKinds} worth listing</span>` : ''}</span><span><b>${keepKinds}</b> kinds kept</span>`
+    : `<span><b>Inventory not read yet</b> <span class="muted">– open the game's Inventory once to see what you own here</span></span>`;
+  // one filter bar: owned, tier, stage, tracked (tier and stage open a small tick list)
+  const allT = tierOn.size === NT.items.TIERS.length, allS = stageOn.size === NT.items.STAGES.length;
+  const tierLbl = allT ? 'All' : [...tierOn].join(', ') || 'none';
+  const stLbl = allS ? 'All' : NT.items.STAGES.filter((s) => stageOn.has(s[0])).map((s) => s[1]).join(', ');
+  const pop = (k, label, body) => `<details class="pop" data-pop="${k}" ${popOpen === k ? 'open' : ''}><summary class="pill${(k === 'tier' && !allT) || (k === 'stage' && !allS) ? ' on' : ''}">${label} ▾</summary><div class="popb">${body}</div></details>`;
+  $('#stages').innerHTML = '';
+  $('#filters').innerHTML = `<button class="pill${onlyOwn ? ' on' : ''}" data-ownp aria-pressed="${onlyOwn}">I own it</button>`
+    + pop('tier', `Tier: ${esc(tierLbl)}`, NT.items.TIERS.map(([t, l, , c]) => `<label><input type="checkbox" data-tier="${t}" ${tierOn.has(t) ? 'checked' : ''}><span class="tl" style="background:${c}">${t}</span>${esc(l)}</label>`).join(''))
+    + pop('stage', `Stage: ${esc(stLbl)}`, NT.items.STAGES.map(([k, l, , d, c]) => `<label title="${esc(d)}"><input type="checkbox" data-stage="${k}" ${stageOn.has(k) ? 'checked' : ''}><span class="stg" style="color:${c};border-color:${c}">${esc(l)}</span></label>`).join(''))
+    + `<button class="pill${trackedOnly ? ' on' : ''}" data-tonly aria-pressed="${trackedOnly}">🎯 Tracked</button>`;
   const tn = NT.items.trackedNeeds();
-  $('#stages').innerHTML = `<span class="muted small">Stage</span>${stageChips()}<button data-tonly class="${trackedOnly ? 'on' : ''}">🎯 Tracked only</button>`;
-  $('#filters').innerHTML = NT.items.TIERS.map(([t, l, , c]) => `<button data-tier="${t}" class="${tierOn.has(t) ? 'on' : ''}" style="${tierOn.has(t) ? `border-color:${c}` : ''}">${t} · ${esc(l)}</button>`).join('');
-
-  let h = '';
+  const val = (x) => (x.p || x.mer != null) ? NT.sellNow(x.p, x.inv, cfg) : 0;
+  const srt = sortBy.materials;
+  let h = '', rows = [];
   for (const [tier, label, desc, color] of NT.items.TIERS) {
     if (!tierOn.has(tier)) continue;
     let list = items.filter((x) => x.tier === tier && stageOn.has(matStage(x).key));
@@ -160,17 +182,62 @@ function renderMaterials() {
     if (trackedOnly) list = list.filter((x) => tn[x.name]);
     if (q) list = list.filter((x) => (x.name + ' ' + x.src.text + ' ' + x.uses.map((u) => u.use + ' ' + (u.effect || '')).join(' ')).toLowerCase().includes(q));
     if (!list.length) continue;
-    const val = (x) => (x.p || x.mer != null) ? NT.sellNow(x.p, x.inv, cfg) : 0;
-    const srt = sortBy.materials;
     list.sort(srt === 'value' ? (a, b) => val(b) - val(a) : srt === 'cheap' ? (a, b) => (val(a) || Infinity) - (val(b) || Infinity)
       : srt === 'stage' ? (a, b) => (a.src.level ?? 999) - (b.src.level ?? 999) || a.name.localeCompare(b.name)
       : srt === 'name' ? (a, b) => a.name.localeCompare(b.name)
       : (a, b) => (!!b.inv - !!a.inv) || (b.inv?.qty || 0) - (a.inv?.qty || 0) || a.name.localeCompare(b.name));
-    h += `<section class="tier"><div class="lab" style="background:${color}">${tier}<small>${esc(label)}</small></div><div class="body"><div class="desc">${esc(desc)}</div><div class="grid">`;
-    for (const x of list) h += materialCard(x);
-    h += '</div></div></section>';
+    const folded = tFold.has(tier) && !q;
+    h += `<button type="button" class="tierh" data-tfold="${tier}" aria-expanded="${!folded}"><span class="tl" style="background:${color}">${tier}</span><b>${esc(label)}</b><span class="td">${esc(desc)}</span><span class="tn">${list.length}</span><span class="fold">${folded ? '▸' : '▾'}</span></button>`;
+    if (folded) continue;
+    for (const x of list) { rows.push(x); h += materialRow(x, val(x), tn[x.name]); }
   }
-  return h || '<div class="empty">Nothing matches.</div>';
+  matRows = rows;
+  if (selItem && !rows.some((x) => x.name === selItem)) selItem = null;
+  const sel = rows.find((x) => x.name === selItem);
+  return `<div class="ilay${sel ? ' has-sel' : ''}"><div class="ilist" role="list">${h ? `<div class="colh" aria-hidden="true"><span></span><span>Item</span><span>Stage</span><span>You have</span><span>Advice</span><span>Worth</span></div>${h}` : '<div class="empty">Nothing matches.</div>'}</div>
+    <aside class="idet" aria-live="polite">${sel ? materialDetail(sel, tn[sel.name]) : '<div class="idet-empty">Pick an item to see what it makes, why NullTools keeps or sells it, and its prices.</div>'}</aside></div>`;
+}
+function adviceTags(x) {
+  const a = x.adv; if (!a) return '';
+  return `${a.sell ? `<span class="pill2 sell">Sell ${fmtNum(a.sell)}</span>` : ''}${a.keep ? `<span class="pill2 keep">${a.all ? 'Keep all' : 'Keep ' + fmtNum(a.keep)}</span>` : ''}`;
+}
+const ROUTE = { merchants: 'merchants', market: 'Marketplace', order: 'buy order', mixed: 'mixed' };
+function worthCell(x, each) {
+  if (x.plan && x.plan.total) return `${fmtNum(x.plan.total)}g<small>${x.plan.listQty ? 'Marketplace' : x.plan.orderQty ? 'buy order' : 'merchants'}</small>`;
+  return each ? `${fmtNum(each)}g<small>each</small>` : '–';
+}
+function materialRow(x, each, tq) {
+  const ms = matStage(x); const ic = iconUrl(x.name);
+  return `<button type="button" class="irow${x.inv ? ' own' : ''}${selItem === x.name ? ' sel' : ''}" data-isel="${esc(x.name)}" role="listitem" aria-pressed="${selItem === x.name}">
+    <span class="ico">${ic ? img(ic, '') : (x.src.type === 'loot' ? '💀' : '⛏')}</span>
+    <span class="nm"><b>${esc(x.name)}${tq ? ' <span class="trk-d" title="On your tracking list">🎯</span>' : ''}</b><small>${esc(x.src.text || '')}</small></span>
+    <span>${ms.label ? stagePill(ms) : ''}</span>
+    <span class="q${x.inv ? '' : ' no'}">${x.inv ? fmtNum(x.inv.qty) : '–'}</span>
+    <span class="adv2">${adviceTags(x)}</span>
+    <span class="v">${worthCell(x, each)}</span></button>`;
+}
+function materialDetail(x, tq) {
+  const ms = matStage(x); const link = itemLink(x.name, x.inv); const ic = iconUrl(x.name); const sl = srcLink(x.src); const a = x.adv;
+  const seen = new Set(); const uses = [];
+  for (const u of x.uses) { if (seen.has(u.use)) continue; seen.add(u.use); uses.push(u); }
+  const makes = uses.map((u) => {
+    const gear = u.kind !== 'consumable';
+    const pic = u.icon ? abs(u.icon) : iconUrl(u.use, gear ? 'assets/icons/deeds/slayer.png' : 'assets/icons/ui/potion.png');
+    return `<a class="dmk" href="#" data-open="${esc(shopLink(u))}" title="${esc(`${u.desc || ''}${u.shopName ? '\nSold at ' + u.shopName : ''}\nClick to open the shop`)}">${img(pic)}<span class="u">${esc(u.use)}</span>${u.effect ? `<span class="eff">${esc(u.effect)}</span>` : ''}<span class="q">×${u.qty}</span></a>`;
+  }).join('');
+  const mission = !x.uses.length && x.tier === 'B' ? `<a class="dmk" href="#" data-open="adventurers-guild">${img(abs('assets/icons/adventurers_guild.png'))}<span class="u">${x.src.type === 'loot' ? 'Guild collections' : 'Guild gathering orders'}</span><span class="q">×${x.src.type === 'loot' ? 3 : 10}</span></a>` : '';
+  const pa = x.p ? NT.assessMarket(x.p) : null;
+  const plan = x.plan;
+  return `<button type="button" class="idet-x" data-iclose aria-label="Close">×</button>
+    <div class="dh"><a class="ico big" href="#" data-open="${esc(link)}"${NT.itemTip.attr(x.name, x.inv?.id)}>${ic ? img(ic, x.name) : (x.src.type === 'loot' ? '💀' : '⛏')}</a>
+      <div><h2>${esc(x.name)}</h2><div class="dsrc">${sl ? `<a href="#" data-open="${sl}">${esc(x.src.text || '')}</a>` : esc(x.src.text || '')}${ms.label ? ' · ' + stagePill(ms) : ''}</div></div></div>
+    ${a ? `<div class="advb"><div class="l1">${adviceTags(x)}</div>${a.why.length ? `<small>${esc(a.why.join('; '))}</small>` : ''}${plan && plan.why?.length ? `<small>${esc(plan.why.join('; '))}</small>` : ''}</div>`
+      : `<div class="advb dim"><small>${esc(NT.items.TIERS.find((t) => t[0] === x.tier)?.[2] || '')}</small></div>`}
+    ${x.inv || tq ? `<h5>You have</h5>${x.inv ? `<div class="kv"><span>In your inventory</span><b>${fmtNum(x.inv.qty)}</b></div>` : ''}${tq ? `<div class="kv"><span>🎯 Tracked recipes need</span><b>${fmtNum(tq)}${(x.inv?.qty || 0) >= tq ? ' ✓' : ''}</b></div>` : ''}` : ''}
+    ${makes || mission ? `<h5>${makes ? 'Makes' : 'Used for'}</h5><div class="dmks">${makes}${mission}</div>` : ''}
+    ${x.mer != null || pa ? `<h5>Price</h5>${x.mer != null ? `<div class="kv"><span>Merchants</span><b>${fmtNum(x.mer)}g each${x.inv ? ` · ${fmtNum(x.mer * x.inv.qty)}g all` : ''}</b></div>` : ''}
+      ${pa ? `<div class="kv"><span>Marketplace ${verdictChip(x.p)}</span><b>${priceLine(x) || '–'}</b></div>` : ''}${x.p?.buyOrder ? `<div class="kv"><span>Buy order</span><b>${fmtNum(x.p.buyOrder)}g${x.p.wants ? ` · wants ${x.p.wants}` : ''}</b></div>` : ''}` : ''}
+    <div class="acts"><a class="btn primary" href="#" data-open="${esc(link)}">${x.inv ? 'Open in Inventory' : 'Open on the Marketplace'}</a>${x.inv ? `<a class="btn" href="#" data-open="${esc(idOf(x.name) || x.inv?.id ? `market?view=${x.inv?.id || idOf(x.name)}` : 'market')}">Market ↗</a>` : ''}</div>`;
 }
 
 // market price only when it is backed by real sales; a lone ask is shown as such, never as a price
@@ -198,37 +265,6 @@ function matStage(x) {
   const st = [...NT.items.STAGES].reverse().find((s) => s[2] && lv >= s[2]) || NT.items.STAGES[1];
   return { key: st[0], label: st[1], color: st[4], desc: st[3], level: lv };
 }
-function materialCard(x) {
-  const ms = matStage(x); const tq = NT.items.trackedNeeds()[x.name];
-  const link = itemLink(x.name, x.inv);
-  const ic = iconUrl(x.name);
-  const sl = srcLink(x.src);
-  // unique products, gear sets collapsed
-  const seen = new Set(); const uses = [];
-  for (const u of x.uses) { if (seen.has(u.use)) continue; seen.add(u.use); uses.push(u); }
-  const chips = uses.slice(0, 8).map((u) => {
-    const gear = u.kind !== 'consumable';
-    const pic = u.icon ? abs(u.icon) : iconUrl(u.use, gear ? 'assets/icons/deeds/slayer.png' : 'assets/icons/ui/potion.png');
-    return `<a class="mk ${gear ? 'gear' : ''}" href="#" data-open="${esc(shopLink(u))}" title="${esc(`${u.use}${u.desc ? ' – ' + u.desc : ''}${u.price ? ' · ' + u.price : ''}\nNeeds ${u.qty}× ${x.name}${u.shopName ? ' · ' + u.shopName : ''}\nClick to open the shop`)}">
-      ${img(pic)}<span>${esc(u.use)}</span>${u.effect ? `<span class="eff">${esc(u.effect)}</span>` : ''}<span class="q">×${u.qty}</span></a>`;
-  }).join('') + (uses.length > 8 ? `<span class="muted small">+${uses.length - 8} more</span>` : '');
-  const mission = !x.uses.length && (x.tier === 'B')
-    ? `<a class="mk" href="#" data-open="adventurers-guild" title="Guild missions ask for these">${img(abs('assets/icons/adventurers_guild.png'))}<span>${x.src.type === 'loot' ? 'Guild collections' : 'Guild gathering orders'}</span><span class="q">×${x.src.type === 'loot' ? 3 : 10}</span></a>` : '';
-  const a = x.adv;
-  return `<div class="card ${x.inv ? 'own' : ''}">
-    <div class="head">
-      <a class="ico" href="#" data-open="${esc(link)}"${NT.itemTip.attr(x.name, x.inv?.id)}>${ic ? img(ic, x.name) : (x.src.type === 'loot' ? '💀' : '⛏')}</a>
-      <div class="ttl"><a class="nm" href="#" data-open="${esc(link)}"${NT.itemTip.attr(x.name, x.inv?.id)}>${esc(x.name)}</a>
-        <span class="src">${sl ? `<a href="#" data-open="${sl}">${esc(x.src.text || '')}</a>` : esc(x.src.text || '')}</span></div>
-      ${ms.label ? stagePill(ms) : ''}${x.inv ? `<span class="own-q">×${x.inv.qty}</span>` : ''}
-    </div>
-    ${tq ? `<div class="trk">🎯 Tracked recipes need <b>${tq}</b> · you have ${x.inv?.qty || 0}${(x.inv?.qty || 0) >= tq ? ' ✓' : ''}</div>` : ''}
-    ${a ? `<div class="adv">${a.sell ? `<span class="pill sell">Sell ${a.sell}</span>` : ''}${a.keep ? `<span class="pill keep">${a.all ? 'Keep all' : 'Keep ' + a.keep}</span>` : ''}${a.why.length ? `<span class="why">${esc(a.why.join('; '))}</span>` : ''}</div>` : ''}
-    ${chips || mission ? `<div><div class="makes-l">${chips ? 'Makes' : 'Used for'}</div><div class="makes">${chips}${mission}</div></div>` : ''}
-    ${x.net != null || x.mer != null ? `<div class="price">${verdictChip(x.p)}${priceLine(x)}${x.mer != null ? `<span>Merchants ${fmtNum(x.mer)}g</span>` : ''}<a href="#" data-open="${esc(idOf(x.name) || x.inv?.id ? `market?view=${x.inv?.id || idOf(x.name)}` : 'market')}">Market ↗</a></div>` : ''}
-  </div>`;
-}
-
 /* ---------- recipes view ---------- */
 function recipeList() {
   const cat = data[KEYS.shops];
@@ -671,6 +707,8 @@ function render() {
   $('#vtitle').textContent = ({ planner: 'Plan', calc: 'Training calculator', materials: 'Items', recipes: 'Recipes', tools: 'Tools', market: 'Market prices', tracked: 'Tracked', stats: 'Hunting stats' }[view] || 'NullTools');
   $('#vdesc').textContent = { planner: 'What to do next', calc: 'Check a focus jump session by session', materials: 'Every material: what to keep, what to sell', recipes: 'Everything the shops can make', tools: 'Gathering tool upgrades', market: 'Is the price legit?', tracked: 'Your farming list', stats: 'Gold, XP and loot from your Fight log' }[view] || '';
   document.title = 'NullTools Library · ' + ({ planner: 'Plan', calc: 'Training calculator', materials: 'Items', recipes: 'Recipes', tools: 'Tools', market: 'Market', tracked: 'Tracked', stats: 'Hunting stats' }[view] || '');
+  $('#sum').className = 'sum'; $('#own').closest('label').style.display = view === 'materials' ? 'none' : '';
+  document.body.dataset.v = view;
   const opts = SORTS[view];
   $('.sortl').style.display = opts ? '' : 'none';
   if (opts) $('#sort').innerHTML = opts.map(([k, l]) => `<option value="${k}" ${sortBy[view] === k ? 'selected' : ''}>${l}</option>`).join('');
