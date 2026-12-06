@@ -34,6 +34,7 @@
         <span class="tl2">${full ? (p.over ? `FULL +${p.over}` : 'FULL') : 'full in ' + fmtDur(p.fullAt - t)}</span></a>`;
     }
     card.bars = h + '</div>';
+    card.shortcuts = shortcutsHtml(s);
     // status chips – everything that needs you, at a glance
     const chips = [];
     try {
@@ -59,6 +60,26 @@
     for (const k of C.nowOrder()) { if (!card[k]) continue; if (hid.has(k)) { n++; continue; } out += card[k]; }
     if (n) out += `<button type="button" class="hidrow" data-showhidden>${n} hidden · Show</button>`;
     return out || '<div class="empty">Everything on Now is hidden.</div>';
+  }
+
+  /* Shortcuts: the game pages you open most (counted on this device), and one-tap travel to the hunting grounds you can use.
+   * Travel links open the Hunting Grounds page with that place highlighted – you still press the game's own Travel button. */
+  const PAGES = { 'hunting-grounds': ['⚔', 'Hunting'], 'training-hall': ['🏋', 'Training'], gathering: ['⛏', 'Gathering'], inventory: ['🎒', 'Inventory'],
+    market: ['⚖', 'Marketplace'], 'adventurers-guild': ['📜', 'Guild'], bank: ['🏦', 'Bank'], deeds: ['🏆', 'Deeds'], boons: ['⭐', 'Boons'], stables: ['🧭', 'Stables'],
+    temple: ['❤', 'Temple'], 'fight-log': ['📜', 'Fight log'], shops: ['🏪', 'Shops'], 'shops/apothecary': ['🧪', 'Apothecary'], 'shops/blacksmith': ['🛠', 'Blacksmith'],
+    'shops/general': ['🏪', 'General store'], 'shops/confectioner': ['🍯', 'Confectioner'], 'shops/tavern': ['🍯', 'Tavern'] };
+  const DEFAULT_SC = ['hunting-grounds', 'training-hall', 'gathering', 'inventory', 'market', 'adventurers-guild'];
+  C.PAGES = PAGES;
+  function shortcutsHtml(s) {
+    const v = load('nt_visits', {});
+    const top = Object.entries(v).filter(([k]) => PAGES[k]).sort((a, b) => b[1] - a[1]).map(([k]) => k);
+    for (const k of DEFAULT_SC) if (!top.includes(k)) top.push(k);
+    const B = self.NT_BESTIARY; const lvl = s.level || 1; const learned = load('nt_regionlinks', {});
+    const open = B.REGIONS.filter((r) => r.min <= lvl).slice(-3);   // where you're strong enough to go: the newest three
+    const reg = open.map((r) => { const m = B.TRAVEL_MIN[r.name]; const short = r.name.replace(/^(The |Nullvald )/, '');
+      return `<a class="sc tr" href="${esc(abs((learned[r.name] || 'hunting-grounds').split('#')[0]) + '#nt-go=' + encodeURIComponent(r.name))}" title="${esc(`${r.name} · monsters Lv ${r.min}–${r.max}${m ? ` · ${m} min on foot` : ' · no travel time'}`)}">🧭 <span class="scn">${esc(short)}</span><small>${m ? m + ' min' : 'here'}</small></a>`; }).join('');
+    return `<div class="scs"><div class="sc-h">Most used</div><div class="sc-g">${top.slice(0, 6).map((k) => `<a class="sc" href="${esc(abs(k))}">${PAGES[k][0]} ${esc(PAGES[k][1])}</a>`).join('')}</div>
+      <div class="sc-h">Travel <span>opens the map with the place marked</span></div><div class="sc-g sc-t">${reg}</div></div>`;
   }
 
   Object.assign(C, { renderMeters });

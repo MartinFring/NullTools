@@ -63,7 +63,7 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
 ## Features
 - **In-game window** (draggable, resizable, dockable):
   - four sections, one per question, in a side rail with badges (along the bottom on a phone):
-    - **Now** (what should I do now?): a Next-up card, bar tiles, status chips and the training line
+    - **Now** (what should I do now?): a Next-up card, Shortcuts (your most used pages and one-tap travel to the hunting grounds), status chips and the training line. The four bar tiles are off by default (the game's top bar shows them); turn them on in ✎ Customise
     - **Goals** (what am I working toward?): Plan (the planner), My goals (your priority order, what you never do, and suggestions you ignored), Tracked (your shopping / tracking list), Guild missions, Deeds
     - **Items** (what do I do with my stuff?): Bag (inventory & travel pack: pack, unpack, pin, loadouts), Bank (pin items for your next happy jump, set things aside for later or for sale, and a step-by-step happy jump helper with a quarter-hour timer), Sell or keep, Market (what is worth listing, buy orders that beat merchants, and real deals)
     - **Log** (how am I doing?): Fights (loot log) and Stats (gold, XP and loot per hour, gold per day, best monsters)
@@ -72,7 +72,7 @@ A full-page companion: planner, keep-or-sell tier list, recipes, tool upgrades, 
   - **Settings** (⚙ in the title bar) right in the window: look, window size and position
   - item tooltips: hover any material or consumable for what it's used for, its S–C grade and why
 - **Toolbar popup:** a launcher: Next up, what needs you, quick links, the Library and Open NullTools.
-- **Library** (the old Items hub): look-up views first (Items tier list, Recipes, Tools, Market prices), then the wider versions of window views (Plan, Training calc, Hunting stats, Tracked):
+- **Library** (the old Items hub, opened from the Library button at the bottom of the window's rail): look-up views first (Items tier list, Recipes, Tools, Market prices), then the wider versions of window views (Plan, Training calc, Hunting stats, Tracked):
   - **Planner:** what to do now, a happy-jump planner (the best tonic + sweet kit for one full booster cooldown, Torn-style), the best monsters for gold and XP, a shopping list with where every material comes from, gathering and upgrades.
   - **Materials tier list:** what to keep and what to sell.
   - **Recipes:** sorting, progression stages, best value for your gold.

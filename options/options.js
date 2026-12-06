@@ -30,10 +30,29 @@ async function init() {
       const val = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Math.max(0, el.step && el.step !== '1' ? parseFloat(el.value) || 0 : +el.value || 0) : el.value;
       setPath(cfg, el.dataset.k, val);
       await chrome.storage.local.set({ [KEYS.cfg]: cfg });
-      flash();
+      markPreset(); flash();
     });
   }
 }
+
+/* market presets: one press sets the numbers under Advanced */
+const PRESETS = {
+  balanced: { priceCap: 3, priceOutlier: 10, dealPct: 20, dealScan: 6, marketDays: 14 },
+  quick: { priceCap: 3, priceOutlier: 10, dealPct: 20, dealScan: 6, marketDays: 7 },
+  patient: { priceCap: 4, priceOutlier: 10, dealPct: 25, dealScan: 10, marketDays: 30 },
+  hunter: { priceCap: 3, priceOutlier: 10, dealPct: 10, dealScan: 12, marketDays: 14 },
+};
+function markPreset() {
+  const on = Object.keys(PRESETS).find((k) => Object.entries(PRESETS[k]).every(([f, v]) => +cfg[f] === v));
+  document.querySelectorAll('[data-preset]').forEach((b) => { b.classList.toggle('on', b.dataset.preset === on); b.setAttribute('aria-pressed', b.dataset.preset === on); });
+  document.getElementById('presetCustom').textContent = on ? '' : '· your own numbers';
+}
+document.getElementById('presets').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-preset]'); if (!b) return;
+  Object.assign(cfg, PRESETS[b.dataset.preset]);
+  for (const el of document.querySelectorAll('[data-k]')) if (el.dataset.k in PRESETS.balanced) el.value = cfg[el.dataset.k];
+  await chrome.storage.local.set({ [KEYS.cfg]: cfg }); markPreset(); flash();
+});
 
 function download(name, text, type) {
   const a = document.createElement('a');
@@ -80,4 +99,4 @@ document.getElementById('clear').addEventListener('click', async (e) => {
   location.reload();
 });
 
-init();
+init().then(markPreset);

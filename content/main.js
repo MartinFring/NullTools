@@ -46,7 +46,8 @@
   C.fights = load(KEYS.fights, {});
   Object.assign(ui, { x: 20, y: 120, min: false, closed: false, tab: 'meters', subs: {}, back: '', w: 400, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], hotkey: true,
     theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'nullvald' }, load(KEYS.ui, {}));
-  if (ui.w < 340) ui.w = 340;   // the labelled section rail needs a little more room than the old icon rail
+  if (ui.w < 340) ui.w = 340;
+  if (!ui.v39) { ui.v39 = 1; ui.nowHidden = [...new Set([...(ui.nowHidden || []), 'bars'])]; if (Array.isArray(ui.nowOrder) && ui.nowOrder.length && !ui.nowOrder.includes('shortcuts')) ui.nowOrder.splice(ui.nowOrder.indexOf('next') + 1, 0, 'shortcuts'); save(KEYS.ui, ui); }   // 0.39: the four meters duplicate the game's top bar – off by default, Customise brings them back   // the labelled section rail needs a little more room than the old icon rail
   if (!ui.subs || typeof ui.subs !== 'object') ui.subs = {};
   if (isMobile() && !load(KEYS.ui)) ui.closed = true;   // first run on a phone: start with just the round button, don't cover the game
   // item tooltips – on the game's pages and inside the window (the window's shadow root is open, so one listener covers both)
@@ -56,6 +57,29 @@
   safe(pushSnapshot);
   if (!C.snap) return; // not logged in / not a game page
   safe(harvestIcons);
+  // Now › Shortcuts: count which game pages you open, and learn the Hunting Grounds link of each place
+  safe(() => {
+    const segs = path.split('/').filter(Boolean); const k = segs[0] === 'shops' && segs[1] ? 'shops/' + segs[1] : segs[0];
+    if (k && C.PAGES?.[k]) { const v = load('nt_visits', {}); v[k] = (v[k] || 0) + 1; save('nt_visits', v); }
+    const B = self.NT_BESTIARY, links = load('nt_regionlinks', {}); let n = 0;
+    for (const a of document.querySelectorAll('a[href*="region="]')) {
+      const t = (a.textContent + ' ' + (a.title || '') + ' ' + (a.getAttribute('aria-label') || '')).trim(); const r = t && B.REGIONS.find((x) => t.includes(x.name));
+      if (r && links[r.name] !== a.getAttribute('href')) { links[r.name] = a.getAttribute('href'); n++; }
+    }
+    if (n) save('nt_regionlinks', links);
+  });
+  // a Travel shortcut opens Hunting Grounds with #nt-go=<place>: mark that place so it's easy to find (you press Travel yourself)
+  if (/^\/hunting-grounds/.test(path) && /nt-go=/.test(location.hash)) safe(() => {
+    const name = decodeURIComponent(location.hash.split('nt-go=')[1] || '');
+    const mark = () => {
+      const els = [...document.querySelectorAll('a,button,li,div,section,article')].filter((e) => e.children.length < 12 && (e.textContent || '').includes(name) && e.offsetParent && e.getBoundingClientRect().height < 220);
+      const el = els.sort((a, b) => a.getBoundingClientRect().height * a.getBoundingClientRect().width - b.getBoundingClientRect().height * b.getBoundingClientRect().width).pop();
+      if (!el) return false;
+      el.style.outline = '3px solid #e3b65c'; el.style.outlineOffset = '3px'; el.style.borderRadius = el.style.borderRadius || '8px';
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return true;
+    };
+    if (!mark()) setTimeout(mark, 800);
+  });
   safe(readMissions);
   if (C.cfg.mods.loot && /^\/fight-log\/pve/.test(path)) safe(mergeFightsFromPage);
   if (C.cfg.market) { safe(learnMarket); safe(marketEnhance); }

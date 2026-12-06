@@ -183,7 +183,7 @@
   function reserveOf(name, invItem, cfg) {
     const uses = usesOf(name);
     const src = sourceOf(name, invItem);
-    const crafts = Math.max(1, +(cfg?.keepCrafts ?? 5));
+    const crafts = 5;   // enough for a few crafts; for more, put the draught on your tracking list (0.39: no longer a setting)
     let keep = 0, all = false; const why = [];
     const boosters = uses.filter((x) => x.booster);
     if (boosters.length && cfg?.keepBoosters !== false) {

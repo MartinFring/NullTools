@@ -18,7 +18,7 @@
   ];
   const SEC0 = ['now', 'goals', 'items', 'log'];
   // the cards on Now, in their default order (players can move or hide them in ✎ Customise)
-  const NOW_CARDS = [['next', 'Next up'], ['bars', 'Energy, courage, health and focus'], ['chips', 'Missions, pack and boosters'], ['train', 'Training']];
+  const NOW_CARDS = [['next', 'Next up'], ['shortcuts', 'Shortcuts and travel'], ['chips', 'Missions, pack and boosters'], ['train', 'Training'], ['bars', 'Energy, courage, health and focus (the game shows these too)']];
   const VIEWS = SECTIONS.flatMap(([sec, , , vs]) => vs.map(([k, l]) => ({ k, l, sec })));
   const viewOf = (k) => VIEWS.find((v) => v.k === k);
   const secOf = (k) => SECTIONS.find((s) => s[0] === viewOf(k)?.sec);
@@ -232,6 +232,12 @@
   .tile.health .tb i{background:linear-gradient(90deg,#8e2a22,#d0473a)} .tile.focus .tb i{background:linear-gradient(90deg,#3d6fb5,#7fb0ff)}
   .tile .tl2{font-size:11px;color:#9c8b6c;font-weight:600;letter-spacing:.03em}
   .tile.full{border-color:#8a6a2a;box-shadow:0 0 0 1px rgba(224,160,58,.25),0 0 12px rgba(224,160,58,.12)} .tile.full .tl2{color:#e0a03a}
+  .scs{margin-bottom:9px} .sc-h{font-size:11px;font-weight:650;color:#9c8b6c;text-transform:uppercase;letter-spacing:.05em;margin:2px 0 4px} .sc-h span{text-transform:none;letter-spacing:0;font-weight:400;color:#7d6f58;margin-left:4px}
+  .sc-g{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px}
+  .sc{display:flex;align-items:center;gap:5px;min-width:0;padding:6px 8px;border:1px solid #4a3a25;border-radius:7px;background:rgba(0,0,0,.22);color:#e9dcc4;text-decoration:none;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sc:hover{border-color:#d9a441;color:#f0d08a} .sc .ni{width:15px;height:15px;flex:none} .sc small{margin-left:auto;font-size:10.5px;color:#9c8b6c}
+  .sc-g.sc-t{grid-template-columns:repeat(2,1fr)} .sc .scn{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .w.mob .sc{min-height:40px}
   .chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
   .chips .chip{font-size:12.5px;padding:3px 9px} .chips .chip.hot{border-color:#8a6a2a}
   .chip .cb{background:#c0392b;color:#fff;border-radius:7px;padding:0 5px;font-size:10px;font-weight:700;margin-left:2px}
@@ -277,6 +283,8 @@
   .vt .bd{font-size:10px;line-height:14px;min-width:14px;padding:0 4px;border-radius:7px;background:#c0392b;color:#fff;font-weight:700}
   .vt[data-view="bag"] .bd{background:#4a3a25;color:#e3c17a} .vt[data-view="planner"] .bd{background:#b8862b}
   .ib.on{border-color:#d9a441;color:#f0d08a;background:#4a3818}
+  .tabs .lib{order:99;margin-top:auto;border-top:1px solid #3d3020;border-radius:0 0 8px 8px;padding-top:9px} .tabs .lib:hover{background:rgba(217,164,65,.08)}
+  .w.mob .tabs .lib{margin-top:0;border-top:0;border-radius:8px;padding-top:7px}
   .w.compact .tabs button{padding:5px 0 4px} .w.compact .sect{padding:4px 8px 0;min-height:30px}
   .set>label{display:block;font-size:12px;font-weight:600;color:#b9a888;margin:10px 0 4px} .set>label:first-child{margin-top:0}
   .set .mh{font-family:Cinzel,Georgia,serif;font-variant:small-caps;color:#e3b65c;font-size:14px;margin:12px 0 4px;border-bottom:1px solid #3d3020}
@@ -342,7 +350,7 @@
         <button class="ib ed" data-a="edit" title="Customise: move or hide sections and cards" aria-label="Customise" aria-pressed="false">✎</button>
         <button class="ib" data-a="settings" title="Settings" aria-label="Settings">⚙</button>
         <button class="ib" data-a="min" title="Minimise (Alt+N hides the window)">–</button><button class="ib" data-a="close" title="Close – reopen with the 🧰 button or Alt+N">×</button></div>
-      <div class="main"><nav class="tabs" aria-label="Sections">${SECTIONS.filter((s) => s[0] !== 'settings').map(([k, i, l]) => `<button data-sec="${k}" aria-label="${l}"><span class="ti">${i}</span><span class="tl">${l}</span><span class="bd"></span></button>`).join('')}</nav>
+      <div class="main"><nav class="tabs" aria-label="Sections">${SECTIONS.filter((s) => s[0] !== 'settings').map(([k, i, l]) => `<button data-sec="${k}" aria-label="${l}"><span class="ti">${i}</span><span class="tl">${l}</span><span class="bd"></span></button>`).join('')}<button type="button" class="lib" data-a="lib" aria-label="Open the Library" title="Library: items, recipes, tools, market prices"><span class="ti">📚</span><span class="tl">Library</span></button></nav>
         <div class="col"><div class="sect" role="tablist"></div><div class="ebar" style="display:none"><span>Customising. Use ↑ ↓ to move and 👁 to show or hide.</span><button type="button" data-a="done">Done</button></div><div class="b"></div></div></div>
       <div class="grip" title="Drag to resize"></div>`;
     C.root.appendChild(C.win);
@@ -351,7 +359,7 @@
     if (I) {
       I.iconize(C.win.querySelector('.tabs'));
       const setI = (sel, name) => { const b = C.win.querySelector(sel); if (b) b.innerHTML = I.span(name); };
-      setI('[data-a="settings"]', 'settings'); setI('[data-a="min"]', 'minimize'); setI('[data-a="close"]', 'close');
+      setI('[data-a="settings"]', 'settings'); const lb = C.win.querySelector('[data-a="lib"] .ti'); if (lb) lb.innerHTML = I.span('recipes'); setI('[data-a="min"]', 'minimize'); setI('[data-a="close"]', 'close');
     }
     C.body = C.win.querySelector('.b');
 
@@ -386,6 +394,7 @@
     C.win.querySelector('[data-a="min"]').addEventListener('click', () => { ui.min = !ui.min; saveUi(); applyVis(); redraw(true); });
     C.win.querySelector('[data-a="close"]').addEventListener('click', () => { ui.closed = true; saveUi(); applyVis(); });
     C.win.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { goView(ui.subs[b.dataset.sec] || firstView(b.dataset.sec)); }));
+    C.win.querySelector('[data-a="lib"]').addEventListener('click', () => msg({ type: 'tierlist' }));
     C.win.querySelector('.sect').addEventListener('click', (e) => { const v = e.target.closest('[data-view]'); if (v) goView(v.dataset.view); });
     // arrow keys move between the view tabs
     C.win.querySelector('.sect').addEventListener('keydown', (e) => {
@@ -530,7 +539,8 @@
     return en;
   }
   const firstView = (sec) => { const en = enabledViews(); const s = SECTIONS.find((x) => x[0] === sec); return (s[3].find(([k]) => en[k]) || s[3][0])[0]; };
-  function goView(k) { ui.tab = k; const v = viewOf(k); if (v) ui.subs[v.sec] = k; saveUi(); redraw(true); }
+  function goView(k) { if (C.edit) { C.edit = false; const eb = C.win.querySelector('[data-a="edit"]'); eb.classList.remove('on'); eb.setAttribute('aria-pressed', false); }   // switching views ends ✎ Customise, so the tabs always work
+    ui.tab = k; const v = viewOf(k); if (v) ui.subs[v.sec] = k; saveUi(); redraw(true); }
   function applyVis() {
     C.win.style.display = ui.closed ? 'none' : '';
     C.launcher.style.display = ui.closed ? '' : 'none';

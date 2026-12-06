@@ -2,6 +2,14 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.39.0
+- **No more "move on" too early.** NullTools only says *Move on to the next hunting ground* when you win 80% or more against every monster of your current ground that it has numbers for. Otherwise it shows **Coming up** and names what still stands in the way (for example "Bandit Captain ~69% win, Goblin Raid Leader ~7% win: train until you win 80%+"). When it hasn't seen enough of the monsters yet, it says so instead of guessing.
+- **Shortcuts on Now.** The four big energy / courage / health / focus tiles are gone by default (the game's top bar already shows them). In their place: your **most used** pages (counted as you play) and **Travel** buttons for the hunting grounds you're strong enough for, with the walk time. A Travel button opens the Hunting Grounds page with that place marked; you still press the game's own Travel. Want the tiles back? ✎ Customise → Cards on Now.
+- **Library button in the window.** It now sits at the bottom of the side rail (the bottom bar on phones), so it's always one press away.
+- **Customise no longer blocks the tabs.** Pressing a section or a tab while ✎ Customise is on now ends Customise and opens that view.
+- **Market settings in one click.** Settings → Market values has four styles: **Balanced**, **Quick sales**, **Patient** and **Bargain hunter**. The numbers behind them moved under **Advanced**; if you changed them yourself, they stay as they are and show as "your own numbers".
+- The "Keep healing-recipe materials for this many crafts" setting is gone. NullTools keeps enough for 5 crafts; put a draught on your tracking list if you want more.
+
 ## 0.38.0
 - **New Items › Bank.** Set items aside in three drawers: **Next jump** (pinned for your next happy jump, in the order you'll use them), **Later** (things you plan to use, with a note why) and **For sale** (NullTools says merchant or Marketplace for each). Add anything you own from the box at the bottom.
 - **Pin your next happy jump.** Press **📍 Pin** on a tonic, sweet or Dawnbreak Elixir in the Bag, or **Pin this kit** to take the planner's kit. The tray shows each item (dashed when you still need some), how much of the booster cooldown it fills, and ↑ ↓ to change the order. One press puts anything missing on your tracking list.

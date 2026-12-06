@@ -674,11 +674,21 @@
     // next hunting ground
     const curRegion = B.REGIONS.find((r) => level != null && level >= r.min && level <= r.max) || B.REGIONS[0];
     const nextRegion = B.REGIONS[B.REGIONS.indexOf(curRegion) + 1];
-    const easy = hunts.filter((h) => h.region === curRegion.name);
-    const allEasy = easy.length >= 3 && easy.every((h) => h.win >= 0.9);
+    // only say "move on" when you can actually beat what's left here: every monster of this ground we have numbers for
+    // is an easy win (80%+), and we have numbers for most of them. Otherwise it's "Coming up", with what still stands in the way.
+    const here = hunts.filter((h) => h.region === curRegion.name);
+    const regionCount = Object.values(B.MONSTERS).filter((m) => m.region === curRegion.name && !m.boss).length;
+    const hard = here.filter((h) => h.win < 0.8).sort((a, b) => a.win - b.win);
+    const seenEnough = here.length >= Math.min(3, regionCount) && here.length >= regionCount * 0.6;
+    const canMove = nextRegion && seenEnough && !hard.length && (level >= nextRegion.min || here.every((h) => h.win >= 0.9));
     if (nextRegion && level != null) {
-      if (level >= nextRegion.min || allEasy) add({ cat: 'hunt', icon: '🧭', title: `Move on to ${nextRegion.name}`, why: `${allEasy ? `Every ${curRegion.name} monster you've seen is 90%+ win. ` : ''}Its monsters start at Lv ${nextRegion.min}${nextRegion.boss ? ` and the boss ${nextRegion.boss[0]} is Lv ${nextRegion.boss[1]}` : ''}. The wiki: move on to Travel and Bosses once the Outskirts are too easy.`, link: 'travel', score: 62 });
-      else add({ cat: 'hunt', icon: '🧭', title: `Next hunting ground: ${nextRegion.name} at Lv ${nextRegion.min}`, why: `You're Lv ${level} – ${nextRegion.min - level} level${nextRegion.min - level > 1 ? 's' : ''} to go. Until then ${curRegion.name} is your ground.`, link: 'travel', score: 30 });
+      const hardTxt = hard.slice(0, 3).map((h) => `${h.name} (~${Math.round(h.win * 100)}% win)`).join(', ');
+      if (canMove) add({ cat: 'hunt', icon: '🧭', title: `Move on to ${nextRegion.name}`, why: `You win 80%+ against every ${curRegion.name} monster we have numbers for (${here.length} of ${regionCount}). Its monsters start at Lv ${nextRegion.min}${nextRegion.boss ? ` and the boss ${nextRegion.boss[0]} is Lv ${nextRegion.boss[1]}` : ''}.`, link: 'travel', score: 62 });
+      else if (level >= nextRegion.min - 2) add({ cat: 'hunt', icon: '🧭', tag: 'Coming up', title: `Next hunting ground: ${nextRegion.name}`,
+        why: hard.length ? `Not yet: ${hardTxt} ${hard.length > 1 ? 'are' : 'is'} still hard here. Train until you win 80%+ against ${hard.length > 1 ? 'them' : 'it'}, then move on.`
+          : !seenEnough ? `Not sure yet: NullTools has win chances for only ${here.length} of ${regionCount} ${curRegion.name} monsters. Open Hunting Grounds so it can read the rest.`
+          : `Its monsters start at Lv ${nextRegion.min} – ${nextRegion.min - level} level${nextRegion.min - level > 1 ? 's' : ''} to go.`,
+        link: hard.length ? 'training-hall' : 'hunting-grounds', score: 22 });
     }
 
     /* 5. gathering */
@@ -783,7 +793,7 @@
     const why = opt.full ? r.why : (r.short || clipWhy(r.why, opt.max || 90));
     return {
       icon: `<span class="nt-ci">${r.icon}</span>`,
-      title: `<b class="nt-tt">${esc(t)}${pct != null ? ` <span class="nt-pc">${pct}%</span>` : ''}</b>` + (pct != null ? `<span class="nt-pb"><i style="width:${pct}%"></i></span>` : ''),
+      title: `${r.tag ? `<span class="nt-tag">${esc(r.tag)}</span>` : ''}<b class="nt-tt">${esc(t)}${pct != null ? ` <span class="nt-pc">${pct}%</span>` : ''}</b>` + (pct != null ? `<span class="nt-pb"><i style="width:${pct}%"></i></span>` : ''),
       why: `<small class="nt-why">${opt.noCat ? '' : `<span class="nt-cat">${CAT[r.cat] || ''}</span>`}${whyHtml(why)}</small>`,
     };
   }
@@ -794,6 +804,7 @@
 .nt-tt{color:var(--text);font-weight:600} .nt-pc{color:var(--cc);font-weight:700;font-variant-numeric:tabular-nums}
 .nt-pb{display:block;height:3px;border-radius:2px;background:var(--line2);margin:3px 0 2px;overflow:hidden;max-width:180px} .nt-pb i{display:block;height:100%;background:var(--cc);border-radius:2px}
 .nt-why{color:var(--soft2)} .nt-why .nt-gd{color:var(--soft);font-weight:600}
+.nt-tag{display:inline-block;margin-right:5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:0 5px;border-radius:6px;color:var(--soft2);border:1px solid var(--line2);vertical-align:1px}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
   NT.planner = { PRIO, SKIP, prioOf, recKey, areaOf, steer, slotsFor, setFocusPoints, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
