@@ -64,8 +64,8 @@
     if (/data-bar="/.test(html) && /pack-card|item-row/.test(html)) { C.bag = parseBag(html); const items = parseInventory(html); if (items.length) save(KEYS.inventory, { at: Date.now(), items }); }
     return C.bag?.flash || (r.ok ? 'Done' : 'HTTP ' + r.status);
   }
-  async function bagAction(list) {   // list: [{ id, action, qty }]
-    if (bagBusy) return;
+  async function bagAction(list, opt = {}) {   // list: [{ id, action, qty }] · opt.stay: don't reload the Inventory page
+    if (bagBusy) return ['Busy – try again'];
     bagBusy = true; bagMsg = '…'; redraw(true);
     const out = [];
     try {
@@ -78,8 +78,11 @@
     } catch (e) { out.push('Failed: ' + e.message); }
     bagMsg = [...new Set(out)].join(' · ').slice(0, 300); bagBusy = false; bagSel = {};
     redraw(true);
-    if (/^\/inventory/.test(path)) setTimeout(() => location.reload(), 600);
+    if (/^\/inventory/.test(path) && !opt.stay) setTimeout(() => location.reload(), 600);
+    return out;
   }
+  // sweets, tonics and the Dawnbreak Elixir can be pinned to the next happy jump (Items › Bank)
+  const isBooster = (r) => /\+\s*[\d,]+\s*(focus|energy)\b/i.test(r.desc) || /tonic|dawnbreak elixir/i.test(r.name);
   function slotsFor(type, qty) { const per = PACK_PER_SLOT[type] || 25; return Math.ceil(qty / per); }
   function renderBagTab() {
     if (!C.bag) { loadBag(false); return '<div class="empty">Reading your inventory…</div>'; }
@@ -106,7 +109,7 @@
       if (want > 0) selSlots += slotsFor(r.type, want);
       const max = r.forms.pack?.max || r.qty;
       return `<div class="kv bag"><span>${ic('item', r.name, r.icon || FALLBACK.potion)}<span><b class="nm"${self.NT.itemTip.attr(r.name, r.id)} tabindex="0">${esc(r.name)}</b> <span class="sub">×${r.qty}</span>${wTrk(r.name)}<br><span class="sub">${esc(self.NT.items.shortEffect({ desc: r.desc }) || r.desc.slice(0, 40))}</span></span></span>
-        <span class="row-btns">${r.forms.use ? btn(r.id, 'use', 'Use') : ''}${r.forms.pack ? `<span class="pkg" title="How many to put in your travel pack (10 per slot)"><span class="pkl">to pack</span><input type="number" class="q" min="0" max="${max}" value="${want}" data-sel="${esc(r.id)}" aria-label="How many ${esc(r.name)} to pack">${btn(r.id, 'pack', 'Pack')}</span>` : ''}</span></div>`;
+        <span class="row-btns">${r.forms.use ? btn(r.id, 'use', 'Use') : ''}${isBooster(r) && C.bankPinBtn ? C.bankPinBtn(r.name) : ''}${r.forms.pack ? `<span class="pkg" title="How many to put in your travel pack (10 per slot)"><span class="pkl">to pack</span><input type="number" class="q" min="0" max="${max}" value="${want}" data-sel="${esc(r.id)}" aria-label="How many ${esc(r.name)} to pack">${btn(r.id, 'pack', 'Pack')}</span>` : ''}</span></div>`;
     }).join('') : '<div class="empty">No consumables.</div>';
     if (cons.some((r) => r.forms.pack)) {
       const free = C.bag.slots != null ? C.bag.slots - (C.bag.used || 0) : null;
@@ -143,5 +146,5 @@
   onBody.input.push((e) => { if (e.target.dataset.sel) { bagSel[e.target.dataset.sel] = +e.target.value || 0; } });
   onBody.click.push((e) => { const t = e.target.closest('button[data-bag]'); if (t) { bagClick(t); return true; } });
 
-  Object.assign(C, { renderBagTab });
+  Object.assign(C, { renderBagTab, loadBag, bagAction });
 })();

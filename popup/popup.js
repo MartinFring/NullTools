@@ -86,7 +86,7 @@ function render() {
   // ---- planner: best next things ----
   if (cfg.mods.planner !== false) {
     try {
-      NT.items.useCatalog(data[KEYS.shops]); NT.items.setTracked(data[KEYS.tracked], data[KEYS.inventory]); NT.planner.setFocusPoints(data[KEYS.focusPts]);
+      NT.items.useCatalog(data[KEYS.shops]); NT.items.setTracked(data[KEYS.tracked], data[KEYS.inventory]); NT.items.setBank(data.nt_bank); NT.planner.setFocusPoints(data[KEYS.focusPts]);
       const byName = {}; for (const p of Object.values(data[KEYS.prices] || {})) if (p?.name) byName[p.name] = p;
       const taxR = taxRate(cfg);
       const invBy = {}; for (const it of data[KEYS.inventory]?.items || []) invBy[it.name] = it;

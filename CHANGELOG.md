@@ -2,6 +2,12 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.38.0
+- **New Items › Bank.** Set items aside in three drawers: **Next jump** (pinned for your next happy jump, in the order you'll use them), **Later** (things you plan to use, with a note why) and **For sale** (NullTools says merchant or Marketplace for each). Add anything you own from the box at the bottom.
+- **Pin your next happy jump.** Press **📍 Pin** on a tonic, sweet or Dawnbreak Elixir in the Bag, or **Pin this kit** to take the planner's kit. The tray shows each item (dashed when you still need some), how much of the booster cooldown it fills, and ↑ ↓ to change the order. One press puts anything missing on your tracking list.
+- **Happy jump helper.** Press **Start** and a small window opens beside NullTools: one step at a time, with a big **Use 6× Candied Figs** button, a ring that empties toward the next quarter hour (red in the last 2 minutes), your energy and focus, and what's next. Train max and the Elixir's second round are steps of their own. Fold it to a small bar while you train; it follows you to other pages. On phones it fills the bottom sheet and folds to a bar at the bottom. Every Use is your own press – NullTools never uses items by itself.
+- Items in Next jump and Later are kept for you: sell advice (window, Library and popup) and quick focus jumps leave them alone.
+
 ## 0.37.0
 - **The Items hub is now the Library.** Look-up views come first (Items, Recipes, Tools, Market prices), then the wider versions of window views (Plan, Training calc, Hunting stats, Tracked). Buttons that said "Items hub" now say "Library".
 - **The popup is a launcher.** It shows Next up, what needs you (missions, pack, boosters, a fight in progress) and quick links, with **Library** and **Open NullTools** at the bottom. The full dashboard lives in the in-game window's Now section, so the two no longer show the same things twice.

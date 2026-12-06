@@ -90,7 +90,7 @@ async function load() {
   cfg = mergeCfg(data[KEYS.cfg]); NT.setMarketOpts(cfg, data[KEYS.boons] || null);
   NT.THEME.applyLookToDocument(data[KEYS.ui]); drawThemes();
   NT.items.useCatalog(data[KEYS.shops]);
-  NT.items.setTracked(data[KEYS.tracked], data[KEYS.inventory]);
+  NT.items.setTracked(data[KEYS.tracked], data[KEYS.inventory]); NT.items.setBank(data.nt_bank);
   render();
 }
 chrome.storage.onChanged.addListener(load);

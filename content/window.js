@@ -12,7 +12,7 @@
   const SECTIONS = [
     ['now', '⏱', 'Now', [['meters', 'Now']]],
     ['goals', '🎯', 'Goals', [['planner', 'Plan'], ['mygoals', 'My goals'], ['track', 'Tracked'], ['missions', 'Missions'], ['deeds', 'Deeds']]],
-    ['items', '🎒', 'Items', [['bag', 'Bag'], ['items', 'Sell or keep'], ['market', 'Market']]],
+    ['items', '🎒', 'Items', [['bag', 'Bag'], ['bank', 'Bank'], ['items', 'Sell or keep'], ['market', 'Market']]],
     ['log', '📜', 'Log', [['loot', 'Fights'], ['stats', 'Stats']]],
     ['settings', '⚙', 'Settings', [['s_look', 'Look'], ['s_window', 'Window']]],
   ];
@@ -523,7 +523,7 @@
   function enabledViews(featuresOnly) {
     const m = C.cfg.mods;
     const en = { meters: m.meters || m.focus, planner: m.planner !== false, missions: m.missions !== false, deeds: m.deeds !== false,
-      mygoals: m.planner !== false, bag: m.bag !== false, items: m.items !== false, track: m.track !== false, market: C.cfg.market !== false, loot: !!m.loot, stats: !!m.loot,
+      mygoals: m.planner !== false, bag: m.bag !== false, bank: m.bag !== false, items: m.items !== false, track: m.track !== false, market: C.cfg.market !== false, loot: !!m.loot, stats: !!m.loot,
       s_look: true, s_window: true, s_sections: true };
     if (!featuresOnly) for (const k of ui.hidden || []) if (!k.startsWith('s_')) en[k] = false;
     if (!featuresOnly) for (const sk of ui.hiddenSec || []) if (sk !== 'now') for (const [k] of SECTIONS.find((x) => x[0] === sk)?.[3] || []) en[k] = false;
@@ -675,7 +675,7 @@
     C.win.querySelector('.ebar').style.display = C.edit ? '' : 'none';
     if (C.edit) { const html = customiseHtml(); if (html !== lastHtml) { C.body.innerHTML = html; lastHtml = html; self.NT.ICONS?.iconize(C.body); } return; }
     if (!force && (ui.tab === 'loot' || ui.tab === 'bag') && C.root.activeElement) return; // don't interrupt the dropdown / typing
-    const render = { mygoals: C.renderGoalsTab, planner: C.renderPlannerTab, track: C.renderTrackTab, bag: C.renderBagTab, meters: C.renderMeters, missions: C.renderMissionsTab, items: C.renderItemsTab,
+    const render = { mygoals: C.renderGoalsTab, planner: C.renderPlannerTab, track: C.renderTrackTab, bag: C.renderBagTab, bank: C.renderBankTab, meters: C.renderMeters, missions: C.renderMissionsTab, items: C.renderItemsTab,
       deeds: C.renderDeedsTab, loot: C.renderLoot, market: C.renderMarketTab, stats: C.renderStatsTab }[ui.tab];
     const html = render ? render() : settingsHtml(ui.tab);
     if (html !== lastHtml || force) {

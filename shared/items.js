@@ -210,12 +210,22 @@
     return { keep: all ? Infinity : keep, all, why };
   }
 
+  // Items › Bank: pinned for the next happy jump and "later" items are set aside – never offered for sale
+  let BANKRES = {};
+  function setBank(b) {
+    BANKRES = {};
+    for (const e of [...(b?.jump || []), ...(b?.later || [])]) BANKRES[e.name] = (BANKRES[e.name] || 0) + (e.qty || 0);
+  }
+  const bankReserved = (name) => BANKRES[name] || 0;
+  const bankJump = (b, name) => (b?.jump || []).find((e) => e.name === name)?.qty || 0;
+
   // Personal advice for an inventory row
   function advise(invItem, cfg) {
     const t = tierOf(invItem.name, invItem);
     const r = reserveOf(invItem.name, invItem, cfg);
-    const qty = invItem.qty || 0;
-    const sell = t.tier === 'C' ? qty : Math.max(0, qty - r.keep);
+    const qty = invItem.qty || 0, banked = bankReserved(invItem.name);
+    if (banked) r.why = [`${banked} set aside in your Bank`, ...r.why];
+    const sell = Math.max(0, (t.tier === 'C' ? qty : qty - r.keep) - banked);
     const label = t.tier === 'C' ? 'Safe to sell' : r.all ? 'Keep all (booster)' : !sell ? `Keep all (${r.keep} useful)` : `Keep ${r.keep}, sell ${sell}`;
     return { ...t, keep: qty - sell, sell, reserve: r.all ? qty : r.keep, all: r.all, why: r.why, label };
   }
@@ -468,5 +478,5 @@
     return out;
   }
 
-  NT.items = { explain, setHave, ownedOf, trackLeft, isObtained, openTracked, trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, setTracked, trackedNeeds, farmList, get TRACKED() { return TRACKED; }, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, TIERS, useCatalog, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial, get USES() { return USES; } };
+  NT.items = { setBank, bankReserved, bankJump, explain, setHave, ownedOf, trackLeft, isObtained, openTracked, trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, setTracked, trackedNeeds, farmList, get TRACKED() { return TRACKED; }, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, TIERS, useCatalog, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial, get USES() { return USES; } };
 })(typeof self !== 'undefined' ? self : this);

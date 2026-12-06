@@ -429,7 +429,7 @@
       const u = Math.max(1, Math.round(cd / 30));
       // sweets on your tracking list (e.g. a happy-jump kit) are spoken for – they're not up for grabs today.
       // The rest still count at what it costs to replace them: eating a cake you own isn't free.
-      const reserved = NT.items.trackedQty(NT.items.TRACKED, r.name);
+      const reserved = NT.items.trackedQty(NT.items.TRACKED, r.name) + NT.items.bankReserved(r.name);   // + pinned / set aside in Items › Bank
       const own = Math.max(0, (have[r.name] || 0) - reserved);
       const needs = (r.needs || []);
       const matV = needs.reduce((a, n) => a + (ctx.valueOf?.(n.name) || 0) * n.qty, 0);

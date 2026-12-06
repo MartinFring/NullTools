@@ -17,6 +17,7 @@
   Object.assign(cache, await chrome.storage.local.get(null));
   C.cfg = mergeCfg(cache[KEYS.cfg]);
   self.NT.items.setTracked(cache[KEYS.tracked], cache[KEYS.inventory]);   // so badges know what you already own from the first paint
+  self.NT.items.setBank(cache.nt_bank);   // items set aside in Items › Bank are kept out of sell advice
   self.NT.setMarketOpts(C.cfg, cache[KEYS.boons] || null);
   chrome.storage.onChanged.addListener((ch, area) => {
     if (area !== 'local' || C.dead) return;
@@ -32,6 +33,8 @@
       if (changed && C.win) { applyLook(); redraw(true); }
     });
     if (ch[KEYS.tracked] || ch[KEYS.inventory]) { self.NT.items.setTracked(cache[KEYS.tracked], cache[KEYS.inventory]); C.planCache = null; safe(refreshTrackUi); }
+    if (ch.nt_bank) { self.NT.items.setBank(cache.nt_bank); C.planCache = null; }
+    if (ch.nt_jumprun) safe(() => C.drawJumpHelper?.());   // the jump helper follows you to other tabs
     if (ch[KEYS.fights]) C.fights = cache[KEYS.fights] || {};
     if (ch[KEYS.icons]) C.icons = normIcons(cache[KEYS.icons]);
     if (ch[KEYS.prices] || ch[KEYS.inventory]) safe(marketEnhance);
