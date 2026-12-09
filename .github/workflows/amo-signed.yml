@@ -1,0 +1,41 @@
+# Attach the Mozilla-signed .xpi to the matching GitHub release.
+#
+# Run this by hand (Actions > "Attach AMO signed build" > Run workflow) after
+# Mozilla approves a version on addons.mozilla.org. It takes the version that
+# is public on AMO right now, checks its sha256, and uploads it to the
+# release v<version> as nulltools-firefox-<version>-signed.xpi.
+
+name: Attach AMO signed build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the public signed build from AMO
+        id: amo
+        run: |
+          set -euo pipefail
+          curl -fsSL https://addons.mozilla.org/api/v5/addons/addon/nulltools/ -o addon.json
+          version=$(jq -r '.current_version.version' addon.json)
+          url=$(jq -r '.current_version.file.url' addon.json)
+          hash=$(jq -r '.current_version.file.hash' addon.json | sed 's/^sha256://')
+          file="nulltools-firefox-${version}-signed.xpi"
+          curl -fsSL "$url" -o "$file"
+          echo "${hash}  ${file}" | sha256sum -c -
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      - name: Upload to release v${{ steps.amo.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.amo.outputs.version }}
+          FILE: ${{ steps.amo.outputs.file }}
+        run: |
+          set -euo pipefail
+          gh release upload "v${VERSION}" "$FILE" --clobber --repo "$GITHUB_REPOSITORY"
