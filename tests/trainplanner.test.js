@@ -54,3 +54,16 @@ test('a kit bigger than one booster cooldown never fits', () => {
   const r = P.jumpReadyAt({ now: 1796479200, kitMin: 1530 });
   assert.equal(r.fits, false); assert.equal(r.ready, false);
 });
+test('kit presets: Starter uses shop-gold items only, Late is the biggest, all fit one cooldown', () => {
+  const shop = (name, effect, price, cd, needs = []) => ({ name, effect, price: `${price}g`, stats: [`+${cd} booster cooldown`], needs });
+  const recipes = [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Honey Cake', '+25 focus', 200, '30 min'),
+    shop('Sugared Plums', '+50 focus', 480, '30 min', [{ name: 'Wild Honeycomb', qty: 1 }]), shop('Starfall Sugarwork', '+300 focus', 3600, '30 min', [{ name: 'Snowberries', qty: 2 }])];
+  const ctx = { recipes, skills: {}, level: 30, boons: { ranks: {} }, snap: {}, valueOf: () => 20 };
+  const opts = { have: {}, gold: null, en: { cur: 150, max: 150 }, fo: { cur: 500, max: 500 } };
+  const ps = P.kitPresets(ctx, opts);
+  assert.deepEqual(ps.map((p) => p.key), ['starter', 'mid', 'late']);
+  const st = ps[0].kit;
+  assert.ok(st.items.every((p) => ['Stamina Tonic', 'Honey Cake'].includes(p.name)), st.items.map((p) => p.name).join());
+  for (const p of ps) assert.ok(p.kit.slotsUsed <= 49);
+  assert.ok(ps[2].kit.extra >= ps[1].kit.extra && ps[1].kit.extra > 0);
+});

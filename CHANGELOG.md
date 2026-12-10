@@ -2,6 +2,14 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.45.0
+- **Kit presets in the Train Planner.** Three ready-made happy jump kits, picked for training gain from the boosters the shops sell you:
+  - **Starter kit:** shop gold only, nothing to farm. The most extra training per gold.
+  - **Mid kit:** any booster you can make, with materials counted at what they'd sell for. The most extra training per gold.
+  - **Late game kit:** the biggest jump one booster cooldown holds, whatever it costs.
+- Each preset shows your energy and focus after the kit, the sessions and how much more training it gives than a normal day, the gold still to spend and any materials you're missing. They're worked out again from your own bars, programme, boons and what you own, so they grow with you. If two presets come out the same, you see one.
+- **Use** makes a preset your next jump. **Edit** opens it in ✎ Build my own kit so you can change it first. Your Dawnbreak Elixir is added when you have one.
+
 ## 0.44.0
 - **Bank is now the Train Planner (Items › Train Planner).** The view is about training first: your happy jump, what it gives you and when to start. "Later" and "For sale" are still there, as small buttons at the bottom.
 - **See your bars after the kit.** Under your next jump, and while you press + and − in **✎ Build my own kit**, NullTools shows the energy, courage and focus you'll have once every item is used. It follows the game's rules: energy stops at 1,000, courage at twice your max, and focus has no cap but the extra fades at the next quarter hour. Switch between **Bars now** and **Full bars** to see either.

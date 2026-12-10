@@ -402,6 +402,29 @@
     return { fits: true, at, ready: at <= now, waitFor, startAt: at <= now ? now : (Math.floor((at - 1) / 900) + 1) * 900 };
   }
 
+  /* Kit presets (ansjo, 10 Dec 2026): three kits picked by the jump planner from the boosters the shops sell that you can
+   * reach, all ranked by training gain:
+   *   Starter – shop gold only (nothing to farm): the best extra training per gold
+   *   Mid     – every booster you can make (materials counted at what they'd sell for): the best extra training per gold
+   *   Late    – the biggest jump one booster cooldown holds, whatever it costs
+   * The same kit is never shown twice: a later preset that matches an earlier one is marked `same`. */
+  const kitKey = (k) => (k?.items || []).map((p) => `${p.name}:${p.n}`).sort().join('|');
+  function kitPresets(ctx, opts, full = null) {
+    const J = full || jumpPlanner(ctx, opts);
+    if (!J?.best) return [];
+    const usesMats = (k) => (k?.items || []).some((p) => (p.r?.needs || []).length);
+    let starter = J.best;
+    if (usesMats(J.best)) starter = jumpPlanner({ ...ctx, recipes: (ctx.recipes || []).filter((r) => !(r.needs || []).length) }, opts)?.best || null;
+    const out = [
+      { key: 'starter', name: 'Starter kit', why: 'Shop gold only, nothing to farm. The most extra training per gold.', kit: starter },
+      { key: 'mid', name: 'Mid kit', why: 'Any booster you can make. The most extra training per gold.', kit: J.best },
+      { key: 'late', name: 'Late game kit', why: 'The biggest jump one booster cooldown holds, whatever it costs.', kit: J.biggest },
+    ].filter((p) => p.kit);
+    const seen = {};
+    for (const p of out) { const k = kitKey(p.kit); if (seen[k]) p.same = seen[k]; else seen[k] = p.name; }
+    return out;
+  }
+
   // a section's guide text lives behind an (i) button in its header: hover, focus or click to read
   function infoHtml(inner, label = 'How this works') {
     const ic = NT.ICONS ? NT.ICONS.span('info') : 'i';
@@ -688,6 +711,7 @@
     const tp = trainingPlan(ctx, { have, gold, en, fo });
     ctx.level = level;
     const hj = jumpPlanner(ctx, { have, gold, en, fo });
+    if (hj) hj.presets = kitPresets(ctx, { have, gold, en, fo }, hj);
     if (hj?.ready) add({ cat: 'now', icon: '🎯', title: `Happy jump ready: ${hj.best.items.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then Train max`,
       why: `Everything's in your inventory, bars are full and the booster cooldown has room. Right after a quarter hour, use exactly these counts (tonics and sweets share one cooldown, so don't press Max), then Train max – ${hj.best.sessions} sessions.${hj.elixir?.owned ? ` Then drink your Dawnbreak Elixir before the quarter hour (it keeps your extra focus) and Train max again: ${hj.elixir.sessions} more sessions.` : ''}`, link: 'inventory', score: 97 });
     if (tp?.verdict === 'jump') {
@@ -874,5 +898,5 @@
 .nt-where{display:block;color:var(--soft);font-weight:600;font-size:.92em;margin:1px 0}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
-  NT.planner = { kitAfter, boosterOf, jumpReadyAt, PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, setFocusPoints, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  NT.planner = { kitPresets, kitAfter, boosterOf, jumpReadyAt, PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, setFocusPoints, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);
