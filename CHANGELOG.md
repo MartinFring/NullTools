@@ -2,6 +2,15 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.46.0
+- **A cleaner Train Planner, in three steps.**
+  1. **Pick a kit:** one switch with Starter, Mid, Late and Custom, and your saved kits under it. Picking a kit fills your next jump right away.
+  2. **Your kit:** one list to edit with − and +. Going down to 0 removes an item, and **＋ Add a booster** adds one. There's no separate "Your own kit" builder and no "Use as my next jump" step any more.
+  3. **What you get:** your energy, courage and focus after the kit, the total sessions (and how much more than a normal day), plus one status line: ready, when to start, what to buy (with ⭐ Track), or that the kit is too big.
+- **▶ Start jump** is now a big button at the bottom, with **💾 Save kit** next to it.
+- **The order is automatic:** tonics, then sweets, then Train max, then the Elixir and Train max again. The ↑↓ buttons are gone.
+- **Less text on screen:** today's bars are a row of small chips, the explanations are behind ⓘ, and Later / For sale stay at the bottom.
+
 ## 0.45.0
 - **Kit presets in the Train Planner.** Three ready-made happy jump kits, picked for training gain from the boosters the shops sell you:
   - **Starter kit:** shop gold only, nothing to farm. The most extra training per gold.

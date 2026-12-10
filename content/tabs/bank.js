@@ -59,83 +59,93 @@
   }
   const hhmm = (s) => { const d = new Date(s * 1000), today = new Date().toDateString() === d.toDateString();
     return (today ? '' : d.toLocaleDateString([], { weekday: 'short' }) + ' ') + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
+  const info = (html, label) => NT.planner.infoHtml(html, label);
+  /* v0.46 (ansjo's redesign): one flow. 1 Pick a kit (presets / saved / custom) → 2 Your kit (the one list you edit) →
+   * 3 What you get (bars after the kit, sessions, one status line) → Start jump. The order is automatic. */
   function todayStrip(X) {
     if (!X.E) return '<div class="note">Open any game page once so NullTools can read your bars.</div>';
     const n = Math.floor(X.E.cur / 5), m = X.F ? NT.planner.focusMult(X.F.cur) : 1;
-    const cell = (icon, lbl, val, sub) => `<div><small>${icon} ${lbl}</small><b>${val}</b><small>${sub}</small></div>`;
-    return `<div class="tp-today">${cell('⚡', 'Energy', `${fmtNum(X.E.cur)}<span>/${fmtNum(X.E.max)}</span>`, X.E.cur >= X.E.max ? 'full' : `full ${hhmm(X.E.fullAt)}`)}
-      ${X.F ? cell('🕯', 'Focus', `${fmtNum(Math.round(X.F.cur))}<span>/${fmtNum(X.F.max)}</span>`, `×${m.toFixed(2)} gains`) : ''}
-      ${cell('🏋', 'Sessions now', fmtNum(n), `${fmtNum(n * 5)} energy`)}
-      ${cell('⏳', 'Boosters', X.cdLeftMin > 1 ? `${Math.floor(X.cdLeftMin / 60)}h ${Math.round(X.cdLeftMin % 60)}m` : 'empty', X.cdLeftMin > 1 ? `clear ${hhmm(X.t + X.cdLeftMin * 60)}` : 'room for a full kit')}</div>`;
+    const chip = (t, title) => `<span class="tp-chip" title="${esc(title)}">${t}</span>`;
+    return `<div class="tp-today">${chip(`⚡ <b>${fmtNum(X.E.cur)}</b>/${fmtNum(X.E.max)}`, X.E.cur >= X.E.max ? 'Energy is full' : `Energy full at ${hhmm(X.E.fullAt)}`)}
+      ${X.F ? chip(`🕯 <b>${fmtNum(Math.round(X.F.cur))}</b>/${fmtNum(X.F.max)} ×${m.toFixed(2)}`, 'Focus and its bonus to training gains') : ''}
+      ${chip(`🏋 <b>${fmtNum(n)}</b> sessions now`, 'Training sessions your energy covers right now (5 energy each)')}
+      ${chip(`⏳ boosters <b>${X.cdLeftMin > 1 ? `${Math.floor(X.cdLeftMin / 60)}h ${Math.round(X.cdLeftMin % 60)}m` : 'empty'}</b>`, X.cdLeftMin > 1 ? `Booster cooldown clear at ${hhmm(X.t + X.cdLeftMin * 60)}` : 'Booster cooldown is empty: room for a full kit')}</div>`;
   }
-  /* "After this kit": energy, courage and focus once every item is used, then both Train max rounds */
-  function kitPanel(list, cat, title) {
-    const X = trainCtx(), items = kitItems(list, cat);
+  const stepHd = (n, title, extra = '') => `<div class="tp-sh"><span class="tp-n">${n}</span><b>${title}</b>${extra}</div>`;
+  const sameKit = (a, b) => a.map((e) => `${e.name}:${e.qty}`).sort().join('|') === b.map((e) => `${e.name}:${e.qty}`).sort().join('|');
+
+  /* step 1: presets as a switch, saved kits under it */
+  function pickStep(J, have) {
+    const ps = presetList(have), kits = load('nt_kits', []);
+    const SUB = { starter: 'shop gold', mid: 'best value', late: 'biggest' };
+    const onP = ps.find((p) => sameKit(p.list, J)), onK = kits.findIndex((k) => sameKit(k.items, J));
+    const custom = !onP && onK < 0;
+    const seg = ps.map((p) => `<button type="button" data-bkpre="${p.key}" class="${onP === p ? 'on' : ''}" aria-pressed="${onP === p}" title="${esc(p.kit.items.map((x) => `${x.n}× ${x.name}`).join(' + '))}"><b>${esc(p.name.replace(/ kit$/, '').replace('Late game', 'Late'))}</b><small>${SUB[p.key]}</small></button>`).join('')
+      + `<button type="button" data-bk="custom" class="${custom ? 'on' : ''}" aria-pressed="${custom}"><b>Custom</b><small>your own</small></button>`;
+    const ih = `<b>Kits</b><p><b>Starter</b>: only boosters you buy with shop gold, nothing to farm. <b>Mid</b>: any booster you can make (materials counted at what they'd sell for). Both give the most extra training per gold. <b>Late</b>: the biggest jump one booster cooldown holds, whatever it costs.</p><p>They're worked out from your bars, programme, boons and what you own, so they change as you grow. Pick one, then change any number below: it becomes <b>Custom</b>.${(have[ELIXIR] || 0) > 0 ? ' Your Dawnbreak Elixir is added to each.' : ''}</p>`;
+    let h = `<div class="tp-step">${stepHd(1, 'Pick a kit', info(ih, 'About the kits'))}<div class="tp-pick" role="group" aria-label="Kit" style="grid-template-columns:repeat(${ps.length + 1},1fr)">${seg}</div>`;
+    if (kits.length) h += `<div class="tp-saved"><span class="sub">Saved:</span>${kits.map((k, i) => `<span class="bk-kit${i === onK ? ' on' : ''}"><button type="button" data-bkkit="${i}" title="${esc(k.items.map((x) => `${x.qty}× ${x.name}`).join(' + '))}">${esc(k.name)}</button><button type="button" class="x" data-bkkitdel="${i}" aria-label="Delete kit ${esc(k.name)}">×</button></span>`).join('')}</div>`;
+    return h + '</div>';
+  }
+  /* step 2: the kit itself – the one list you edit */
+  function kitStep(J, have, cat) {
+    const used = J.reduce((a, e) => a + unitsOf(cat, e.name) * e.qty, 0), total = slotsTotal();
+    const eff = (n) => n === ELIXIR ? 'after the first Train max' : esc(NT.items.shortEffect?.(cat[n] || {}) || NT.items.EFFECTS[n] || '');
+    const rows = J.map((e, i) => { const own = have[e.name] || 0;
+      return `<div class="bk-r tp-k" data-i="${i}">${ic('item', e.name, C.FALLBACK.potion)}<span class="m"><b${NT.itemTip.attr(e.name)}>${esc(e.name)}</b><small class="${own >= e.qty ? '' : 'warn'}">${eff(e.name)} · have ${own}${own < e.qty ? ` · get ${e.qty - own} more` : ''}</small></span>
+        <span class="bk-q"><button type="button" data-bkq="-1" aria-label="One fewer ${esc(e.name)}">−</button><b>${e.qty}</b><button type="button" data-bkq="1" aria-label="One more ${esc(e.name)}">+</button></span></div>`; }).join('');
+    // boosters you could add: the shops' list (owned first) + the Elixir if you have one
+    const all = Object.keys(cat).filter((n) => unitsOf(cat, n) > 0 && /energy|focus|courage/i.test(NT.items.shortEffect?.(cat[n]) || ''));
+    if ((have[ELIXIR] || 0) > 0) all.push(ELIXIR);
+    const left = all.filter((n) => !J.some((e) => e.name === n)).sort((a, b) => ((have[b] ? 1 : 0) - (have[a] ? 1 : 0)) || unitsOf(cat, b) - unitsOf(cat, a));
+    const open = !!C.ui.bkAdd;
+    let h = `<div class="tp-step">${stepHd(2, 'Your kit', info('<b>Your kit</b><p>Change a number with − and +. Down to 0 takes it out. NullTools puts them in the right order for you: tonics first, sweets last (their extra focus fades at the next quarter hour), then Train max, then the Dawnbreak Elixir and Train max again.</p><p>Tonics and sweets share one booster cooldown: the bar shows how much of it the kit fills. Kit items are reserved, so sell advice leaves them alone.</p>', 'About your kit'))}<div class="tp-kit">`;
+    h += rows || '<div class="empty" style="padding:8px 10px">Pick a kit above, or add boosters.</div>';
+    h += `<button type="button" class="tp-addb" data-bk="addopen" aria-expanded="${open}">${open ? '− Close' : '＋ Add a booster'}<span class="sub">${left.length} more</span></button>`;
+    if (open) h += `<div class="tp-addl">${left.map((n) => `<button type="button" class="bk-r tp-ao" data-bkaddb="${esc(n)}">${ic('item', n, C.FALLBACK.potion)}<span class="m"><b>${esc(n)}</b><small>${eff(n)} · have ${have[n] || 0}</small></span><span class="tp-plus">＋</span></button>`).join('') || '<div class="empty">Every booster is in the kit. Open the shops once if some are missing.</div>'}</div>`;
+    if (J.length) h += `<div class="bk-cd tp-cdl"><span>Cooldown</span><span class="bk-bar"><i style="width:${Math.min(100, (used / total) * 100)}%${used > total ? ';background:#e07560' : ''}"></i></span><span class="${used > total ? 'warn' : ''}">${used} / ${total}</span></div>`;
+    return h + '</div></div>';
+  }
+  /* step 3: what you get – bars after the kit, the training it gives, one status line */
+  function resultStep(J, cat) {
+    const X = trainCtx(), items = kitItems(J, cat);
     if (!items.length) return '';
     const full = C.ui.bkFrom === 'full' || !X.E;
     const start = full ? {} : { energy: X.E.cur, courage: X.Cg?.cur, focus: X.F?.cur };
     const max = { energy: X.E?.max || 100, courage: X.Cg?.max || 50, focus: X.F?.max || 100 };
     const R = NT.planner.kitAfter({ items, start, max, prog: X.prog, discipline: X.disc, statPer: X.statPer });
-    const fadeAt = NT.nextQuarterHour(X.t); let RA0 = false;
-    const bar = (icon, lbl, k, extra) => {
-      const a = R.after[k], s = R.start[k], d = R.add[k];
-      return `<div class="${d ? 'up' : ''}"><small>${icon} ${lbl}</small><b>${fmtNum(Math.round(a))}</b><small>${d ? `${fmtNum(Math.round(s))} + ${fmtNum(d)}` : `no change`}${extra || ''}</small></div>`;
-    };
-    let h = `<div class="tp-after"><div class="tp-ah"><b>${title}</b><span class="tp-seg" role="group" aria-label="Start from">
-      <button type="button" data-bkfrom="now" class="${full ? '' : 'on'}" aria-pressed="${!full}"${X.E ? '' : ' disabled'}>Bars now</button><button type="button" data-bkfrom="full" class="${full ? 'on' : ''}" aria-pressed="${full}">Full bars</button></span></div>
-      <div class="tp-bars">${bar('⚡', 'Energy', 'energy', R.lost.energy ? ` <span class="warn">· ${fmtNum(R.lost.energy)} over the 1,000 cap</span>` : '')}
-      ${bar('🔥', 'Courage', 'courage', R.lost.courage ? ` <span class="warn">· ${fmtNum(R.lost.courage)} over the cap (2× max)</span>` : '')}
-      ${bar('🕯', `Focus ×${R.focusMult.toFixed(2)}`, 'focus')}</div>`;
-    const r1 = R.round1, r2 = R.round2;
-    h += `<div class="tp-run"><div><span>🏋 Train max</span><b>${fmtNum(r1.sessions)} sessions</b><small>at ×${r1.avgMult.toFixed(2)} on average · focus ends at ${fmtNum(Math.round(r1.endFocus))}</small></div>`;
-    if (r2) h += `<div><span>✨ Elixir, Train max again</span><b>${fmtNum(r2.sessions)} sessions</b><small>at ${fmtNum(Math.round(r2.focus))} focus, ×${r2.avgMult.toFixed(2)} on average</small></div>`;
-    h += `<div class="tot"><span>In total</span><b>${R.stats != null ? `≈ +${fmtNum(R.stats)} stats` : `${fmtNum(R.sessions)} sessions`}</b><small>${R.vsNormal ? `${R.vsNormal.toFixed(1)}× a normal day's training (${fmtNum(R.max.energy)} energy at ${fmtNum(R.max.focus)} focus)` : ''}</small></div></div>`;
-    // when can it start: bars full and room in the booster cooldown
     const cd = (n) => { const it = cat[n]; return it ? NT.items.cooldownMin(it.stats) || 0 : 0; };
     const mins = items.flatMap((x) => Array(Math.min(x.qty, 200)).fill(cd(x.name))).filter(Boolean);
     const kitMin = mins.reduce((a, b) => a + b, 0) - (mins.length ? Math.min(...mins) : 0);
     const RA = NT.planner.jumpReadyAt({ now: X.t, energyFullAt: X.E && X.E.cur < X.E.max ? X.E.fullAt : null, focusFullAt: X.F && X.F.cur < X.F.max ? X.F.fullAt : null, cdLeftMin: X.cdLeftMin, kitMin, ironRank: X.iron });
     const hv = haveMap(), miss = items.filter((x) => (hv[x.name] || 0) < x.qty);
-    if (miss.length) RA.ready = false;
-    RA0 = RA.ready;
+    const bar = (icon, lbl, k, warn) => `<div><small>${icon} ${lbl}</small><b>${fmtNum(Math.round(R.after[k]))}</b>${R.add[k] ? `<em>+${fmtNum(R.add[k])}</em>` : ''}${warn ? `<small class="warn">${warn}</small>` : ''}</div>`;
+    const seg = `<span class="tp-seg" role="group" aria-label="Start from"><button type="button" data-bkfrom="now" class="${full ? '' : 'on'}" aria-pressed="${!full}"${X.E ? '' : ' disabled'}>Bars now</button><button type="button" data-bkfrom="full" class="${full ? 'on' : ''}" aria-pressed="${full}">Full bars</button></span>`;
+    const r1 = R.round1, r2 = R.round2;
+    const ih = `<b>What you get</b><p>Your bars once every item is used, starting from <b>${full ? 'full bars' : 'your bars right now'}</b>. Tonics stop at 1,000 energy, ale at twice your max courage; sweets have no cap.</p>
+      <p>Train max: ${fmtNum(r1.sessions)} sessions at ×${r1.avgMult.toFixed(2)} on average (focus ends at ${fmtNum(Math.round(r1.endFocus))})${r2 ? `. Then the Dawnbreak Elixir refills energy and keeps your extra focus: ${fmtNum(r2.sessions)} more at ×${r2.avgMult.toFixed(2)}` : ''}. "A normal day" is ${fmtNum(R.max.energy)} energy at ${fmtNum(R.max.focus)} focus.${R.stats == null ? ' Calibrate the training calculator to see stats instead of sessions.' : ''}</p>
+      ${R.overFocus > 0 ? `<p>Focus above ${fmtNum(R.max.focus)} fades at the next quarter hour: eat the sweets last and train straight away.</p>` : ''}
+      ${R.add.courage ? '<p>Courage doesn\'t help training. Extra courage stays, so it\'s for hunting afterwards.</p>' : ''}
+      ${R.tol ? `<p>Adds ${fmtNum(R.tol)} tolerance. Boosters stop working at 5,760 until you cleanse at the Temple.</p>` : ''}`;
+    let h = `<div class="tp-step">${stepHd(3, 'What you get', seg + info(ih, 'How this is worked out'))}<div class="tp-res">
+      <div class="tp-bars">${bar('⚡', 'Energy', 'energy', R.lost.energy ? `${fmtNum(R.lost.energy)} over 1,000` : '')}${bar('🔥', 'Courage', 'courage', R.lost.courage ? `${fmtNum(R.lost.courage)} over the cap` : '')}${bar('🕯', `Focus ×${R.focusMult.toFixed(2)}`, 'focus')}</div>
+      <div class="tp-gain"><b>${R.stats != null ? `+${fmtNum(R.stats)} stats` : `${fmtNum(R.sessions)} sessions`}</b><span>${R.vsNormal ? `${R.vsNormal.toFixed(1)}× a normal day` : ''}<small>${r2 ? `${fmtNum(r1.sessions)} + ${fmtNum(r2.sessions)} after the Elixir` : `at ×${r1.avgMult.toFixed(2)} on average`}</small></span></div>`;
+    const cat2 = catalogBy(), buyG = miss.reduce((g, x) => g + (x.qty - (hv[x.name] || 0)) * (NT.items.goldOf(cat2[x.name]?.price) || 0), 0);
+    if (miss.length) h += `<div class="row-btns tp-st">🛒 <div class="tx">Get ${esc(miss.map((x) => `${x.qty - (hv[x.name] || 0)}× ${x.name}`).join(', '))}${buyG ? ` (${fmtNum(buyG)}g)` : ''}</div><button type="button" data-bk="trackmiss">⭐ Track</button></div>`;
     const wf = { energy: 'a full energy bar', focus: 'full focus', cooldown: 'room in the booster cooldown' };
-    const notes = [];
-    if (R.overFocus > 0) notes.push(`Focus above ${fmtNum(R.max.focus)} fades at the next quarter hour${RA0 ? ` (${hhmm(fadeAt)} if you start now)` : ''}: eat the sweets last and train straight away.`);
-    if (R.add.courage) notes.push(`Courage doesn't help training. Extra courage stays (it doesn't fade), so it's for hunting afterwards.`);
-    if (!full && X.E && X.E.cur < X.E.max && R.add.energy) notes.push(`Your energy isn't full yet (full ${hhmm(X.E.fullAt)}). Energy above max stops the bar refilling, so wait for a full bar before the tonics.`);
-    if (R.tol) notes.push(`Adds ${fmtNum(R.tol)} tolerance (boosters stop at 5,760 until you cleanse at the Temple).`);
-    h += miss.length && RA.fits && !RA.waitFor.length ? '' : !RA.fits ? '<div class="tp-ready">⚠ <b>Too big for one booster cooldown.</b> <span>The game stops you before the last items. Take something off.</span></div>' : X.E ? `<div class="tp-ready ${RA.ready ? 'ok' : ''}">${RA.ready ? '✅ <b>Ready now.</b> Start just after a quarter hour (:00, :15, :30, :45).' : `⏰ <b>Best start: ${hhmm(RA.startAt)}</b> <span>waiting for ${RA.waitFor.map((k) => wf[k]).join(' and ')}</span>`}</div>` : '';
-    if (miss.length) h += `<div class="tp-ready">🛒 <b>Still to get:</b> <span>${miss.map((x) => `${x.qty - (hv[x.name] || 0)}× ${esc(x.name)}`).join(', ')}</span></div>`;
-    if (notes.length) h += `<ul class="tp-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>`;
-    return h + '</div>';
-  }
-  function tile(e, have) {
-    const own = have[e.name] || 0, miss = own < e.qty;
-    return `<span class="bk-t${miss ? ' miss' : ''}" title="${esc(e.name)}: ${own} of ${e.qty} in your inventory"${NT.itemTip.attr(e.name)}>${ic('item', e.name, C.FALLBACK.potion)}<i>${miss ? `${own}/${e.qty}` : '×' + e.qty}</i></span>`;
+    if (!RA.fits) h += '<div class="row-btns tp-st bad">⚠ <div class="tx"><b>Too big for one booster cooldown.</b> Take something off.</div></div>';
+    else if (X.E) {
+      if (RA.ready && !miss.length) h += '<div class="row-btns tp-st ok">✅ <div class="tx"><b>Ready.</b> Start just after :00, :15, :30 or :45.</div></div>';
+      else if (RA.ready) h += '<div class="row-btns tp-st">⏳ <div class="tx">Bars and cooldown are ready. Start as soon as you have the items.</div></div>';
+      else h += `<div class="row-btns tp-st">⏰ <div class="tx"><b>Start at ${hhmm(RA.startAt)}</b>, waiting for ${RA.waitFor.map((k) => wf[k]).join(' and ')}.</div></div>`;
+    }
+    return h + '</div></div>';
   }
   function jumpShelf(b, have) {
     const cat = catalogBy(), J = b.jump, run = load(RUN);
-    const used = J.reduce((a, e) => a + unitsOf(cat, e.name) * e.qty, 0), total = slotsTotal();
-    const missing = J.filter((e) => (have[e.name] || 0) < e.qty);
-    let h = `<div class="bk-tray"><div class="bk-hd"><span>🍯</span><b>Next happy jump</b>${J.length ? `<button type="button" class="bk-go" data-bk="start">${run ? 'Resume' : 'Start'}</button>` : ''}</div>`;
-    h += J.length ? `<div class="bk-tiles">${J.map((e) => tile(e, have)).join('')}</div>` : '<div class="empty">Nothing pinned yet. Use the planner\'s kit below, press 🍯 Jump on a booster in the Bag, build your own kit, or add one at the bottom.</div>';
-    if (J.length) h += `<div class="bk-cd"><span>Cooldown room</span><span class="bk-bar"><i style="width:${Math.min(100, (used / total) * 100)}%${used > total ? ';background:#e07560' : ''}"></i></span><span>${used} / ${total}</span></div>`;
-    if (used > total) h += `<div class="note warn">That's more than one booster cooldown holds (${total} half-hour slots). Take something off.</div>`;
-    h += presetsHtml(J, have, cat);
-    h += `<div class="row-btns" style="margin-top:8px"><button type="button" data-bk="build" class="${C.ui.bkBuild ? 'on' : ''}" aria-pressed="${!!C.ui.bkBuild}">✎ Build my own kit</button></div>`;
-    const kits = load('nt_kits', []);
-    if (kits.length) h += `<div class="bk-kits">${kits.map((k, i) => `<span class="bk-kit"><button type="button" data-bkkit="${i}" title="${esc(k.items.map((x) => `${x.qty}× ${x.name}`).join(' + '))}">${esc(k.name)}</button><button type="button" class="x" data-bkkitdel="${i}" aria-label="Delete kit ${esc(k.name)}">×</button></span>`).join('')}</div>`;
-    h += '</div>';
-    if (C.ui.bkBuild) h += builder(J, have, cat, total);
-    else if (J.length) h += kitPanel(J, cat, 'After this jump');
-    if (J.length) {
-      h += `<h6>Order <span class="sub">· tonics first, sweets right before training</span></h6>`;
-      h += J.map((e, i) => `<div class="bk-r" data-i="${i}"><span class="bk-n">${i + 1}</span>${ic('item', e.name, C.FALLBACK.potion)}<span class="m"><b${NT.itemTip.attr(e.name)}>${esc(e.name)}</b><small>${(have[e.name] || 0) >= e.qty ? `<span class="good">have ${have[e.name]}</span>` : `<span class="warn">have ${have[e.name] || 0} · to get ${e.qty - (have[e.name] || 0)}</span>`}${unitsOf(cat, e.name) ? ` · ${unitsOf(cat, e.name) * e.qty} slot${unitsOf(cat, e.name) * e.qty === 1 ? '' : 's'}` : ''}</small></span>
-        <span class="bk-q"><button type="button" data-bkq="-1" aria-label="One fewer">−</button><b>${e.qty}</b><button type="button" data-bkq="1" aria-label="One more">+</button></span>
-        <span class="bk-mv"><button type="button" data-bkmv="-1" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button type="button" data-bkmv="1" aria-label="Move down"${i < J.length - 1 ? '' : ' disabled'}>↓</button></span><button type="button" class="x" data-bkdel aria-label="Unpin ${esc(e.name)}">×</button></div>`).join('');
-      if (missing.length) h += `<div class="row-btns" style="margin-top:6px"><button type="button" data-bk="trackmiss">⭐ Put the ${missing.length === 1 ? 'missing item' : missing.length + ' missing items'} on the tracking list</button></div>`;
-      h += `<div class="sub" style="margin-top:6px">Train max comes after the sweets${J.some((e) => e.name === ELIXIR) ? `, then the ${ELIXIR} and a second round` : ''}. The helper shows each step.</div>`;
-    }
+    let h = pickStep(J, have) + kitStep(J, have, cat) + resultStep(J, cat);
+    h += `<div class="tp-act row-btns"><button type="button" class="tp-go" data-bk="start"${J.length ? '' : ' disabled'}>▶ ${run ? 'Resume jump' : 'Start jump'}</button><button type="button" class="tp-sv" data-bk="saveopen" aria-expanded="${!!C.ui.bkSave}">💾 Save kit</button></div>`;
+    if (C.ui.bkSave) h += `<div class="lo-save tp-save"><input type="text" data-bkkitname maxlength="30" placeholder="Name, e.g. Cheap kit" aria-label="Kit name"><button type="button" data-bk="buildsave">Save</button></div>`;
     return h;
   }
   /* Kit presets: Starter / Mid / Late game, picked by the jump planner for training gain (shared/planner.js kitPresets) */
@@ -143,43 +153,6 @@
     let ps = []; try { ps = C.plannerNow().jump?.presets || []; } catch (e) { /* planner not ready */ }
     const el = (have[ELIXIR] || 0) > 0;
     return ps.map((p) => ({ ...p, list: [...p.kit.items.map((x) => ({ name: x.name, qty: x.n })), ...(el ? [{ name: ELIXIR, qty: 1 }] : [])] }));
-  }
-  function presetsHtml(J, have, cat) {
-    const ps = presetList(have); if (!ps.length) return '';
-    const X = trainCtx(), max = { energy: X.E?.max || 100, courage: X.Cg?.max || 50, focus: X.F?.max || 100 };
-    const cur = J.map((e) => `${e.name}:${e.qty}`).sort().join('|');
-    const alias = {}; for (const p of ps) if (p.same) (alias[p.same] ||= []).push(p.name);
-    const rows = ps.filter((p) => !p.same).map((p) => {
-      const R = NT.planner.kitAfter({ items: kitItems(p.list, cat), max, prog: X.prog, discipline: X.disc, statPer: X.statPer });
-      const on = p.list.map((e) => `${e.name}:${e.qty}`).sort().join('|') === cur;
-      const buy = p.kit.items.reduce((g, x) => g + Math.max(0, x.n - (have[x.name] || 0)) * (NT.items.goldOf(x.r?.price) || 0), 0);
-      return `<div class="tp-pre${on ? ' on' : ''}"><div class="m"><b>${esc(p.name)}</b>${alias[p.name] ? `<small class="sub">also the ${esc(alias[p.name].join(' and '))} for you</small>` : ''}<small>${esc(p.kit.items.map((x) => `${x.n}× ${x.name}`).join(' + '))}</small>
-        <small class="tp-pn">⚡ ${fmtNum(R.after.energy)} · 🕯 ${fmtNum(Math.round(R.after.focus))} · ${R.stats != null ? `+${fmtNum(R.stats)} stats` : `${fmtNum(R.sessions)} sessions`} · <b>${R.vsNormal ? R.vsNormal.toFixed(1) + '× a normal day' : ''}</b> · ${buy ? `${fmtNum(buy)}${buy >= 10000 ? ' gold' : 'g'} to buy` : 'all in your inventory'}${(p.kit.matNeeds || []).filter((m) => m.qty > m.have).length ? ` + ${esc(p.kit.matNeeds.filter((m) => m.qty > m.have).map((m) => `${m.qty - m.have}× ${m.name}`).join(', '))}` : ''}</small></div>
-        <span class="tp-pb row-btns">${on ? '<span class="good">Your next jump</span>' : `<button type="button" data-bkpre="${p.key}" data-act="use">Use</button>`}<button type="button" data-bkpre="${p.key}" data-act="edit">Edit</button></span></div>`;
-    }).join('');
-    return `<div class="tp-pres"><h6>Kit presets <span class="sub">· picked for training gain from what the shops sell you</span></h6>${rows}<div class="sub" style="margin-top:4px">${'Starter: shop gold only. Mid: the most training per gold. Late game: the biggest jump one cooldown holds.'}${(have[ELIXIR] || 0) > 0 ? ' Your Dawnbreak Elixir is added to each.' : ''}</div></div>`;
-  }
-  /* ✎ Build my own kit: every booster the shops sell (the ones you own first), with how much cooldown each takes */
-  let draft = null;
-  function builder(J, have, cat, total) {
-    if (!draft) draft = Object.fromEntries(J.map((e) => [e.name, e.qty]));
-    const all = Object.keys(cat).filter((n) => unitsOf(cat, n) > 0);
-    if ((have[ELIXIR] || 0) > 0 || draft[ELIXIR]) all.push(ELIXIR);
-    if (!all.length) return '<div class="note">Open the shops once so NullTools knows which boosters exist and how much cooldown each takes.</div>';
-    const used = Object.entries(draft).reduce((a, [n, q]) => a + unitsOf(cat, n) * q, 0);
-    const row = (n) => { const u = n === ELIXIR ? 0 : unitsOf(cat, n), q = draft[n] || 0, own = have[n] || 0;
-      return `<div class="bk-r bb${q ? ' on' : ''}" data-bbn="${esc(n)}">${ic('item', n, C.FALLBACK.potion)}<span class="m"><b${NT.itemTip.attr(n)}>${esc(n)}</b><small>${esc(NT.items.shortEffect?.(cat[n] || {}) || '')}${u ? ` · ${u} slot${u === 1 ? '' : 's'} each` : n === ELIXIR ? ' · refills energy, keeps focus' : ''} · <span class="${own >= q ? '' : 'warn'}">have ${own}</span></small></span>
-        <span class="bk-q"><button type="button" data-bbq="-1" aria-label="One fewer"${q ? '' : ' disabled'}>−</button><b>${q}</b><button type="button" data-bbq="1" aria-label="One more">+</button></span></div>`; };
-    const owned = all.filter((n) => have[n] || draft[n]).sort((a, b) => unitsOf(cat, b) - unitsOf(cat, a));
-    const rest = all.filter((n) => !owned.includes(n)).sort((a, b) => unitsOf(cat, b) - unitsOf(cat, a));
-    return `<div class="bk-build"><div class="bk-hd"><b>Your own kit</b><span class="sub">${used} / ${total} cooldown slots</span></div>
-      <div class="bk-cd"><span class="bk-bar"><i style="width:${Math.min(100, (used / total) * 100)}%${used > total ? ';background:#e07560' : ''}"></i></span></div>
-      ${kitPanel(Object.entries(draft).map(([name, qty]) => ({ name, qty })), cat, 'After your kit') || '<div class="sub" style="margin:4px 0 6px">Press + on a booster: NullTools shows your energy, courage and focus after the kit, and the training it gives.</div>'}
-      ${owned.map(row).join('') || '<div class="empty">You own no boosters yet. Pick from the shop list below.</div>'}
-      ${rest.length ? `<details class="bb-more"><summary>Boosters you don't own (${rest.length})</summary>${rest.map(row).join('')}</details>` : ''}
-      ${used > total ? `<div class="note warn">More than one booster cooldown holds. Take something off.</div>` : ''}
-      <div class="row-btns" style="margin-top:6px"><button type="button" data-bk="builduse" class="prim">Use as my next jump</button><button type="button" data-bk="buildclear">Clear</button></div>
-      <div class="lo-save"><input type="text" data-bkkitname maxlength="30" placeholder="Save as, e.g. Cheap kit" aria-label="Kit name"><button type="button" data-bk="buildsave">💾 Save kit</button></div></div>`;
   }
   const kitOrder = (items, cat) => { const el = items.filter((x) => x.name === ELIXIR); return [...items.filter((x) => x.name !== ELIXIR).sort((a, b) => unitsOf(cat, b.name) - unitsOf(cat, a.name)), ...el]; };
   function laterShelf(b, have) {
@@ -206,12 +179,12 @@
     ensureCss();
     const b = getBank(), have = haveMap(), cur = C.ui.bkShelf || 'jump';
     let h = shelfTabs(b);
+    if (msg) h += `<div class="note tp-msg">${esc(msg)}</div>`;
     if (cur === 'jump') h += todayStrip(trainCtx());
     h += cur === 'jump' ? jumpShelf(b, have) : cur === 'later' ? laterShelf(b, have) : saleShelf(b, have);
-    h += `<div class="bk-add"><span class="pk-w"><input placeholder="Add an item you own…" data-bkname aria-label="Item" autocomplete="off" role="combobox" aria-expanded="false"></span><input type="number" min="1" value="1" data-bkn aria-label="How many">
+    if (cur !== 'jump') h += `<div class="bk-add"><span class="pk-w"><input placeholder="Add an item you own…" data-bkname aria-label="Item" autocomplete="off" role="combobox" aria-expanded="false"></span><input type="number" min="1" value="1" data-bkn aria-label="How many">
       <select data-bkto aria-label="Where">${SHELVES.map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${l}</option>`).join('')}</select><button type="button" data-bk="add">Add</button></div>`;
-    if (msg) h += `<div class="note">${esc(msg)}</div>`;
-    return h + asideRow(b) + `<div class="note">Pinned and "later" items are reserved: sell advice and quick focus jumps leave them alone.</div>`;
+    return h + asideRow(b);
   }
 
   /* ---------- clicks in the window ---------- */
@@ -219,9 +192,7 @@
     const pr = e.target.closest('[data-bkpre]');
     if (pr) {
       const p = presetList(haveMap()).find((x) => x.key === pr.dataset.bkpre); if (!p) return true;
-      const list = kitOrder(p.list.map((x) => ({ ...x })), catalogBy());
-      if (pr.dataset.act === 'use') { const b = getBank(); b.jump = list; setBank(b); msg = `${p.name} is now your next jump.`; }
-      else { draft = Object.fromEntries(list.map((x) => [x.name, x.qty])); C.ui.bkBuild = true; saveUi(); msg = `${p.name} is in the kit builder. Change it and press Use as my next jump.`; }
+      const b = getBank(); b.jump = kitOrder(p.list.map((x) => ({ ...x })), catalogBy()); setBank(b); msg = '';
       redraw(true); return true;
     }
     const fr = e.target.closest('[data-bkfrom]'); if (fr) { C.ui.bkFrom = fr.dataset.bkfrom; saveUi(); redraw(true); return true; }
@@ -233,10 +204,10 @@
       else { let n = 1; try { n = C.plannerNow().jump?.best?.items?.find((p) => p.name === name)?.n || 1; } catch (er) { /* */ } addTo('jump', name, n); }
       redraw(true); return true;
     }
-    const bq = e.target.closest('[data-bbq]');
-    if (bq) { const n = bq.closest('[data-bbn]').dataset.bbn; draft = draft || {}; draft[n] = Math.max(0, (draft[n] || 0) + +bq.dataset.bbq); if (!draft[n]) delete draft[n]; redraw(true); return true; }
+    const ab = e.target.closest('[data-bkaddb]');
+    if (ab) { const b = getBank(); if (!b.jump.some((x) => x.name === ab.dataset.bkaddb)) b.jump.push({ name: ab.dataset.bkaddb, qty: 1 }); b.jump = kitOrder(b.jump, catalogBy()); setBank(b); msg = ''; redraw(true); return true; }
     const kk = e.target.closest('[data-bkkit]');
-    if (kk) { const k = load('nt_kits', [])[+kk.dataset.bkkit]; if (k) { const b = getBank(); b.jump = k.items.map((x) => ({ ...x })); setBank(b); msg = `"${k.name}" is now your next jump.`; } redraw(true); return true; }
+    if (kk) { const k = load('nt_kits', [])[+kk.dataset.bkkit]; if (k) { const b = getBank(); b.jump = kitOrder(k.items.map((x) => ({ ...x })), catalogBy()); setBank(b); msg = ''; } redraw(true); return true; }
     const kd = e.target.closest('[data-bkkitdel]');
     if (kd) { const kits = load('nt_kits', []); const x = kits.splice(+kd.dataset.bkkitdel, 1)[0]; save('nt_kits', kits); msg = x ? `Deleted kit "${x.name}".` : ''; redraw(true); return true; }
     const op = e.target.closest('[data-pkopt]');
@@ -245,24 +216,16 @@
     const cur = C.ui.bkShelf || 'jump', b = getBank(), list = b[cur], i = +(t.closest('.bk-r')?.dataset.i ?? -1);
     msg = '';
     if (t.dataset.bk === 'start') { startRun(); return true; }
-    if (t.dataset.bk === 'build') { C.ui.bkBuild = !C.ui.bkBuild; draft = null; saveUi(); redraw(true); return true; }
-    if (t.dataset.bk === 'buildclear') { draft = {}; redraw(true); return true; }
-    if (t.dataset.bk === 'builduse' || t.dataset.bk === 'buildsave') {
-      const items = kitOrder(Object.entries(draft || {}).filter(([, q]) => q > 0).map(([name, qty]) => ({ name, qty })), catalogBy());
-      if (!items.length) { msg = 'Add at least one booster with +.'; redraw(true); return true; }
-      if (t.dataset.bk === 'builduse') { b.jump = items; setBank(b); C.ui.bkBuild = false; draft = null; saveUi(); msg = 'Your kit is now the next jump.'; }
-      else { const name = (C.body.querySelector('[data-bkkitname]')?.value || '').trim().slice(0, 30) || `Kit ${load('nt_kits', []).length + 1}`;
-        const kits = load('nt_kits', []), i = kits.findIndex((k) => k.name.toLowerCase() === name.toLowerCase());
-        if (i >= 0) kits[i].items = items; else kits.push({ name, items }); save('nt_kits', kits); msg = `Saved kit "${name}". Press it any time to make it your next jump.`; }
-      redraw(true); return true;
-    }
-    if (t.dataset.bk === 'usekit') {
-      const kit = C.plannerNow().jump?.best; if (!kit) return true;
-      const keep = b.jump.filter((x) => !kit.items.some((p) => p.name === x.name));
-      b.jump = [...kit.items.map((p) => ({ name: p.name, qty: p.n })), ...keep];
-      const ei = b.jump.findIndex((x) => x.name === ELIXIR); if (ei >= 0) b.jump.push(b.jump.splice(ei, 1)[0]);
-      else if ((haveMap()[ELIXIR] || 0) > 0) b.jump.push({ name: ELIXIR, qty: 1 });
-      setBank(b); redraw(true); return true;
+    if (t.dataset.bk === 'custom') { C.ui.bkAdd = true; saveUi(); redraw(true); return true; }
+    if (t.dataset.bk === 'addopen') { C.ui.bkAdd = !C.ui.bkAdd; saveUi(); redraw(true); return true; }
+    if (t.dataset.bk === 'saveopen') { C.ui.bkSave = !C.ui.bkSave; saveUi(); redraw(true); setTimeout(() => C.body?.querySelector('[data-bkkitname]')?.focus(), 0); return true; }
+    if (t.dataset.bk === 'buildsave') {
+      const items = b.jump.map((x) => ({ name: x.name, qty: x.qty }));
+      if (!items.length) { msg = 'Add at least one booster first.'; redraw(true); return true; }
+      const name = (C.body.querySelector('[data-bkkitname]')?.value || '').trim().slice(0, 30) || `Kit ${load('nt_kits', []).length + 1}`;
+      const kits = load('nt_kits', []), k = kits.findIndex((x) => x.name.toLowerCase() === name.toLowerCase());
+      if (k >= 0) kits[k].items = items; else kits.push({ name, items }); save('nt_kits', kits);
+      C.ui.bkSave = false; saveUi(); msg = `Saved "${name}". It's under Pick a kit.`; redraw(true); return true;
     }
     if (t.dataset.bk === 'trackmiss') {
       const have = haveMap(), cat = catalogBy(); let n = 0;
@@ -275,7 +238,7 @@
       addTo(to, name, q); C.ui.bkShelf = to; saveUi(); redraw(true); return true;
     }
     if (i < 0 || !list[i]) return true;
-    if (t.dataset.bkq) list[i].qty = Math.max(1, list[i].qty + +t.dataset.bkq);
+    if (t.dataset.bkq) { list[i].qty += +t.dataset.bkq; if (cur === 'jump' && list[i].qty < 1) list.splice(i, 1); else list[i].qty = Math.max(1, list[i].qty); }
     else if (t.dataset.bkmv) { const j = i + +t.dataset.bkmv; if (j >= 0 && j < list.length) [list[i], list[j]] = [list[j], list[i]]; }
     else if (t.hasAttribute('data-bkdel')) list.splice(i, 1);
     else if (t.hasAttribute('data-bktojump')) { const x = list.splice(i, 1)[0]; setBank(b); addTo('jump', x.name, x.qty); redraw(true); return true; }
@@ -496,10 +459,9 @@
   .jh.mob.min{left:10px;right:10px;bottom:12px;border-radius:12px;border-bottom:1px solid #d9a441}
   .jh.mob .jh-use{padding:10px 16px;font-size:14px}
 
-  .tp-today{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}
-  .tp-today>div,.tp-bars>div{border:1px solid #4a3a25;border-radius:8px;padding:5px 7px;background:rgba(0,0,0,.18);min-width:0}
-  .tp-today small,.tp-bars small{display:block;color:#9c8b6c;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tp-today b,.tp-bars b{display:block;font-size:15px;color:#f0d08a;line-height:1.25}.tp-today b span{font-size:11px;color:#9c8b6c;font-weight:normal}
+  .tp-bars>div{border:1px solid #4a3a25;border-radius:8px;padding:5px 7px;background:rgba(0,0,0,.18);min-width:0}
+.tp-bars small{display:block;color:#9c8b6c;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tp-bars b{font-size:17px;color:#f0d08a;line-height:1.25}.tp-bars em{font-style:normal;color:#8fd16f;font-size:11px;margin-left:4px}
   .tp-after{border:1px solid #6f5630;border-radius:9px;padding:7px 8px;margin:8px 0;background:rgba(217,164,65,.06)}
   .tp-ah{display:flex;align-items:center;gap:6px;margin-bottom:6px}.tp-ah b{flex:1;font-family:Cinzel,Georgia,serif;color:#f0d08a;font-size:13px}
   .tp-seg{display:inline-flex;border:1px solid #5e4a2c;border-radius:7px;overflow:hidden}
@@ -516,7 +478,6 @@
   .tp-aside{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:12px}
   .tp-aside button i{font-style:normal;background:#4a3a25;border-radius:8px;padding:0 5px;font-size:10.5px}.tp-aside button.on{border-color:#d9a441 !important}
   .tp-back{display:flex;align-items:center;gap:8px;margin-bottom:8px}.tp-back b{color:#f0d08a}
-  @media (max-width:520px){.tp-today{grid-template-columns:repeat(2,1fr)}}
 
   .tp-pres{margin:8px 0 2px}.tp-pres h6{margin:0 0 5px}
   .tp-pre{display:flex;align-items:center;gap:8px;border:1px solid #4a3a25;border-radius:8px;padding:6px 8px;margin-bottom:5px;background:rgba(0,0,0,.16)}
@@ -524,5 +485,31 @@
   .tp-pre .m{flex:1;min-width:0}.tp-pre .m>b{color:#f0d08a;font-size:12.5px;margin-right:6px}.tp-pre small{display:block;color:#9c8b6c;font-size:11px}
   .tp-pre small.tp-pn{color:#cdbb98}.tp-pre small.tp-pn b{color:#9fd08a;font-weight:600}.tp-pre .m>small.sub{display:inline}
   .tp-pb{display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:center;font-size:11px}
+
+  .tp-today{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+  .tp-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid #3d3020;border-radius:20px;padding:2px 9px;font-size:11.5px;color:#c9b894;background:rgba(0,0,0,.22)}.tp-chip b{color:#f0d08a}
+  .tp-step{margin-bottom:12px}
+  .tp-sh{display:flex;align-items:center;gap:7px;margin-bottom:6px}.tp-sh>b{flex:1;font-family:Cinzel,Georgia,serif;font-size:13.5px;color:#f0d08a}
+  .tp-n{width:20px;height:20px;border-radius:50%;border:1px solid #e3b65c;color:#f0d08a;display:inline-grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+  .tp-pick{display:grid;border:1px solid #5e4a2c;border-radius:9px;overflow:hidden}
+  .tp-pick button{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 3px 5px;text-align:center;border-right:1px solid #5e4a2c;background:#211912}.tp-pick button:last-child{border-right:0}
+  .tp-pick button b{display:block;font-size:12.5px;color:#e9dcc4}.tp-pick button small{display:block;color:#9c8b6c;font-size:10.5px}
+  .tp-pick button.on{background:linear-gradient(#4a3818,#3a2c16);box-shadow:inset 0 -2px 0 #e3b65c}.tp-pick button.on b{color:#f0d08a}
+  .tp-pick button:focus-visible{outline:2px solid #e3b65c;outline-offset:-2px}
+  .tp-saved{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}.bk-kit.on button{border-color:#e3b65c !important;color:#f0d08a !important}
+  .tp-kit{border:1px solid #6f5630;border-radius:10px;overflow:hidden}
+  .tp-kit .bk-r{padding:6px 9px;margin:0;border-bottom:1px solid #3d3020}
+  .tp-addb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;width:100%;gap:8px;padding:7px 10px;color:#f0d08a;font-size:12px;background:rgba(217,164,65,.05);border-bottom:1px dashed #5e4a2c}.tp-addb .sub{margin-left:auto}
+  .tp-addl{max-height:260px;overflow:auto;border-bottom:1px solid #3d3020;background:rgba(0,0,0,.15)}
+  .tp-ao{all:unset;box-sizing:border-box;cursor:pointer;display:flex !important;align-items:center;gap:8px;width:100%;padding:5px 10px !important}.tp-ao:hover{background:rgba(217,164,65,.08)}.tp-plus{color:#f0d08a;font-size:15px}
+  .tp-cdl{padding:7px 10px}
+  .tp-res{border:1px solid #5e4a2c;border-radius:10px;padding:9px;background:rgba(217,164,65,.06)}
+  .tp-gain{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:9px 2px 2px}.tp-gain>b{font-size:20px;color:#8fd16f}.tp-gain span{color:#c9b894;font-size:12px;text-align:right}.tp-gain small{display:block;color:#9c8b6c;font-size:10.5px}
+  .tp-st{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:12px;padding:6px 8px;border-radius:7px;background:rgba(0,0,0,.25)}.tp-st .tx{flex:1}.tp-st.ok{background:rgba(110,170,90,.15)}.tp-st.bad{background:rgba(224,117,96,.15)}
+  .tp-st button{padding:2px 8px !important;font-size:11.5px !important}
+  .tp-act{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;padding:9px 0;margin-top:4px;background:var(--bg,#1d1712);border-top:1px solid #3d3020}
+  .tp-go{flex:1;padding:9px !important;border-radius:8px !important;border:1px solid #e0b45a !important;background:linear-gradient(#c8963e,#a77a2c) !important;color:#1d1712 !important;font-weight:700;font-size:14px !important}
+  .tp-go:disabled{opacity:.45}.tp-sv{padding:9px 12px !important;border-radius:8px !important}
+  .tp-save{margin-bottom:8px}.tp-msg{margin:0 0 8px}
   `;
 })();
