@@ -352,6 +352,56 @@
              slots: SL, iron, disc, boonsKnown: !!ctx.boons, tolLimit: 5760 };
   }
 
+  /* ---------- Train Planner: what a kit leaves you with ----------
+   * Wiki (meters, consumables, 10 Dec 2026): tonics add energy up to 1,000; ales add courage up to twice your max; sweets add
+   * focus with no cap, but focus above max fades at the next quarter hour. A session costs 5 energy and 2–3 focus. The Dawnbreak
+   * Elixir fills every bar to its max (no cooldown); extra focus above max stays (seen in game, 5 Dec 2026).
+   * in:  items [{ name, qty, energy, courage, focus, tol }] (amounts per item), start { energy, courage, focus }, max { energy,
+   *      courage, focus }, prog, discipline, statPer (stat per session at ×1 incl. programme, optional)
+   * out: the bars after the kit, what the caps cut off, both Train max rounds, and the gain against a normal day. */
+  const boosterOf = (effect) => {
+    const m = String(effect || '').match(/\+\s*([\d,]+)\s*(energy|courage|focus)/i);
+    return m ? { k: m[2].toLowerCase(), n: +m[1].replace(/,/g, '') } : null;
+  };
+  function kitAfter({ items = [], start = {}, max = {}, prog = 1, discipline = 0, statPer = null }) {
+    const Emax = max.energy || 100, Cmax = max.courage || 50, Fmax = max.focus || 100;
+    const E0 = Math.max(0, start.energy ?? Emax), C0 = Math.max(0, start.courage ?? Cmax), F0 = Math.max(0, start.focus ?? Fmax);
+    let addE = 0, addC = 0, addF = 0, tol = 0;
+    const elixir = items.some((x) => x.name === 'Dawnbreak Elixir' && x.qty > 0);
+    for (const x of items) { if (x.name === 'Dawnbreak Elixir') continue; addE += (x.energy || 0) * x.qty; addC += (x.courage || 0) * x.qty; addF += (x.focus || 0) * x.qty; tol += (x.tol || 0) * x.qty; }
+    const capE = Math.max(1000, E0), capC = Math.max(2 * Cmax, C0);
+    const E = Math.min(capE, E0 + addE), Cr = Math.min(capC, C0 + addC), F = F0 + addF;
+    const r1 = calcTraining({ energy: E, focus: F, prog, discipline });
+    // the Elixir comes straight after the first Train max: energy back to max, focus kept if it's still above max
+    const elF = elixir ? Math.max(Fmax, r1.endFocus) : null;
+    const r2 = elixir ? calcTraining({ energy: Emax, focus: elF, prog, discipline }) : null;
+    const normal = calcTraining({ energy: Emax, focus: Fmax, prog, discipline });
+    const units = r1.units + (r2 ? r2.units : 0);
+    return {
+      start: { energy: E0, courage: C0, focus: F0 }, max: { energy: Emax, courage: Cmax, focus: Fmax },
+      add: { energy: addE, courage: addC, focus: addF }, after: { energy: E, courage: Cr, focus: F },
+      lost: { energy: E0 + addE - E, courage: C0 + addC - Cr },
+      focusMult: focusMult(F), overFocus: Math.max(0, F - Fmax), tol, elixir,
+      round1: { sessions: r1.n, endFocus: r1.endFocus, avgMult: r1.avgMult, units: r1.units },
+      round2: r2 ? { sessions: r2.n, focus: elF, endFocus: r2.endFocus, avgMult: r2.avgMult, units: r2.units } : null,
+      sessions: r1.n + (r2 ? r2.n : 0), units, normalUnits: normal.units, vsNormal: normal.units ? units / normal.units : null,
+      stats: statPer ? Math.round(units * statPer / (r1.k || 1)) : null,
+      end: { energy: r2 ? Emax - r2.n * 5 : E - r1.n * 5, courage: elixir ? Math.max(Cmax, Cr) : Cr, focus: r2 ? r2.endFocus : r1.endFocus },
+    };
+  }
+  /* When can the jump start? Energy and focus full, and the booster cooldown low enough to take the whole kit (you can keep
+   * using items while it's under 24 h; the last one may push past). Times in epoch seconds; start = right after the quarter hour. */
+  function jumpReadyAt({ now, energyFullAt = null, focusFullAt = null, cdLeftMin = 0, kitMin = 0, ironRank = 0 }) {
+    const f = 1 - 0.03 * Math.min(10, Math.max(0, ironRank));
+    // the kit's own cooldown minus the last item (that one may go past 24 h)
+    const needRoomMin = Math.max(0, kitMin * f), cdWait = Math.max(0, cdLeftMin + needRoomMin - 1440 - 1e-9);
+    const parts = [['energy', energyFullAt || now], ['focus', focusFullAt || now], ['cooldown', now + Math.ceil(cdWait * 60)]];
+    const at = Math.max(...parts.map((p) => p[1]));
+    const waitFor = parts.filter((p) => p[1] > now).sort((a, b) => b[1] - a[1]).map((p) => p[0]);
+    if (needRoomMin > 1440) return { fits: false, ready: false, waitFor: [], at: null, startAt: null };
+    return { fits: true, at, ready: at <= now, waitFor, startAt: at <= now ? now : (Math.floor((at - 1) / 900) + 1) * 900 };
+  }
+
   // a section's guide text lives behind an (i) button in its header: hover, focus or click to read
   function infoHtml(inner, label = 'How this works') {
     const ic = NT.ICONS ? NT.ICONS.span('info') : 'i';
@@ -824,5 +874,5 @@
 .nt-where{display:block;color:var(--soft);font-weight:600;font-size:.92em;margin:1px 0}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
-  NT.planner = { PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, setFocusPoints, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  NT.planner = { kitAfter, boosterOf, jumpReadyAt, PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, setFocusPoints, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);

@@ -1,11 +1,11 @@
-/* NullTools – 🏦 Bank view (Items › Bank) and the happy jump helper.
+/* NullTools – 🏋 Train Planner view (Items › Train Planner, view key `bank`) and the happy jump helper.
  * The bank holds items you've set aside: pinned for your next happy jump (in the order you'll use them), kept for later,
  * or marked for sale. Pinned and "later" items are reserved: sell advice and quick focus jumps leave them alone.
  * The helper walks you through a jump one step at a time. Every Use is your own click (read-only otherwise). */
 (function () {
   'use strict';
   const NT = self.NT, C = NT.content;
-  const { KEYS, abs, esc, fmtNum, projectBar } = NT;
+  const { KEYS, abs, esc, fmtNum, projectBar } = NT;   // projectBar: bars as they are right now
   const { ic, load, onBody, save, redraw, saveUi } = C;
 
   const BANK = 'nt_bank', RUN = 'nt_jumprun';
@@ -28,9 +28,86 @@
   }
 
   /* ---------- the Bank view ---------- */
+  /* v0.44: the view is the Train Planner. Training comes first; "Later" and "For sale" are a small row at the bottom. */
   function shelfTabs(b) {
     const cur = C.ui.bkShelf || 'jump';
-    return `<div class="bk-dr" role="tablist">${SHELVES.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" data-bkshelf="${k}"><b>${l}</b><small>${b[k].length ? `${b[k].length} item${b[k].length === 1 ? '' : 's'}` : 'empty'}</small></button>`).join('')}</div>`;
+    if (cur === 'jump') return '';
+    return `<div class="row-btns tp-back"><button type="button" data-bkshelf="jump">← Back to the Train Planner</button><b>${cur === 'later' ? 'Set aside for later' : 'Marked for sale'}</b></div>`;
+  }
+  function asideRow(b) {
+    const cur = C.ui.bkShelf || 'jump';
+    return `<div class="tp-aside row-btns"><span class="sub">Set aside:</span>${SHELVES.slice(1).map(([k, l]) => `<button type="button" data-bkshelf="${k}" class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur}">${k === 'later' ? '📦' : '💰'} ${l}${b[k].length ? ` <i>${b[k].length}</i>` : ''}</button>`).join('')}</div>`;
+  }
+
+  /* ---------- training tools: today's bars, what a kit leaves you with, when to start ---------- */
+  const qty0 = (x) => x.qty ?? x.n ?? 0;
+  function trainCtx() {
+    const t = NT.now(), snap = C.snap || load(KEYS.snap) || {}, bars = snap.bars || {};
+    const pb = (k) => (bars[k] ? { ...projectBar(bars[k], t), max: bars[k].max } : null);
+    const boons = load(KEYS.boons)?.ranks || {}, tr = load(KEYS.train) || {}, cal = load(KEYS.cal);
+    const prog = tr.prog || 1, disc = boons.discipline || 0;
+    return { t, bars, E: pb('energy'), Cg: pb('courage'), F: pb('focus'), prog, disc, iron: boons.ironstomach || 0,
+      statPer: cal?.base ? cal.base * prog * (1 + 0.005 * disc) : null,
+      cdLeftMin: Math.max(0, ((snap.cds?.booster?.end || 0) - t) / 60) };
+  }
+  const tolOf = (it) => { const m = (it?.stats || []).join(' ').match(/\+\s*([\d,]+)\s*tolerance/i); return m ? +m[1].replace(/,/g, '') : 0; };
+  function kitItems(list, cat) {
+    return list.filter((x) => qty0(x) > 0).map((x) => {
+      const it = cat[x.name], b = NT.planner.boosterOf(it ? NT.items.shortEffect(it) : NT.items.EFFECTS[x.name]) || {};
+      return { name: x.name, qty: qty0(x), [b.k || 'none']: b.n || 0, tol: tolOf(it) };
+    });
+  }
+  const hhmm = (s) => { const d = new Date(s * 1000), today = new Date().toDateString() === d.toDateString();
+    return (today ? '' : d.toLocaleDateString([], { weekday: 'short' }) + ' ') + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
+  function todayStrip(X) {
+    if (!X.E) return '<div class="note">Open any game page once so NullTools can read your bars.</div>';
+    const n = Math.floor(X.E.cur / 5), m = X.F ? NT.planner.focusMult(X.F.cur) : 1;
+    const cell = (icon, lbl, val, sub) => `<div><small>${icon} ${lbl}</small><b>${val}</b><small>${sub}</small></div>`;
+    return `<div class="tp-today">${cell('⚡', 'Energy', `${fmtNum(X.E.cur)}<span>/${fmtNum(X.E.max)}</span>`, X.E.cur >= X.E.max ? 'full' : `full ${hhmm(X.E.fullAt)}`)}
+      ${X.F ? cell('🕯', 'Focus', `${fmtNum(Math.round(X.F.cur))}<span>/${fmtNum(X.F.max)}</span>`, `×${m.toFixed(2)} gains`) : ''}
+      ${cell('🏋', 'Sessions now', fmtNum(n), `${fmtNum(n * 5)} energy`)}
+      ${cell('⏳', 'Boosters', X.cdLeftMin > 1 ? `${Math.floor(X.cdLeftMin / 60)}h ${Math.round(X.cdLeftMin % 60)}m` : 'empty', X.cdLeftMin > 1 ? `clear ${hhmm(X.t + X.cdLeftMin * 60)}` : 'room for a full kit')}</div>`;
+  }
+  /* "After this kit": energy, courage and focus once every item is used, then both Train max rounds */
+  function kitPanel(list, cat, title) {
+    const X = trainCtx(), items = kitItems(list, cat);
+    if (!items.length) return '';
+    const full = C.ui.bkFrom === 'full' || !X.E;
+    const start = full ? {} : { energy: X.E.cur, courage: X.Cg?.cur, focus: X.F?.cur };
+    const max = { energy: X.E?.max || 100, courage: X.Cg?.max || 50, focus: X.F?.max || 100 };
+    const R = NT.planner.kitAfter({ items, start, max, prog: X.prog, discipline: X.disc, statPer: X.statPer });
+    const fadeAt = NT.nextQuarterHour(X.t); let RA0 = false;
+    const bar = (icon, lbl, k, extra) => {
+      const a = R.after[k], s = R.start[k], d = R.add[k];
+      return `<div class="${d ? 'up' : ''}"><small>${icon} ${lbl}</small><b>${fmtNum(Math.round(a))}</b><small>${d ? `${fmtNum(Math.round(s))} + ${fmtNum(d)}` : `no change`}${extra || ''}</small></div>`;
+    };
+    let h = `<div class="tp-after"><div class="tp-ah"><b>${title}</b><span class="tp-seg" role="group" aria-label="Start from">
+      <button type="button" data-bkfrom="now" class="${full ? '' : 'on'}" aria-pressed="${!full}"${X.E ? '' : ' disabled'}>Bars now</button><button type="button" data-bkfrom="full" class="${full ? 'on' : ''}" aria-pressed="${full}">Full bars</button></span></div>
+      <div class="tp-bars">${bar('⚡', 'Energy', 'energy', R.lost.energy ? ` <span class="warn">· ${fmtNum(R.lost.energy)} over the 1,000 cap</span>` : '')}
+      ${bar('🔥', 'Courage', 'courage', R.lost.courage ? ` <span class="warn">· ${fmtNum(R.lost.courage)} over the cap (2× max)</span>` : '')}
+      ${bar('🕯', `Focus ×${R.focusMult.toFixed(2)}`, 'focus')}</div>`;
+    const r1 = R.round1, r2 = R.round2;
+    h += `<div class="tp-run"><div><span>🏋 Train max</span><b>${fmtNum(r1.sessions)} sessions</b><small>at ×${r1.avgMult.toFixed(2)} on average · focus ends at ${fmtNum(Math.round(r1.endFocus))}</small></div>`;
+    if (r2) h += `<div><span>✨ Elixir, Train max again</span><b>${fmtNum(r2.sessions)} sessions</b><small>at ${fmtNum(Math.round(r2.focus))} focus, ×${r2.avgMult.toFixed(2)} on average</small></div>`;
+    h += `<div class="tot"><span>In total</span><b>${R.stats != null ? `≈ +${fmtNum(R.stats)} stats` : `${fmtNum(R.sessions)} sessions`}</b><small>${R.vsNormal ? `${R.vsNormal.toFixed(1)}× a normal day's training (${fmtNum(R.max.energy)} energy at ${fmtNum(R.max.focus)} focus)` : ''}</small></div></div>`;
+    // when can it start: bars full and room in the booster cooldown
+    const cd = (n) => { const it = cat[n]; return it ? NT.items.cooldownMin(it.stats) || 0 : 0; };
+    const mins = items.flatMap((x) => Array(Math.min(x.qty, 200)).fill(cd(x.name))).filter(Boolean);
+    const kitMin = mins.reduce((a, b) => a + b, 0) - (mins.length ? Math.min(...mins) : 0);
+    const RA = NT.planner.jumpReadyAt({ now: X.t, energyFullAt: X.E && X.E.cur < X.E.max ? X.E.fullAt : null, focusFullAt: X.F && X.F.cur < X.F.max ? X.F.fullAt : null, cdLeftMin: X.cdLeftMin, kitMin, ironRank: X.iron });
+    const hv = haveMap(), miss = items.filter((x) => (hv[x.name] || 0) < x.qty);
+    if (miss.length) RA.ready = false;
+    RA0 = RA.ready;
+    const wf = { energy: 'a full energy bar', focus: 'full focus', cooldown: 'room in the booster cooldown' };
+    const notes = [];
+    if (R.overFocus > 0) notes.push(`Focus above ${fmtNum(R.max.focus)} fades at the next quarter hour${RA0 ? ` (${hhmm(fadeAt)} if you start now)` : ''}: eat the sweets last and train straight away.`);
+    if (R.add.courage) notes.push(`Courage doesn't help training. Extra courage stays (it doesn't fade), so it's for hunting afterwards.`);
+    if (!full && X.E && X.E.cur < X.E.max && R.add.energy) notes.push(`Your energy isn't full yet (full ${hhmm(X.E.fullAt)}). Energy above max stops the bar refilling, so wait for a full bar before the tonics.`);
+    if (R.tol) notes.push(`Adds ${fmtNum(R.tol)} tolerance (boosters stop at 5,760 until you cleanse at the Temple).`);
+    h += miss.length && RA.fits && !RA.waitFor.length ? '' : !RA.fits ? '<div class="tp-ready">⚠ <b>Too big for one booster cooldown.</b> <span>The game stops you before the last items. Take something off.</span></div>' : X.E ? `<div class="tp-ready ${RA.ready ? 'ok' : ''}">${RA.ready ? '✅ <b>Ready now.</b> Start just after a quarter hour (:00, :15, :30, :45).' : `⏰ <b>Best start: ${hhmm(RA.startAt)}</b> <span>waiting for ${RA.waitFor.map((k) => wf[k]).join(' and ')}</span>`}</div>` : '';
+    if (miss.length) h += `<div class="tp-ready">🛒 <b>Still to get:</b> <span>${miss.map((x) => `${x.qty - (hv[x.name] || 0)}× ${esc(x.name)}`).join(', ')}</span></div>`;
+    if (notes.length) h += `<ul class="tp-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>`;
+    return h + '</div>';
   }
   function tile(e, have) {
     const own = have[e.name] || 0, miss = own < e.qty;
@@ -55,6 +132,7 @@
     if (kits.length) h += `<div class="bk-kits">${kits.map((k, i) => `<span class="bk-kit"><button type="button" data-bkkit="${i}" title="${esc(k.items.map((x) => `${x.qty}× ${x.name}`).join(' + '))}">${esc(k.name)}</button><button type="button" class="x" data-bkkitdel="${i}" aria-label="Delete kit ${esc(k.name)}">×</button></span>`).join('')}</div>`;
     h += '</div>';
     if (C.ui.bkBuild) h += builder(J, have, cat, total);
+    else if (J.length) h += kitPanel(J, cat, 'After this jump');
     if (J.length) {
       h += `<h6>Order <span class="sub">· tonics first, sweets right before training</span></h6>`;
       h += J.map((e, i) => `<div class="bk-r" data-i="${i}"><span class="bk-n">${i + 1}</span>${ic('item', e.name, C.FALLBACK.potion)}<span class="m"><b${NT.itemTip.attr(e.name)}>${esc(e.name)}</b><small>${(have[e.name] || 0) >= e.qty ? `<span class="good">have ${have[e.name]}</span>` : `<span class="warn">have ${have[e.name] || 0} · to get ${e.qty - (have[e.name] || 0)}</span>`}${unitsOf(cat, e.name) ? ` · ${unitsOf(cat, e.name) * e.qty} slot${unitsOf(cat, e.name) * e.qty === 1 ? '' : 's'}` : ''}</small></span>
@@ -80,6 +158,7 @@
     const rest = all.filter((n) => !owned.includes(n)).sort((a, b) => unitsOf(cat, b) - unitsOf(cat, a));
     return `<div class="bk-build"><div class="bk-hd"><b>Your own kit</b><span class="sub">${used} / ${total} cooldown slots</span></div>
       <div class="bk-cd"><span class="bk-bar"><i style="width:${Math.min(100, (used / total) * 100)}%${used > total ? ';background:#e07560' : ''}"></i></span></div>
+      ${kitPanel(Object.entries(draft).map(([name, qty]) => ({ name, qty })), cat, 'After your kit') || '<div class="sub" style="margin:4px 0 6px">Press + on a booster: NullTools shows your energy, courage and focus after the kit, and the training it gives.</div>'}
       ${owned.map(row).join('') || '<div class="empty">You own no boosters yet. Pick from the shop list below.</div>'}
       ${rest.length ? `<details class="bb-more"><summary>Boosters you don't own (${rest.length})</summary>${rest.map(row).join('')}</details>` : ''}
       ${used > total ? `<div class="note warn">More than one booster cooldown holds. Take something off.</div>` : ''}
@@ -111,15 +190,17 @@
     ensureCss();
     const b = getBank(), have = haveMap(), cur = C.ui.bkShelf || 'jump';
     let h = shelfTabs(b);
+    if (cur === 'jump') h += todayStrip(trainCtx());
     h += cur === 'jump' ? jumpShelf(b, have) : cur === 'later' ? laterShelf(b, have) : saleShelf(b, have);
     h += `<div class="bk-add"><span class="pk-w"><input placeholder="Add an item you own…" data-bkname aria-label="Item" autocomplete="off" role="combobox" aria-expanded="false"></span><input type="number" min="1" value="1" data-bkn aria-label="How many">
       <select data-bkto aria-label="Where">${SHELVES.map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${l}</option>`).join('')}</select><button type="button" data-bk="add">Add</button></div>`;
     if (msg) h += `<div class="note">${esc(msg)}</div>`;
-    return h + `<div class="note">Pinned and "later" items are reserved: sell advice and quick focus jumps leave them alone.</div>`;
+    return h + asideRow(b) + `<div class="note">Pinned and "later" items are reserved: sell advice and quick focus jumps leave them alone.</div>`;
   }
 
   /* ---------- clicks in the window ---------- */
   onBody.click.push((e) => {
+    const fr = e.target.closest('[data-bkfrom]'); if (fr) { C.ui.bkFrom = fr.dataset.bkfrom; saveUi(); redraw(true); return true; }
     const sh = e.target.closest('[data-bkshelf]'); if (sh) { C.ui.bkShelf = sh.dataset.bkshelf; saveUi(); redraw(true); return true; }
     const pin = e.target.closest('[data-bkpin]');
     if (pin) {
@@ -201,11 +282,11 @@
     const b = getBank(), i = +n.closest('.bk-r').dataset.i; if (b.later[i]) { b.later[i].note = n.value.trim().slice(0, 60); setBank(b); }
   });
 
-  // 🍯 Jump on boosters in the Bag: marks an item for your next happy jump (Items › Bank). Not the game's 📍 pack pin.
+  // 🍯 Jump on boosters in the Bag: marks an item for your next happy jump (Items › Train Planner). Not the game's 📍 pack pin.
   C.bankPinBtn = (name) => {
     ensureCss();
     const on = getBank().jump.find((x) => x.name === name);
-    return `<button type="button" data-bkpin="${esc(name)}" class="jp${on ? ' on' : ''}" aria-pressed="${!!on}" title="${on ? `In your next happy jump plan (${on.qty}) – press to take it out` : 'Add to your next happy jump plan (Items › Bank)'}">🍯 ${on ? `In jump ×${on.qty}` : 'Jump'}</button>`;
+    return `<button type="button" data-bkpin="${esc(name)}" class="jp${on ? ' on' : ''}" aria-pressed="${!!on}" title="${on ? `In your next happy jump plan (${on.qty}) – press to take it out` : 'Add to your next happy jump plan (Items › Train Planner)'}">🍯 ${on ? `In jump ×${on.qty}` : 'Jump'}</button>`;
   };
 
   /* =====================================================================
@@ -390,5 +471,27 @@
   .jh.mob .ib{width:40px;height:40px;border-radius:9px}.jh.mob .jh-f button{padding:8px 10px;font-size:13px}
   .jh.mob.min{left:10px;right:10px;bottom:12px;border-radius:12px;border-bottom:1px solid #d9a441}
   .jh.mob .jh-use{padding:10px 16px;font-size:14px}
+
+  .tp-today{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}
+  .tp-today>div,.tp-bars>div{border:1px solid #4a3a25;border-radius:8px;padding:5px 7px;background:rgba(0,0,0,.18);min-width:0}
+  .tp-today small,.tp-bars small{display:block;color:#9c8b6c;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tp-today b,.tp-bars b{display:block;font-size:15px;color:#f0d08a;line-height:1.25}.tp-today b span{font-size:11px;color:#9c8b6c;font-weight:normal}
+  .tp-after{border:1px solid #6f5630;border-radius:9px;padding:7px 8px;margin:8px 0;background:rgba(217,164,65,.06)}
+  .tp-ah{display:flex;align-items:center;gap:6px;margin-bottom:6px}.tp-ah b{flex:1;font-family:Cinzel,Georgia,serif;color:#f0d08a;font-size:13px}
+  .tp-seg{display:inline-flex;border:1px solid #5e4a2c;border-radius:7px;overflow:hidden}
+  .tp-seg button{border:0 !important;border-radius:0 !important;padding:2px 8px !important;font-size:11px !important;background:transparent !important;color:#bfae8e !important;min-height:0 !important}
+  .tp-seg button.on{background:#4a3818 !important;color:#f0d08a !important}
+  .tp-bars{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .tp-bars>div.up{border-color:#9b7433}.tp-bars small .warn{color:#e09a60}
+  .tp-run{margin-top:6px;display:grid;gap:3px}
+  .tp-run>div{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:baseline;font-size:12px}
+  .tp-run span{color:#cdbb98}.tp-run b{text-align:right;color:#e9dcc4}.tp-run small{grid-column:1/-1;color:#9c8b6c;font-size:10.5px}
+  .tp-run .tot{border-top:1px solid #4a3a25;padding-top:4px}.tp-run .tot b{color:#9fd08a;font-size:14px}
+  .tp-ready{margin-top:6px;font-size:12px;padding:5px 7px;border-radius:7px;background:rgba(0,0,0,.2)}.tp-ready.ok{background:rgba(110,170,90,.14)}.tp-ready span{color:#9c8b6c}
+  .tp-notes{margin:6px 0 0;padding-left:16px;font-size:11px;color:#a8977a}.tp-notes li{margin:2px 0}
+  .tp-aside{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:12px}
+  .tp-aside button i{font-style:normal;background:#4a3a25;border-radius:8px;padding:0 5px;font-size:10.5px}.tp-aside button.on{border-color:#d9a441 !important}
+  .tp-back{display:flex;align-items:center;gap:8px;margin-bottom:8px}.tp-back b{color:#f0d08a}
+  @media (max-width:520px){.tp-today{grid-template-columns:repeat(2,1fr)}}
   `;
 })();

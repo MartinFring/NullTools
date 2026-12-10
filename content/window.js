@@ -12,7 +12,7 @@
   const SECTIONS0 = [
     ['now', '⏱', 'Now', [['meters', 'Now']]],
     ['goals', '🎯', 'Goals', [['planner', 'Plan'], ['mygoals', 'My goals'], ['track', 'Tracked'], ['missions', 'Missions'], ['deeds', 'Deeds']]],
-    ['items', '🎒', 'Items', [['bag', 'Bag'], ['bank', 'Bank'], ['items', 'Sell or keep'], ['market', 'Market']]],
+    ['items', '🎒', 'Items', [['bag', 'Bag'], ['bank', 'Train Planner'], ['items', 'Sell or keep'], ['market', 'Market']]],
     ['log', '📜', 'Log', [['loot', 'Fights'], ['stats', 'Stats']]],
     ['settings', '⚙', 'Settings', [['s_look', 'Look'], ['s_window', 'Window']]],
   ];

@@ -81,7 +81,7 @@
     if (/^\/inventory/.test(path) && !opt.stay) setTimeout(() => location.reload(), 600);
     return out;
   }
-  // sweets, tonics and the Dawnbreak Elixir can be pinned to the next happy jump (Items › Bank)
+  // sweets, tonics and the Dawnbreak Elixir can be pinned to the next happy jump (Items › Train Planner)
   const isBooster = (r) => /\+\s*[\d,]+\s*(focus|energy)\b/i.test(r.desc) || /tonic|dawnbreak elixir/i.test(r.name);
   function slotsFor(type, qty) { const per = PACK_PER_SLOT[type] || 25; return Math.ceil(qty / per); }
   /* saved loadouts: [{ name, items: [{ name, qty }] }] – by item name, so they survive the game renumbering rows.
@@ -151,7 +151,7 @@
     h += `<div class="bag-foot"><div class="row-btns">${btn('', 'packsel', `🎒 Pack selected (${selSlots} slot${selSlots === 1 ? '' : 's'})`, out || !any ? 'disabled' : '')}</div>
       ${any ? `<div class="lo-save"><input type="text" data-loname maxlength="30" placeholder="Name, e.g. Foraging" aria-label="Loadout name"><button data-bag="saveload">💾 Save as loadout</button></div>` : ''}
       ${free != null && selSlots > free ? `<div class="note warn">That needs ${selSlots} slots but only ${free} are free.</div>` : ''}</div>`;
-    return h + `<div class="row-btns" style="margin-top:8px"><button data-bag="refresh">↻ Refresh</button><span class="nfo"><button type="button" class="nfo-b" aria-label="How the travel pack works" aria-expanded="false">ⓘ</button><span class="nfo-pop">A slot holds 10 consumables, 25 other items or 1 weapon or armour piece; worn gear takes no slot. Back in Nullvald everything is unpacked except what you keep packed with 📍. 🍯 Jump marks items for your next happy jump (Items › Bank); it has nothing to do with the pack.</span></span><a class="lnk sub" href="${abs('inventory')}" style="margin-left:auto">Open Inventory ↗</a></div>`;
+    return h + `<div class="row-btns" style="margin-top:8px"><button data-bag="refresh">↻ Refresh</button><span class="nfo"><button type="button" class="nfo-b" aria-label="How the travel pack works" aria-expanded="false">ⓘ</button><span class="nfo-pop">A slot holds 10 consumables, 25 other items or 1 weapon or armour piece; worn gear takes no slot. Back in Nullvald everything is unpacked except what you keep packed with 📍. 🍯 Jump marks items for your next happy jump (Items › Train Planner); it has nothing to do with the pack.</span></span><a class="lnk sub" href="${abs('inventory')}" style="margin-left:auto">Open Inventory ↗</a></div>`;
   }
   function bagClick(t) {
     const act = t.dataset.bag, id = t.dataset.id;

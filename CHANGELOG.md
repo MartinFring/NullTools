@@ -2,6 +2,13 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.44.0
+- **Bank is now the Train Planner (Items › Train Planner).** The view is about training first: your happy jump, what it gives you and when to start. "Later" and "For sale" are still there, as small buttons at the bottom.
+- **See your bars after the kit.** Under your next jump, and while you press + and − in **✎ Build my own kit**, NullTools shows the energy, courage and focus you'll have once every item is used. It follows the game's rules: energy stops at 1,000, courage at twice your max, and focus has no cap but the extra fades at the next quarter hour. Switch between **Bars now** and **Full bars** to see either.
+- **What the kit gives in training.** How many sessions one Train max gives and at what focus bonus, a second round after the Dawnbreak Elixir if the kit has one, and the total compared with a normal day (or in stats, if you've set up the training calculator).
+- **When to start.** A line says *Ready now*, or the best start time and what you're waiting for: a full energy bar, full focus or room in the booster cooldown. It also says if the kit is too big for one booster cooldown, which items you still need to get, and how much tolerance it adds.
+- **Today's bars at the top:** energy (and when it's full), focus and its bonus, how many sessions you can train right now, and how long until your booster cooldown is clear.
+
 ## 0.43.1
 - **Safety fixes from GitHub's code scanning.** Text read from game pages is now unescaped exactly once, so something like `&amp;lt;` can no longer turn into a real `<`. Suggestion titles you ignore in Goals (and the folded sections in the popup) are turned into plain text with the browser's own parser instead of a quick find-and-replace. Nothing you see should change, except the "Ignored: …" note no longer shows stray formatting.
 - The automatic test run on GitHub now only gets read access to the code.
