@@ -2,6 +2,9 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.46.1
+- **Fix: the Mid button looked like it did nothing.** When the best-value kit for you is the same as the Starter kit, pressing Mid loaded it, but Starter stayed highlighted. Now the button you press stays highlighted, Mid shows *same as Starter* underneath, and a short note says why.
+
 ## 0.46.0
 - **A cleaner Train Planner, in three steps.**
   1. **Pick a kit:** one switch with Starter, Mid, Late and Custom, and your saved kits under it. Picking a kit fills your next jump right away.

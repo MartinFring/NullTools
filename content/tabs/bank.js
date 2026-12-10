@@ -78,9 +78,9 @@
   function pickStep(J, have) {
     const ps = presetList(have), kits = load('nt_kits', []);
     const SUB = { starter: 'shop gold', mid: 'best value', late: 'biggest' };
-    const onP = ps.find((p) => sameKit(p.list, J)), onK = kits.findIndex((k) => sameKit(k.items, J));
+    const match = ps.filter((p) => sameKit(p.list, J)), onP = match.find((p) => p.key === C.ui.bkPre) || match[0], onK = kits.findIndex((k) => sameKit(k.items, J));
     const custom = !onP && onK < 0;
-    const seg = ps.map((p) => `<button type="button" data-bkpre="${p.key}" class="${onP === p ? 'on' : ''}" aria-pressed="${onP === p}" title="${esc(p.kit.items.map((x) => `${x.n}× ${x.name}`).join(' + '))}"><b>${esc(p.name.replace(/ kit$/, '').replace('Late game', 'Late'))}</b><small>${SUB[p.key]}</small></button>`).join('')
+    const seg = ps.map((p) => `<button type="button" data-bkpre="${p.key}" class="${onP === p ? 'on' : ''}" aria-pressed="${onP === p}" title="${esc(p.kit.items.map((x) => `${x.n}× ${x.name}`).join(' + '))}"><b>${esc(p.name.replace(/ kit$/, '').replace('Late game', 'Late'))}</b><small>${p.same ? `same as ${esc(p.same.replace(/ kit$/, ''))}` : SUB[p.key]}</small></button>`).join('')
       + `<button type="button" data-bk="custom" class="${custom ? 'on' : ''}" aria-pressed="${custom}"><b>Custom</b><small>your own</small></button>`;
     const ih = `<b>Kits</b><p><b>Starter</b>: only boosters you buy with shop gold, nothing to farm. <b>Mid</b>: any booster you can make (materials counted at what they'd sell for). Both give the most extra training per gold. <b>Late</b>: the biggest jump one booster cooldown holds, whatever it costs.</p><p>They're worked out from your bars, programme, boons and what you own, so they change as you grow. Pick one, then change any number below: it becomes <b>Custom</b>.${(have[ELIXIR] || 0) > 0 ? ' Your Dawnbreak Elixir is added to each.' : ''}</p>`;
     let h = `<div class="tp-step">${stepHd(1, 'Pick a kit', info(ih, 'About the kits'))}<div class="tp-pick" role="group" aria-label="Kit" style="grid-template-columns:repeat(${ps.length + 1},1fr)">${seg}</div>`;
@@ -192,7 +192,8 @@
     const pr = e.target.closest('[data-bkpre]');
     if (pr) {
       const p = presetList(haveMap()).find((x) => x.key === pr.dataset.bkpre); if (!p) return true;
-      const b = getBank(); b.jump = kitOrder(p.list.map((x) => ({ ...x })), catalogBy()); setBank(b); msg = '';
+      const b = getBank(); b.jump = kitOrder(p.list.map((x) => ({ ...x })), catalogBy()); setBank(b); C.ui.bkPre = p.key; saveUi();
+      msg = p.same ? `For you the ${p.name} is the same as the ${p.same}: that's the best value right now.` : '';
       redraw(true); return true;
     }
     const fr = e.target.closest('[data-bkfrom]'); if (fr) { C.ui.bkFrom = fr.dataset.bkfrom; saveUi(); redraw(true); return true; }

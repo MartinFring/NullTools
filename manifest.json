@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "NullTools",
   "short_name": "NullTools",
-  "version": "0.46.0",
+  "version": "0.46.1",
   "description": "Tools for Nullvald: dashboard, planner, hunting efficiency, loot log, market and item advice. Read-only – never plays for you.",
   "icons": {
     "16": "icons/icon16.png",

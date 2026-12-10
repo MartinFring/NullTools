@@ -67,3 +67,10 @@ test('kit presets: Starter uses shop-gold items only, Late is the biggest, all f
   for (const p of ps) assert.ok(p.kit.slotsUsed <= 49);
   assert.ok(ps[2].kit.extra >= ps[1].kit.extra && ps[1].kit.extra > 0);
 });
+test('kit presets: when Mid equals Starter it says so (the Mid button then picks the same kit)', () => {
+  const shop = (name, effect, price, cd) => ({ name, effect, price: `${price}g`, stats: [`+${cd} booster cooldown`], needs: [] });
+  const ctx = { recipes: [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Honey Cake', '+25 focus', 200, '30 min')], skills: {}, level: 10, boons: { ranks: {} }, snap: {} };
+  const ps = P.kitPresets(ctx, { have: {}, gold: null, en: { cur: 100, max: 100 }, fo: { cur: 100, max: 100 } });
+  const mid = ps.find((p) => p.key === 'mid');
+  assert.equal(mid.same, 'Starter kit');
+});
