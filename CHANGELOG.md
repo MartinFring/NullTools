@@ -2,6 +2,15 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.47.0
+- **Compare another adventurer with you.** Open someone's profile and every stat gets a small number under it: green **+N** when you have more, red **−N** when you have less, and a grey **=** when you're level.
+  - Works for Duels won, Attacks fought off, Monsters slain, Bosses slain, Missions done, Days in Nullvald, Level, the five gathering skills, each Deeds category and the deed ranks done.
+  - **Martial school:** compared in ranks (Novice to Master) only when you're both in the same school. Otherwise it shows your own school and rank.
+  - **Adventurers' Guild:** compared in ranks from F to S.
+  - Guild, home and pledges aren't compared, since there's no "more" or "less" there.
+- Your own numbers come from your own profile. NullTools reads it quietly when you look at someone else (at most every 10 minutes), and remembers it when you open it yourself. Nothing shows on your own profile.
+- Hover a number to see your own value. Turn it off under **All settings › Features › Compare profiles with yours**.
+
 ## 0.46.1
 - **Fix: the Mid button looked like it did nothing.** When the best-value kit for you is the same as the Starter kit, pressing Mid loaded it, but Starter stayed highlighted. Now the button you press stays highlighted, Mid shows *same as Starter* underneath, and a short note says why.
 

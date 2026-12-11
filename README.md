@@ -80,6 +80,7 @@ A full-page companion (opened from the Library button in the window's rail): pla
   - **Tools:** gathering tool upgrade tracker.
   - **Market:** fair prices, trends, and flags for odd trades.
   - **Tracked:** recipes you're farming for.
+- **Compare profiles:** on another adventurer's profile, every stat (duels, monsters, bosses, missions, days, level, gathering skills, deed categories and ranks done) shows how many more (green +N) or fewer (red −N) you have. School and Adventurers' Guild ranks are compared too, school only when you're in the same school. Your own numbers come from your own profile page. Turn it off under All settings › Features.
 - **Look settings:** eight themes (Nullvald, Midnight, Parchment, Modern dark, Modern light, Forest, Crimson, High contrast), accent colours, five Icons8 icon styles (iOS outline, iOS filled, Colour, Glossy, Pixel), heading and body fonts, density, corners, opacity and an Alt+N hotkey.
 - **Toolbar badge** with the bar of your choice (courage by default).
 
@@ -111,15 +112,15 @@ New versions are built, signed and attached to a GitHub release automatically; s
 - `shared/`: logic shared by every surface
   - `core.js`: parsers, the market check and the theme engine
   - `planner.js`, `goals.js`, `items.js`, `missions.js`, `deeds.js`, `bestiary.js`: game data and advice
-  - `icons.js`: the embedded Icons8 icons; `itemtip.js`: item tooltips; `preview.js`: the live settings preview; `embed.js`: lets pages shown over the game close with Esc
+  - `profile.js`: reads a profile page and compares it with yours; `icons.js`: the embedded Icons8 icons; `itemtip.js`: item tooltips; `preview.js`: the live settings preview; `embed.js`: lets pages shown over the game close with Esc
 - `content/`: the script that runs on the game's pages, split up so each part is easy to find
   - `base.js`: shared state and helpers (storage, icons, links); `main.js`: start-up, runs last
   - `window.js`: the in-page window (CSS, section rail and view tabs, Settings, title bar, redraw); `overlay.js`: opens the Library and settings over the game
   - `tabs/`: one file per window view (overview, planner, goals, inventory, bank, tracker, missions, items, deeds, loot, market, stats)
-  - `pages/`: what NullTools adds to game pages (hunting grounds, market, shops, gathering, lodgings)
+  - `pages/`: what NullTools adds to game pages (hunting grounds, market, shops, gathering, lodgings, adventurer profiles)
   - The files share `NT.content`, and their order in `manifest.json` matters: `base.js` first, `main.js` last.
 - `tierlist/`: the Library page; `popup/`: the toolbar popup; `options/`: the All settings page; `background.js`: the service worker (badge, alarms, sync)
-- `tests/`: parser and advice tests on saved game pages. Run `node --test` from the repository root.
+- `tests/`: parser and advice tests on saved game pages. Run `node --test` from the repository root. `tests/pages/` holds page fixtures for the headless browser checks.
 - `tools/build_firefox.py`: builds the Firefox / Android package into `dist/`.
 - `icons8.json` records which Icons8 pack and icon ids are used. Keep new icons in the same pack.
 - See [CHANGELOG.md](CHANGELOG.md) for the version history.

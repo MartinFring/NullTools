@@ -5,7 +5,7 @@
   const ORIGIN = 'https://www.nullvald.com';
 
   const DEFAULT_CFG = {
-    mods: { meters: true, hunt: true, focus: true, loot: true, deeds: true, missions: true, items: true, planner: true, bag: true },
+    mods: { meters: true, hunt: true, focus: true, loot: true, deeds: true, missions: true, items: true, planner: true, bag: true, compare: true },
     keepBoosters: true,         // tier list: keep every ingredient of sweets/ales/tonics (save them for a training burst)
     priceCap: 3, priceOutlier: 10,    // all of today's missions ready to hand in
     showWindow: true,           // in-page toolkit window
