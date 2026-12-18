@@ -10,7 +10,7 @@
 # (self-distribution, no store listing) and the signed .xpi is attached.
 # Without them, only the unsigned build is attached. If signing fails or Mozilla
 # holds the upload for a manual review (no signed file within 10 minutes), the
-# release is still created with the unsigned build. See docs/firefox-signing.md.
+# release is still created with the unsigned build. See .github/firefox-signing.md.
 
 name: Firefox release
 
