@@ -2,6 +2,14 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.48.0
+- **Quick undercut on My market.** On Marketplace › My market, every listing where *Someone else asks* less now gets a small **↓ 2,944g** button. Press it and NullTools fills in a price 1g under theirs.
+  - **↓ Undercut all** next to *Save all changes* does it for every listing at once.
+  - **Nothing is saved for you.** NullTools only fills in the price field. You check it and press the game's own **Save all changes**. **↺ Undo** puts your old price back.
+  - **Never below what merchants pay.** If 1g under would pay less than a shop after tax, you get ✋ *merchants pay more* instead of a button.
+  - **⚠ on the button** means the other offer is far under what the item really sells for (someone may be dumping). *Undercut all* skips those, so you decide yourself.
+- Change how much to undercut by (default 1g), or turn it off, under **All settings › Market values**.
+
 ## 0.47.0
 - **Compare another adventurer with you.** Open someone's profile and every stat gets a small number under it: green **+N** when you have more, red **−N** when you have less, and a grey **=** when you're level.
   - Works for Duels won, Attacks fought off, Monsters slain, Bosses slain, Missions done, Days in Nullvald, Level, the five gathering skills, each Deeds category and the deed ranks done.

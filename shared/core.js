@@ -22,6 +22,8 @@
     dealPct: 20,                // highlight offers this % below the fair price (median of real trades)
     dealScan: 6,                // market items you don't own to check for deals per background run (0 = off)
     marketDays: 14,             // only list on the Marketplace what should sell within this many days; the rest goes to merchants
+    undercut: true,             // My market: a button per listing that fills in a price just under the cheaper offer (you save it yourself)
+    undercutStep: 1,            // how many gold under the other offer
     lootRange: 'all',
     huntSort: 'default',
   };
@@ -649,6 +651,28 @@
   }
   // merchants pay 20% of the shop price, rounded down (wiki: Shops)
   const merchantPrice = (p, inv) => (inv && inv.merchant) || (p && p.shop ? Math.floor(p.shop * 0.2) : null);
+  /* My market: the price that puts your listing just under someone else's cheaper ask.
+   * Returns null when there is nothing to undercut (your price is already the lowest).
+   * ok:false when that price would pay less than merchants after tax – then the listing should go to a shop instead.
+   * low:true when it is far under what the item really sells for (someone is dumping): worth a second look. */
+  function undercutFor(ask, mine, p, cfg) {
+    ask = +ask; mine = mine == null || mine === '' ? null : +String(mine).replace(/[,\s]/g, '');
+    if (!(ask > 0)) return null;
+    if (mine != null && mine > 0 && mine < ask) return null;
+    const step = Math.max(1, Math.floor(+(cfg?.undercutStep ?? 1) || 1));
+    const price = ask - step;
+    const tax = taxRate(cfg);
+    const mer = merchantPrice(p);
+    // lowest price whose payout after tax still matches what merchants pay
+    let floor = 1;
+    if (mer) { floor = Math.max(1, Math.ceil(mer / (1 - tax))); while (Math.floor(floor * (1 - tax)) < mer) floor++; }
+    const net = Math.floor(price * (1 - tax));
+    const a = p && (p.sales || p.hist) ? assessMarket(p) : null;
+    const ref = a && a.fair && a.conf !== 'low' ? a.fair : null;
+    const pct = Math.max(1, +(cfg?.dealPct ?? 20)) / 100;
+    const low = ref != null && price < ref * (1 - pct);
+    return { price, step, net, floor, merchant: mer, ok: price >= floor, low, ref };
+  }
 
   /* ---------- bar projection ---------- */
   const now = () => Math.floor(Date.now() / 1000);
@@ -701,7 +725,7 @@
   g.NT = {
     ORIGIN, DEFAULT_CFG, KEYS,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
-    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice,
+    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice, undercutFor,
     fmtDur, clock, esc, fmtNum, abs, slug, num, decode, stripTags, textOf, now,
   };
 })(typeof self !== 'undefined' ? self : this);

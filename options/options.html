@@ -85,6 +85,8 @@
     <h3>Market values</h3>
     <div class="opt"><label for="market">Market values on Inventory &amp; Marketplace <small>Market value, after-tax price, merchants vs. market, deals, inventory total</small></label><input type="checkbox" id="market" data-k="market"></div>
     <div class="opt"><label for="priceSync">Keep prices fresh in the background <small>Marketplace list every 30 min, 7-day averages for items you own every 6 h (one request at a time)</small></label><input type="checkbox" id="priceSync" data-k="priceSync"></div>
+    <div class="opt"><label for="undercut">Quick undercut on My market <small>Under a listing where someone else asks less, a button fills in a price just under theirs. You still press the game's Save all changes. Never below what merchants pay.</small></label><input type="checkbox" id="undercut" data-k="undercut"></div>
+    <div class="opt"><label for="undercutStep">Undercut by (gold) <small>How much under the other offer. 1 = one gold cheaper.</small></label><input type="number" id="undercutStep" min="1" max="1000" data-k="undercutStep"></div>
     <div class="opt"><label>How you sell <small id="presetWhy">Pick a style. Every screen's sell advice and deal tags follow it.</small></label></div>
     <div class="presets" id="presets">
       <button type="button" class="pre" data-preset="balanced"><b>Balanced</b><small>List what sells within 2 weeks, deals at 20% off</small></button>

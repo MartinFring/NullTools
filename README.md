@@ -81,6 +81,7 @@ A full-page companion (opened from the Library button in the window's rail): pla
   - **Market:** fair prices, trends, and flags for odd trades.
   - **Tracked:** recipes you're farming for.
 - **Compare profiles:** on another adventurer's profile, every stat (duels, monsters, bosses, missions, days, level, gathering skills, deed categories and ranks done) shows how many more (green +N) or fewer (red −N) you have. School and Adventurers' Guild ranks are compared too, school only when you're in the same school. Your own numbers come from your own profile page. Turn it off under All settings › Features.
+- **Quick undercut (Marketplace › My market):** when someone else asks less than you, a ↓ button under the listing fills in a price just under theirs (1g by default, change it in All settings › Market values). **Undercut all** does every listing at once. It only fills in the price field: you still press the game's own **Save all changes**. It never goes below what merchants pay after tax (✋), and warns (⚠) when the other offer is far under what the item really sells for.
 - **Look settings:** eight themes (Nullvald, Midnight, Parchment, Modern dark, Modern light, Forest, Crimson, High contrast), accent colours, five Icons8 icon styles (iOS outline, iOS filled, Colour, Glossy, Pixel), heading and body fonts, density, corners, opacity and an Alt+N hotkey.
 - **Toolbar badge** with the bar of your choice (courage by default).
 
