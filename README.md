@@ -106,7 +106,7 @@ Chrome on Android can't run extensions, but Firefox for Android can. On a phone 
 
 Prices and inventory sync whenever you open the game, because Android may pause background work.
 
-New versions are built, signed and attached to a GitHub release automatically; see [docs/firefox-signing.md](docs/firefox-signing.md) for how that is set up.
+New versions are built, signed and attached to a GitHub release automatically; see [the maintainer signing guide](.github/firefox-signing.md) for how that is set up.
 
 ## Development
 - Plain Manifest V3, no build step: edit the files and reload the extension.
