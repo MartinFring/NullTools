@@ -136,5 +136,26 @@
     return out.filter((n) => !seen.ignored[n.id]).sort((a, b) => b.urgency - a.urgency);
   }
 
-  NT.deedNudges = { emptySeen, supplyKind, KINDS, addFights, addApi, addDeeds, EVENTS, list, wandererCandidates, crownCandidates };
+  /* ---------- page readers ---------- */
+  // a gold amount: the exact figure in a title="1,234g" when the game shortens it ("1.2k"), else the text
+  const goldIn = (h) => { const t = (h.match(/title="([\d,]+)\s*g"/) || [])[1]; return NT.parseGold(t || NT.stripTags(h)); };
+  // Lodgings › Your home: <div class="lodge-facts"><div><span class="muted small">Your upkeep</span><b>…</b></div> …
+  function parseUpkeep(html, now = Date.now()) {
+    const facts = {};
+    for (const m of String(html || '').matchAll(/<div><span class="muted small">([^<]+)<\/span><b>([\s\S]*?)<\/b><\/div>/g)) facts[m[1].trim().toLowerCase()] = m[2];
+    const up = facts['your upkeep'];
+    if (up == null || !/\d/.test(NT.stripTags(up))) return null;          // "None" on the free cot
+    // when the next payment is due (wiki: the page shows it; exact label not seen yet): "in 5h 30m"
+    const dueK = Object.keys(facts).find((k) => /next|due/.test(k));
+    const t = dueK ? NT.stripTags(facts[dueK]) : '';
+    const h = +((t.match(/(\d+)\s*h/) || [])[1] || 0), mn = +((t.match(/(\d+)\s*m(?!o)/) || [])[1] || 0);
+    return { upkeepShare: goldIn(up), dueAt: h || mn ? now + (h * 60 + mn) * 60e3 : null };
+  }
+  // Bank: <div class="big-number">…</div><div class="muted">In the bank</div>
+  function parseBank(html) {
+    const m = String(html || '').match(/<div class="big-number">([\s\S]*?)<\/div>\s*<div class="muted">In the bank<\/div>/);
+    return m ? goldIn(m[1]) : null;
+  }
+
+  NT.deedNudges = { parseUpkeep, parseBank, emptySeen, supplyKind, KINDS, addFights, addApi, addDeeds, EVENTS, list, wandererCandidates, crownCandidates };
 })(self);

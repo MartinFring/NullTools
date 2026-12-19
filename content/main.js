@@ -62,6 +62,31 @@
   // item tooltips – on the game's pages and inside the window (the window's shadow root is open, so one listener covers both)
   try { self.NT.itemTip.attach(document, { vars: themeVars, items: () => load(KEYS.inventory)?.items || [], cfg: () => C.cfg, catalog: () => load(KEYS.shops) }); } catch (e) { console.warn('[NullTools] item tooltip', e); }
 
+  /* deed hints on game pages (shared/deednudges.js): a dot on grounds new for Wanderer; count Use presses for Well Supplied */
+  function deedHints() {
+    const DN = self.NT.deedNudges, B = self.NT_BESTIARY;
+    if (/^\/(hunting-grounds|gathering)/.test(path)) {
+      const c = DN.wandererCandidates(C.deedState());
+      for (const region of c?.left || []) {
+        for (const el of document.querySelectorAll(`.map-node[data-node="${B.NODE[region]}"]`)) {
+          if (el.querySelector('.nt-dn-dot')) continue;
+          const dot = document.createElement('span'); dot.className = 'nt-dn-dot'; dot.title = 'New ground for Wanderer';
+          dot.style.cssText = 'position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#f0c66e;box-shadow:0 0 6px #f0c66e;pointer-events:none';
+          if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+          el.appendChild(dot);
+        }
+      }
+    }
+    if (/^\/inventory/.test(path)) {
+      // the player's own Use press (NullTools never presses it): <form> with action=use inside .item-row[data-suggest-name]
+      document.addEventListener('submit', (e) => {
+        const f = e.target; if (!e.isTrusted || !f?.querySelector?.('input[name="action"][value="use"]')) return;
+        const k = DN.supplyKind(f.closest('.item-row')?.dataset.suggestName); if (!k) return;
+        const s = load(KEYS.deedSeen) || DN.emptySeen(); s.kinds = { ...(s.kinds || {}), [k]: 1 }; save(KEYS.deedSeen, s);
+      }, true);
+    }
+  }
+
   /* ---------------- start ---------------- */
   safe(pushSnapshot);
   if (!C.snap) return; // not logged in / not a game page
@@ -107,12 +132,14 @@
     const html = document.documentElement.outerHTML;
     const g = self.NT.parseGoldOnHand(html); if (g != null) save(KEYS.gold, { g, at: Date.now() });
     if (/^\/gathering/.test(path)) { const sk = self.NT.parseGathering(html); if (sk) save(KEYS.skills, sk); }
+    if (/^\/bank/.test(path)) { const b = self.NT.deedNudges.parseBank(html); if (b != null) save('nt_bankgold', { g: b, at: Date.now(), src: 'page' }); }
     if (/^\/boons/.test(path)) { const bo = self.NT.parseBoons(html); if (bo) save(KEYS.boons, bo); }
     if (/^\/training-hall/.test(path)) { const tr = self.NT.parseTraining(html); if (tr) { save(KEYS.train, tr); if (tr.focus > 0 && tr.focusMult) save(KEYS.focusPts, { ...load(KEYS.focusPts, {}), [tr.focus]: tr.focusMult }); } }
   });
   if (C.cfg.mods.items !== false) { safe(shopPage); safe(gatheringPage); }
   safe(lodgingsPage);
   safe(() => C.catsPage?.());
+  if (C.cfg.mods.deeds !== false) safe(deedHints);
   if (C.cfg.mods.deeds !== false) C.refreshDeedSeen?.().catch?.((e) => console.warn('[NullTools] deed nudges', e));
   if (C.cfg.mods.compare !== false) C.profilePage?.().catch?.((e) => console.warn('[NullTools] profile', e));
   if (/^\/(inventory|market)/.test(path)) safe(() => markTracked());

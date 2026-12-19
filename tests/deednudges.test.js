@@ -111,3 +111,19 @@ test('Well Supplied lists kinds still to try', () => {
   assert.match(n.text, /salve/);
   assert.doesNotMatch(n.text, /tonic/);
 });
+
+/* ---------- page readers (markup from the real Lodgings and Bank pages, 5 Dec 2026) ---------- */
+test('upkeep from the Lodgings page', () => {
+  const free = '<div class="lodge-facts"><div><span class="muted small">Max focus</span><b>300</b></div><div><span class="muted small">Your upkeep</span><b>None</b></div></div>';
+  assert.equal(D.parseUpkeep(free, NOW), null);
+  const paid = '<div class="lodge-facts"><div><span class="muted small">Max focus</span><b>600</b></div><div><span class="muted small">Your upkeep</span><b><span title="4,000g">4k</span> a day</b></div>' +
+    '<div><span class="muted small">Next upkeep</span><b>in 5h 30m</b></div></div>';
+  assert.deepEqual(plain(D.parseUpkeep(paid, NOW)), { upkeepShare: 4000, dueAt: NOW + 5.5 * 3600e3 });
+  const noDue = paid.replace(/<div><span class="muted small">Next upkeep[\s\S]*?<\/div>(?=<\/div>$)/, '');
+  assert.deepEqual(plain(D.parseUpkeep(noDue, NOW)), { upkeepShare: 4000, dueAt: null });
+});
+test('bank balance from the Bank page', () => {
+  assert.equal(D.parseBank('<section class="card center"><div class="big-number">0g</div><div class="muted">In the bank</div></section>'), 0);
+  assert.equal(D.parseBank('<div class="big-number"><span title="1,234,567g">1.2m</span></div><div class="muted">In the bank</div>'), 1234567);
+  assert.equal(D.parseBank('<div class="big-number">5g</div><div class="muted">On hand</div>'), null);
+});
