@@ -12,8 +12,9 @@ playing. The users are ansjo and his guild; most of the guild are not supporters
 
 ## Goals
 
-- One place in the NullTools window that lists the deed chances you have right
-  now, most urgent first ("Deed chances").
+- No new section. Nudges live in what already exists: the full list at the top of
+  **Goals › Deeds** ("Don't miss", most urgent first), and urgent ones as normal
+  **Deed** suggestions in Now (planner category `deeds`).
 - Short hints right where the player acts (Marketplace form, missions board,
   Hunting Grounds map, Lodgings, shops), in the same style as the cat tag.
 - Works for every player from what NullTools reads on game pages. Supporters
@@ -40,7 +41,7 @@ playing. The users are ansjo and his guild; most of the guild are not supporters
 ## Constraints
 
 - Plain JS, no build step; Chrome and Firefox/Android. Phone layout (bottom sheet)
-  must show the Deed chances list.
+  must show the Don't miss block.
 - Player API: supporters only, 20 calls/min, answers rebuilt once a minute, key only
   read by background.js `apiCall()` (cache 15 min). History: hunting seen back to
   5 Dec, consumables from 12 Dec (ansjo's key). No region per kill, no single
@@ -66,7 +67,7 @@ been read, one nudge says "Open the Deeds page once so NullTools knows what's le
 | # | Deed | Rule (wiki) | Nudge | Source |
 |---|------|-------------|-------|--------|
 | 1 | Week In, Week Out | A day counts only when **all 8** missions are handed in that UTC day; 5 of 7 days a week | "3 hand-ins left today · 4 h until reset · week 3/5". Urgent in the last 6 h of the UTC day, or when the week can no longer reach 5 without today | Missions board (`nt_guild`) |
-| 2 | Archie's / Daisy's Friend | 14 pets a day count | Existing cat tag; also listed in Deed chances when not done today | `nt_pets` |
+| 2 | Archie's / Daisy's Friend | 14 pets a day count | Existing cat tag; also listed in Don't miss when not done today | `nt_pets` |
 | 3 | Homeowner / Home Comforts via pledge | 14 days in a row in pledge's home with upkeep paid; unpaid upkeep restarts the 14 days | "Upkeep due in 5 h, bank + gold can't cover it" | Lodgings page (next due, upkeep), gold/bank from top bar or API `profile` |
 | 4 | Guarded, Voice of the Realm, Ever Watchful | Lost (with 5 Boons each) when 2FA/Discord/app notifications are turned off | "You lost Voice of the Realm – relink Discord to get 5 Boons back" when a deed seen done is no longer done | Deeds page / API `deeds` |
 | 5 | Realm Event | Rewards only during the event | "Stolen Presents ends in 2 days" | Small static table from the wiki (start, end, where) |
@@ -87,7 +88,7 @@ of the day's missions; this must change to "all 8".
 
 | # | Deed | Rule (wiki) | Nudge / hint | Source |
 |---|------|-------------|--------------|--------|
-| 6 | Wanderer | Slay monsters in 5 / 9 grounds | Deed chances: "Hunt once in Mirefen Marsh (Wanderer 4/5)". Map: small mark on grounds never hunted | Kills per monster → ground via `NT_BESTIARY`; pages: fight log; API `hunting.slain` |
+| 6 | Wanderer | Slay monsters in 5 / 9 grounds | Don't miss: "Hunt once in Mirefen Marsh (Wanderer 4/5)". Map: small mark on grounds never hunted | Kills per monster → ground via `NT_BESTIARY`; pages: fight log; API `hunting.slain` |
 | 7 | Every Crown | Slay 3 / 9 different bosses | "You've never slain Captain Saltbones" – only bosses in the player's level range | API `hunting.bosses`; pages: boss fight log |
 | 8 | Well Supplied | Use a healing draught, a salve, an ale, a tonic and a sweet | "Still to try: a salve" with link to the shop | API `consumables` mapped to kind via item data; pages: Use presses seen on Inventory |
 | 9 | Stallkeeper, Bargain Hunter (and all Marketplace deeds) | A sale or buy only counts when worth **1,000g or more in all** | Sell form: "At 600g each a buyer must take 2+ for this sale to count for Stallkeeper". Buy: "This buy is 800g in all – it won't count for Bargain Hunter" | Marketplace pages (form values) |
@@ -113,9 +114,12 @@ the seen set only says *which*.
   are kept for good).
 - API merge: background fetches `hunting` and `consumables` (from 2026-12-05 to today)
   at most once an hour when a key is set, through the existing `apiCall()`.
-- Deed chances shows in the Now view, under Next up, top 3 with "N more". Each row
-  has the existing ⋯ menu (Ignore → Ignored list in Goals). One setting
-  `cfg.mods.deedNudges` turns it all off; inline hints follow the same setting.
+- Goals › Deeds (`content/tabs/deeds.js`) gets a "Don't miss" block above the
+  existing deed tracker, one line per nudge. Nudges that expire soon (#1–#3, and
+  #4 when a deed was lost) are also fed to the planner as `cat: 'deeds'`
+  suggestions, so they show in Now like other Deed suggestions, with the existing
+  ⋯ menu (Ignore → Ignored list in Goals). No extra card in Now.
+- Uses the existing `cfg.mods.deeds` switch; no new setting.
 
 ## Left to the builder
 
