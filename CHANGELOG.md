@@ -2,6 +2,12 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.50.0
+- **One Settings, easy to find.** The ⚙ **Settings** button now sits at the bottom of the window's left menu, right above **Library** (in the bottom bar on phones). It opens the one settings page with everything in it: look, window, features, market numbers and backup. The Library's *Settings* opens the same page.
+  - The window's size, height, text size, opacity, position and Alt+N are now on that page too, under **Window**, so nothing lives in two places any more. The ⚙ in the title bar is gone.
+- **Now: the other suggestions open up.** The one-line suggestions under *Next up* (like *Best gathering*) now open when you press them, just like Next up: why it's suggested and a **Go to …** button. Press again to close.
+- **Now: shortcuts moved down.** *Most used* and *Travel* now come after missions, pack and training, so what to do next stays at the top. You can still move them in ✎ Customise › Now.
+
 ## 0.49.0
 Bug fixes after the game's December updates.
 - **Fix: the window could run off the bottom of the screen.** With a set height (Tall, or after dragging the corner), a bigger text size or a smaller browser window, the bottom of the window and its resize corner ended up below the screen, so you couldn't reach Start jump. The window now always shrinks to fit under its top edge.

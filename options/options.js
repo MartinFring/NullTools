@@ -15,15 +15,26 @@ async function init() {
   cfg = mergeCfg(data[KEYS.cfg]);
   NT.THEME.applyLookToDocument(data[KEYS.ui]);
   // look settings live with the window settings (nt_ui) so every surface shares them
+  // v0.50: the window's own settings (size, text size, opacity, position, Alt+N) are here too, so there is one Settings
+  const WIN0 = { w: 400, h: 0, scale: 1, opacity: 1, dock: 'free', hotkey: true };
+  const uiVal = (u, k) => (u[k] ?? WIN0[k] ?? NT.THEME.LOOK_DEFAULT[k]);
   for (const el of document.querySelectorAll('[data-ui]')) {
-    el.value = (data[KEYS.ui] || {})[el.dataset.ui] || NT.THEME.LOOK_DEFAULT[el.dataset.ui];
+    const v = uiVal(data[KEYS.ui] || {}, el.dataset.ui);
+    if (el.type === 'checkbox') el.checked = v !== false; else el.value = String(v);
     el.addEventListener('change', async () => {
       const ui = (await chrome.storage.local.get(KEYS.ui))[KEYS.ui] || {};
-      ui[el.dataset.ui] = el.value;
+      ui[el.dataset.ui] = el.type === 'checkbox' ? el.checked : el.hasAttribute('data-num') ? +el.value : el.value;
       await chrome.storage.local.set({ [KEYS.ui]: ui });
       NT.THEME.applyLookToDocument(ui); flash();
     });
   }
+  document.getElementById('winReset').addEventListener('click', async () => {
+    const ui = (await chrome.storage.local.get(KEYS.ui))[KEYS.ui] || {};
+    Object.assign(ui, WIN0, { x: 20, y: 120, min: false, closed: false });
+    await chrome.storage.local.set({ [KEYS.ui]: ui });
+    for (const el of document.querySelectorAll('#win-set [data-ui]')) { const v = uiVal(ui, el.dataset.ui); if (el.type === 'checkbox') el.checked = v !== false; else el.value = String(v); }
+    flash();
+  });
   document.getElementById('fightCount').textContent = `${Object.keys(data[KEYS.fights] || {}).length} fights`;
   for (const el of document.querySelectorAll('[data-k]')) {
     const v = getPath(cfg, el.dataset.k);

@@ -18,7 +18,7 @@
   ];
   const SEC0 = ['now', 'goals', 'items', 'log'];
   // the cards on Now, in their default order (players can move or hide them in ✎ Customise)
-  const NOW_CARDS = [['next', 'Next up'], ['shortcuts', 'Shortcuts and travel'], ['chips', 'Missions, pack and boosters'], ['train', 'Training'], ['bars', 'Energy, courage, health and focus (the game shows these too)']];
+  const NOW_CARDS = [['next', 'Next up'], ['chips', 'Missions, pack and boosters'], ['train', 'Training'], ['shortcuts', 'Shortcuts and travel'], ['bars', 'Energy, courage, health and focus (the game shows these too)']];
   /* v0.42: players can rename sections and views, give a section another icon, move a view to another section and reorder
    * the views of a section (✎ Customise). secs() is the section list with those changes applied; SECTIONS0 is the default. */
   const strMap = (o, max = 24) => { const r = {}; if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (typeof v === 'string' && v.trim()) r[k] = v.trim().slice(0, max); return r; };
@@ -306,8 +306,8 @@
   .vt .bd{font-size:10px;line-height:14px;min-width:14px;padding:0 4px;border-radius:7px;background:#c0392b;color:#fff;font-weight:700}
   .vt[data-view="bag"] .bd{background:#4a3a25;color:#e3c17a} .vt[data-view="planner"] .bd{background:#b8862b}
   .ib.on{border-color:#d9a441;color:#f0d08a;background:#4a3818}
-  .tabs .lib{order:99;margin-top:auto;border-top:1px solid #3d3020;border-radius:0 0 8px 8px;padding-top:9px} .tabs .lib:hover{background:rgba(217,164,65,.08)}
-  .w.mob .tabs .lib{margin-top:0;border-top:0;border-radius:8px;padding-top:7px}
+  .tabs .setb{order:98;margin-top:auto;border-top:1px solid #3d3020;border-radius:0;padding-top:9px} .tabs .lib{order:99;border-radius:0 0 8px 8px} .tabs .lib:hover,.tabs .setb:hover{background:rgba(217,164,65,.08)}
+  .w.mob .tabs .lib,.w.mob .tabs .setb{margin-top:0;border-top:0;border-radius:8px;padding-top:7px}
   .w.compact .tabs button{padding:5px 0 4px} .w.compact .sect{padding:4px 8px 0;min-height:30px}
   .set>label{display:block;font-size:12px;font-weight:600;color:#b9a888;margin:10px 0 4px} .set>label:first-child{margin-top:0}
   .set .mh{font-family:Cinzel,Georgia,serif;font-variant:small-caps;color:#e3b65c;font-size:14px;margin:12px 0 4px;border-bottom:1px solid #3d3020}
@@ -372,7 +372,11 @@
   .w.bd-off .tabs .bd,.w.bd-off .vt .bd{display:none!important}
   /* Now card options */
   .nx-more{margin:6px 0 0;display:flex;flex-direction:column;gap:2px} .nx-more a{display:flex;gap:8px;align-items:center;padding:5px 8px;border:1px solid #3d3020;border-radius:6px;background:rgba(0,0,0,.18);color:#e9dcc4;text-decoration:none;font-size:12.5px}
-  .nx-more a:hover{border-color:#8a6a2a} .nx-more small{color:#9c8b6c;margin-left:auto;white-space:nowrap}
+  .nx-more a:hover{border-color:#8a6a2a} .nx-more>a small{color:#9c8b6c;margin-left:auto;white-space:nowrap}
+  .nx-h{display:flex;gap:8px;align-items:center;width:100%;text-align:left;padding:5px 8px;border:1px solid #3d3020;border-radius:6px;background:rgba(0,0,0,.18);color:#e9dcc4;font:inherit;font-size:12.5px;cursor:pointer}
+  .nx-h:hover{border-color:#8a6a2a} .nx-h small{color:#9c8b6c;margin-left:auto;white-space:nowrap} .nx-c{color:#9c8b6c;width:10px}
+  .nx-it.open .nx-h{border-bottom-left-radius:0;border-bottom-right-radius:0;border-color:#8a6a2a} .nx-body{margin:0;border-top-left-radius:0;border-top-right-radius:0}
+  .w.mob .nx-h{min-height:40px}
   .chipline{display:block;padding:6px 10px;border-radius:6px;background:rgba(0,0,0,.22);font-size:12.5px;color:#c9b894;margin:8px 0} .chipline a{color:#e9dcc4;text-decoration:none} .chipline a:hover{color:#f0d08a}
   .traincard{margin:8px 0;padding:8px 10px;border:1px solid #3d3020;border-left:3px solid #d9a441;border-radius:8px;background:rgba(0,0,0,.18);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-decoration:none;color:#e9dcc4}
   .traincard b{grid-column:1/-1;color:#e3b65c;font-size:12.5px} .traincard span{font-size:15px;font-weight:650} .traincard span small{display:block;font-size:10.5px;font-weight:400;color:#9c8b6c}
@@ -423,9 +427,8 @@
     C.win.className = 'w';
     C.win.innerHTML = `<div class="t" title="Drag to move · double-click to minimise"><b>NullTools</b><span class="ctx"></span>
         <button class="ib ed" data-a="edit" title="Customise: move or hide sections and cards" aria-label="Customise" aria-pressed="false">✎</button>
-        <button class="ib" data-a="settings" title="Settings" aria-label="Settings">⚙</button>
         <button class="ib" data-a="min" title="Minimise (Alt+N hides the window)">–</button><button class="ib" data-a="close" title="Close – reopen with the 🧰 button or Alt+N">×</button></div>
-      <div class="main"><nav class="tabs" aria-label="Sections">${secs().filter((s) => s[0] !== 'settings').map(([k, i, l]) => `<button data-sec="${k}" aria-label="${l}"><span class="ti">${i}</span><span class="tl">${l}</span><span class="bd"></span></button>`).join('')}<button type="button" class="lib" data-a="lib" aria-label="Open the Library" title="Library: items, recipes, tools, market prices"><span class="ti">📚</span><span class="tl">Library</span></button></nav>
+      <div class="main"><nav class="tabs" aria-label="Sections">${secs().filter((s) => s[0] !== 'settings').map(([k, i, l]) => `<button data-sec="${k}" aria-label="${l}"><span class="ti">${i}</span><span class="tl">${l}</span><span class="bd"></span></button>`).join('')}<button type="button" class="setb" data-a="settings" aria-label="Settings" title="Settings: look, window, features, market numbers, backup"><span class="ti">⚙</span><span class="tl">Settings</span></button><button type="button" class="lib" data-a="lib" aria-label="Open the Library" title="Library: items, recipes, tools, market prices"><span class="ti">📚</span><span class="tl">Library</span></button></nav>
         <div class="col"><div class="sect" role="tablist"></div><div class="ebar" style="display:none"><span>Customising. Changes save as you go.</span><button type="button" data-a="done">Done</button></div><div class="b"></div></div></div>
       <div class="grip" title="Drag to resize"></div>`;
     C.root.appendChild(C.win);
@@ -435,7 +438,7 @@
     if (I) {
       I.iconize(C.win.querySelector('.tabs'));
       const setI = (sel, name) => { const b = C.win.querySelector(sel); if (b) b.innerHTML = I.span(name); };
-      setI('[data-a="settings"]', 'settings'); const lb = C.win.querySelector('[data-a="lib"] .ti'); if (lb) lb.innerHTML = I.span('recipes'); setI('[data-a="min"]', 'minimize'); setI('[data-a="close"]', 'close');
+      const sbi = C.win.querySelector('[data-a="settings"] .ti'); if (sbi) sbi.innerHTML = I.span('settings'); const lb = C.win.querySelector('[data-a="lib"] .ti'); if (lb) lb.innerHTML = I.span('recipes'); setI('[data-a="min"]', 'minimize'); setI('[data-a="close"]', 'close');
     }
     C.body = C.win.querySelector('.b');
 
@@ -444,12 +447,10 @@
     C.launcher.addEventListener('click', () => { ui.closed = false; saveUi(); applyVis(); redraw(true); });
     C.root.appendChild(C.launcher);
 
-    // ⚙ opens Settings in the window; pressing it again goes back to where you were
-    C.win.querySelector('[data-a="settings"]').addEventListener('click', () => {
-      if (viewOf(ui.tab)?.sec === 'settings') ui.tab = ui.back && viewOf(ui.back)?.sec !== 'settings' ? ui.back : 'meters';
-      else { ui.back = ui.tab; ui.tab = ui.subs.settings || 's_look'; }
-      saveUi(); redraw(true);
-    });
+    // v0.50 (ansjo): one Settings, at the bottom of the rail next to the Library. It opens the one settings page
+    // (look, window, features, market numbers, backup) over the game, the same page the Library's Settings opens.
+    C.win.querySelector('[data-a="settings"]').addEventListener('click', () => msg({ type: 'options' }));
+    if (viewOf(ui.tab)?.sec === 'settings') { ui.tab = ui.back && viewOf(ui.back)?.sec !== 'settings' ? ui.back : 'meters'; saveUi(); }
     // ✎ Customise: the move / hide buttons only show while this is on
     const setEdit = (on) => { C.edit = on; const b = C.win.querySelector('[data-a="edit"]'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); redraw(true); };
     C.win.querySelector('[data-a="edit"]').addEventListener('click', () => setEdit(!C.edit));
@@ -582,7 +583,7 @@
     } else if (view === 's_sections') {
       const en = enabledViews(true);
       h += `<div class="secl">${secs().filter((s) => s[0] !== 'settings').map(([, i, l, vs]) => `<fieldset><legend>${i} ${l}</legend>${vs.map(([k, vl]) =>
-        `<label><input type="checkbox" data-tabshow="${k}" ${ui.hidden.includes(k) ? '' : 'checked'} ${en[k] ? '' : 'disabled title="Turned off under Features in All settings"'}> ${vl}</label>`).join('')}</fieldset>`).join('')}</div>
+        `<label><input type="checkbox" data-tabshow="${k}" ${ui.hidden.includes(k) ? '' : 'checked'} ${en[k] ? '' : 'disabled title="Turned off under Features in Settings"'}> ${vl}</label>`).join('')}</fieldset>`).join('')}</div>
         <div class="tip">A section with nothing ticked leaves the rail. Features you turned off in All settings stay greyed out.</div>`;
     } else {
       h += `<label>Theme</label><div class="themes">${Object.entries(THEMES).map(([k, th]) => `<button data-set="theme" data-v="${k}" class="th ${ui.theme === k ? 'on' : ''}" aria-pressed="${ui.theme === k}"><span class="sw">${th.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${th.label}</button>`).join('')}</div>
@@ -742,7 +743,7 @@
         if (off || sk === 'now') return;
         vs.forEach(([vk, vl], j) => {
           const voff = hidV.includes(vk) || !feat[vk]; const vren = C.zRename === 'v:' + vk;
-          h += `<div class="zr sub${voff ? ' off' : ''}"><span>${vren ? `<input type="text" class="zren" data-zren="v:${vk}" value="${esc(C.zRenVal ?? vl)}" maxlength="18" aria-label="View name">` : esc(vl)}${ui.startOn === vk ? '<small>opens here</small>' : ''}${feat[vk] ? '' : '<small>Turned off in All settings → Features</small>'}</span>
+          h += `<div class="zr sub${voff ? ' off' : ''}"><span>${vren ? `<input type="text" class="zren" data-zren="v:${vk}" value="${esc(C.zRenVal ?? vl)}" maxlength="18" aria-label="View name">` : esc(vl)}${ui.startOn === vk ? '<small>opens here</small>' : ''}${feat[vk] ? '' : '<small>Turned off in Settings → Features</small>'}</span>
             <div class="zb">${mv('view', vk, j, vs.length, sk)}${eye('view', vk, voff, !feat[vk], vl)}<button type="button" data-zmenu="${vk}" aria-label="More for ${esc(vl)}" aria-expanded="${C.zMenu === vk}" class="${vren ? 'on' : ''}">${vren ? '✓' : '⋯'}</button>
             ${C.zMenu === vk ? `<div class="rxm zm" role="menu"><button type="button" role="menuitem" data-zedit="v:${vk}">Rename…</button>${so.filter((x) => x !== 'now' && x !== sk).map((x) => `<button type="button" role="menuitem" data-zmove="${vk}" data-to="${x}">Move to ${esc(S.find((y) => y[0] === x)[2])}</button>`).join('')}<button type="button" role="menuitem" data-zstart="${vk}">${ui.startOn === vk ? '✓ NullTools opens on this view' : 'Open NullTools on this view'}</button></div>` : ''}</div></div>`;
         });
@@ -920,7 +921,6 @@
       b.classList.toggle('on', b.dataset.sec === sec[0]);
       if (b.dataset.sec === sec[0]) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    const sb = C.win.querySelector('[data-a="settings"]'); sb.classList.toggle('on', sec[0] === 'settings'); sb.setAttribute('aria-pressed', sec[0] === 'settings');
     // the tabs above the content: the section's views, or just its name when it has one view
     const vs = sec[3].filter(([k]) => en[k]);
     const sectHtml = vs.length > 1

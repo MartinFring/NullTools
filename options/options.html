@@ -59,6 +59,16 @@
     <div class="opt"><label for="lk-density">Density</label><select id="lk-density" data-ui="density"><option value="comfort">Comfortable</option><option value="compact">Compact</option></select></div>
     <div class="opt"><label for="lk-corners">Corners</label><select id="lk-corners" data-ui="corners"><option value="round">Rounded</option><option value="sharp">Sharp</option></select></div>
   </section>
+  <section id="win-set">
+    <h3>Window <small>Size and place of the in-game window</small></h3>
+    <div class="opt"><label for="w-scale">Text size <small>Also on phones. The rest is for computers: on a phone the window is a sheet at the bottom.</small></label><select id="w-scale" data-ui="scale" data-num><option value="0.9">A− small</option><option value="1">A normal</option><option value="1.12">A+ large</option><option value="1.25">A++ larger</option></select></div>
+    <div class="opt"><label for="w-w">Width <small>On a computer. You can also drag the window's corner ◢.</small></label><select id="w-w" data-ui="w" data-num><option value="340">S</option><option value="400">M</option><option value="460">L</option><option value="540">XL</option></select></div>
+    <div class="opt"><label for="w-h">Height <small>Never taller than the screen.</small></label><select id="w-h" data-ui="h" data-num><option value="0">Auto</option><option value="420">Short</option><option value="620">Tall</option></select></div>
+    <div class="opt"><label for="w-op">Opacity</label><select id="w-op" data-ui="opacity" data-num><option value="1">100%</option><option value="0.92">90%</option><option value="0.8">80%</option><option value="0.65">65%</option></select></div>
+    <div class="opt"><label for="w-dock">Position</label><select id="w-dock" data-ui="dock"><option value="free">Floating</option><option value="left">Docked left</option><option value="right">Docked right</option></select></div>
+    <div class="opt"><label for="w-hk">Alt+N shows / hides the window</label><input type="checkbox" id="w-hk" data-ui="hotkey"></div>
+    <div class="opt"><label>Reset the window <small>Size, place and text size back to normal.</small></label><button class="btn" id="winReset">Reset window</button></div>
+  </section>
   <section>
     <h3>Features</h3>
     <div class="opt"><label for="m-meters">Meters <small>Live bar countdowns in the in-page window</small></label><input type="checkbox" id="m-meters" data-k="mods.meters"></div>

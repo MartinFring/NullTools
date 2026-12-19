@@ -31,6 +31,8 @@
     if (ch[KEYS.ui]) safe(() => {   // look changed in the hub / settings / another tab
       const n = ch[KEYS.ui].newValue || {}; let changed = false;
       for (const k of ['theme', 'accent', 'hfont', 'bfont', 'density', 'corners', 'icons']) if (n[k] && n[k] !== ui[k]) { ui[k] = n[k]; changed = true; }
+      // window settings changed on the Settings page (v0.50: one Settings)
+      for (const k of ['w', 'h', 'scale', 'opacity', 'dock', 'hotkey', 'x', 'y']) if (k in n && n[k] !== ui[k]) { ui[k] = n[k]; changed = true; }
       if (changed && C.win) { applyLook(); redraw(true); }
     });
     if (ch[KEYS.tracked] || ch[KEYS.inventory]) { self.NT.items.setTracked(cache[KEYS.tracked], cache[KEYS.inventory]); C.planCache = null; safe(refreshTrackUi); }
@@ -52,6 +54,8 @@
   if (ui.w < 340) ui.w = 340;
   if (!ui.v39) { ui.v39 = 1; ui.nowHidden = [...new Set([...(ui.nowHidden || []), 'bars'])]; if (Array.isArray(ui.nowOrder) && ui.nowOrder.length && !ui.nowOrder.includes('shortcuts')) ui.nowOrder.splice(ui.nowOrder.indexOf('next') + 1, 0, 'shortcuts'); save(KEYS.ui, ui); }   // 0.39: the four meters duplicate the game's top bar – off by default, Customise brings them back   // the labelled section rail needs a little more room than the old icon rail
   if (!ui.subs || typeof ui.subs !== 'object') ui.subs = {};
+  // 0.50 (ansjo): the shortcut buttons go below missions and training, so what to do now comes first
+  if (!ui.v50) { ui.v50 = 1; if (Array.isArray(ui.nowOrder) && ui.nowOrder.includes('shortcuts')) { ui.nowOrder = ui.nowOrder.filter((k) => k !== 'shortcuts'); const i = ui.nowOrder.indexOf('bars'); ui.nowOrder.splice(i < 0 ? ui.nowOrder.length : i, 0, 'shortcuts'); } if (load(KEYS.ui)) save(KEYS.ui, ui); }
   if (isMobile() && !load(KEYS.ui)) ui.closed = true;   // first run on a phone: start with just the round button, don't cover the game
   // item tooltips – on the game's pages and inside the window (the window's shadow root is open, so one listener covers both)
   try { self.NT.itemTip.attach(document, { vars: themeVars, items: () => load(KEYS.inventory)?.items || [], cfg: () => C.cfg, catalog: () => load(KEYS.shops) }); } catch (e) { console.warn('[NullTools] item tooltip', e); }

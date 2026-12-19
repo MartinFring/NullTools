@@ -3,7 +3,7 @@
   'use strict';
   const NT = self.NT, C = NT.content;
   const { KEYS, abs, clock, esc, fmtDur, nextQuarterHour, now, projectBar } = NT;
-  const { load, plannerNow } = C;
+  const { load, onBody, plannerNow, redraw } = C;
 
   function renderMeters() {
     const s = C.snap || load(KEYS.snap); const t = now();
@@ -18,8 +18,15 @@
           const dest = r.where || { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[r.link] || (tl ? 'NullTools' : 'it');
           const rp = self.NT.planner.recParts(r, { noCat: true, full: true });
           // ✎ Customise → Now: 1, 3 or 5 suggestions, with or without the why line
+          // v0.50 (ansjo): the other suggestions are one line each; press one and it opens up like Next up – why, and a Go button
+          const destOf = (x, xl) => x.where || { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[x.link] || (xl ? 'NullTools' : 'it');
           const more = recs.slice(1, Math.max(1, no.n || 1)).map((x) => { const xl = x.link === 'tool' || x.link === 'tierlist';
-            return `<a href="${esc(xl ? '#' : abs(x.link || ''))}" ${xl ? `data-tl="${x.link === 'tool' ? 'tools' : 'materials'}"` : ''}>${esc(x.title || '')}<small>${esc(self.NT.planner.CAT[x.cat] || '')}</small></a>`; }).join('');
+            const key = self.NT.planner.recKey ? self.NT.planner.recKey(x) : x.title, open = C.nxOpen === key;
+            const tl = xl ? `data-tl="${x.link === 'tool' ? 'tools' : 'materials'}"` : '';
+            const head = `<button type="button" class="nx-h" data-nxo="${esc(key)}" aria-expanded="${open}">${esc(x.title || '')}<small>${esc(self.NT.planner.CAT[x.cat] || '')}</small><span class="nx-c">${open ? '▾' : '▸'}</span></button>`;
+            if (!open) return `<div class="nx-it">${head}</div>`;
+            const xp = self.NT.planner.recParts(x, { noCat: true, full: true });
+            return `<div class="nx-it open">${head}<div class="nextup nx-body" data-cat="${esc(x.cat)}">${xp.icon}<div class="pm">${xp.why}<a class="go" href="${esc(xl ? '#' : abs(x.link || ''))}" ${tl}>Go to ${esc(destOf(x, xl))} →</a></div>${C.rxBtn ? C.rxBtn(x) : ''}</div></div>`; }).join('');
           card.next = `<div class="nextup" data-cat="${esc(r.cat)}">${rp.icon}<div class="pm"><small class="up">Next up · ${esc(self.NT.planner.CAT[r.cat] || '')}</small>${rp.title}${no.why === false ? '' : rp.why}
             <a class="go" href="${esc(href)}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''}>Go to ${esc(dest)} →</a></div>${C.rxBtn ? C.rxBtn(r) : ''}</div>${more ? `<div class="nx-more">${more}</div>` : ''}`;
         }
@@ -91,5 +98,9 @@
       ${o.travel ? `<div class="sc-h">Travel <span>opens the map with the place marked</span></div><div class="sc-g sc-t">${reg}</div>` : ''}</div>`;
   }
 
+  onBody.click.push((e) => {
+    const b = e.target.closest('[data-nxo]'); if (!b) return false;
+    C.nxOpen = C.nxOpen === b.dataset.nxo ? null : b.dataset.nxo; redraw(true); return true;
+  });
   Object.assign(C, { renderMeters });
 })();

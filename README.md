@@ -56,7 +56,7 @@ A full-page companion (opened from the Library button in the window's rail): pla
   &nbsp;&nbsp;
   <img src="docs/images/themes.webp" alt="Modern dark with Colour icons, Modern light with Glossy, Forest with Pixel, Crimson with serif fonts, Brass with a teal accent" width="100%">
 </p>
-<p align="center"><sub>Modern dark + Colour icons · Modern light + Glossy · Forest + Pixel · Crimson + Serif · Brass + Teal accent. Switch them in the window's ⚙ Settings, the Library sidebar or the settings page.</sub></p>
+<p align="center"><sub>Modern dark + Colour icons · Modern light + Glossy · Forest + Pixel · Crimson + Serif · Brass + Teal accent. Switch them under ⚙ Settings (bottom of the window's rail, or in the Library).</sub></p>
 
 > Screenshots use sample data. The hero and theme pictures show an older layout. Game artwork is left out.
 
@@ -69,7 +69,7 @@ A full-page companion (opened from the Library button in the window's rail): pla
     - **Log** (how am I doing?): Fights (loot log) and Stats (gold, XP and loot per hour, gold per day, best monsters)
   - **⋯ on every suggestion:** ignore it (with Undo) or change your goals; the planner, popup and hub all follow your main goal
   - **✎ Customise** (title bar), in four tabs: **Layout** (starter layouts, rename sections and views, section icons, move views between sections, pick the view the window opens on, ↑ ↓ and hide), **Now** (per card options: how many suggestions, which shortcuts, chips on one line, training line or card), **Window** (rail icons/names, badge style, item tags everywhere / only in NullTools / off) and **Share** (layout code). Every change has Undo; the buttons only show while ✎ is on.
-  - **Settings** (⚙ in the title bar) right in the window: look, window size and position, with a live preview beside the window (a foldable strip on phones) that lights up what each setting changes. The All settings page has the same preview, plus samples of what each feature adds
+  - **⚙ Settings** (bottom of the rail, next to the Library): one settings page for everything – look, window size and position, features, market numbers, backup – opened over the game, with a live preview of what each setting changes
   - item tooltips: hover any material or consumable for what it's used for, its S–C grade and why
 - **Toolbar popup:** a launcher: Next up, what needs you, quick links, the Library and Open NullTools.
 - **Library** (the old Items hub, opened from the Library button at the bottom of the window's rail): look-up views first (Items: one line per item with a details panel, filter buttons and foldable tiers; Recipes, Tools, Market prices), then the wider versions of window views (Plan, Training calc, Hunting stats, Tracked):
@@ -80,8 +80,8 @@ A full-page companion (opened from the Library button in the window's rail): pla
   - **Tools:** gathering tool upgrade tracker.
   - **Market:** fair prices, trends, and flags for odd trades.
   - **Tracked:** recipes you're farming for.
-- **Compare profiles:** on another adventurer's profile, every stat (duels, monsters, bosses, missions, days, level, gathering skills, deed categories and ranks done) shows how many more (green +N) or fewer (red −N) you have. School and Adventurers' Guild ranks are compared too, school only when you're in the same school. Your own numbers come from your own profile page. Turn it off under All settings › Features.
-- **Quick undercut (Marketplace › My market):** when someone else asks less than you, a ↓ button under the listing fills in a price just under theirs (1g by default, change it in All settings › Market values). **Undercut all** does every listing at once. It only fills in the price field: you still press the game's own **Save all changes**. It never goes below what merchants pay after tax (✋), and warns (⚠) when the other offer is far under what the item really sells for.
+- **Compare profiles:** on another adventurer's profile, every stat (duels, monsters, bosses, missions, days, level, gathering skills, deed categories and ranks done) shows how many more (green +N) or fewer (red −N) you have. School and Adventurers' Guild ranks are compared too, school only when you're in the same school. Your own numbers come from your own profile page. Turn it off under Settings › Features.
+- **Quick undercut (Marketplace › My market):** when someone else asks less than you, a ↓ button under the listing fills in a price just under theirs (1g by default, change it in Settings › Market values). **Undercut all** does every listing at once. It only fills in the price field: you still press the game's own **Save all changes**. It never goes below what merchants pay after tax (✋), and warns (⚠) when the other offer is far under what the item really sells for.
 - **Look settings:** eight themes (Nullvald, Midnight, Parchment, Modern dark, Modern light, Forest, Crimson, High contrast), accent colours, five Icons8 icon styles (iOS outline, iOS filled, Colour, Glossy, Pixel), heading and body fonts, density, corners, opacity and an Alt+N hotkey.
 - **Toolbar badge** with the bar of your choice (courage by default).
 
@@ -120,7 +120,7 @@ New versions are built, signed and attached to a GitHub release automatically; s
   - `tabs/`: one file per window view (overview, planner, goals, inventory, bank, tracker, missions, items, deeds, loot, market, stats)
   - `pages/`: what NullTools adds to game pages (hunting grounds, market, shops, gathering, lodgings, adventurer profiles)
   - The files share `NT.content`, and their order in `manifest.json` matters: `base.js` first, `main.js` last.
-- `tierlist/`: the Library page; `popup/`: the toolbar popup; `options/`: the All settings page; `background.js`: the service worker (badge, alarms, sync)
+- `tierlist/`: the Library page; `popup/`: the toolbar popup; `options/`: the Settings page; `background.js`: the service worker (badge, alarms, sync)
 - `tests/`: parser and advice tests on saved game pages. Run `node --test` from the repository root. `tests/pages/` holds page fixtures for the headless browser checks.
 - `tools/build_firefox.py`: builds the Firefox / Android package into `dist/`.
 - `icons8.json` records which Icons8 pack and icon ids are used. Keep new icons in the same pack.
