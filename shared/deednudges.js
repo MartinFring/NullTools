@@ -157,5 +157,20 @@
     return m ? goldIn(m[1]) : null;
   }
 
-  NT.deedNudges = { parseUpkeep, parseBank, emptySeen, supplyKind, KINDS, addFights, addApi, addDeeds, EVENTS, list, wandererCandidates, crownCandidates };
+  // wiki/marketplace: sales and purchases count for the Marketplace deeds only when worth 1,000g or more in all (before tax)
+  const MKT_MIN = 1000;
+  const saleCounts = (each, qty) => ({ counts: each > 0 && each * qty >= MKT_MIN, minQty: each > 0 ? Math.ceil(MKT_MIN / each) : Infinity });
+  // Marketplace › History: rows "Sold" with qty × each ≥ 1,000g → item names (Jack of All Wares)
+  function parseSoldHistory(html) {
+    const out = new Set();
+    for (const m of String(html || '').matchAll(/<tr>([\s\S]*?)<\/tr>/g)) {
+      const td = [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((x) => x[1]);
+      if (td.length < 5 || !/>\s*Sold\s*</.test(td[1])) continue;
+      const name = NT.stripTags(td[2]).trim(), qty = NT.parseGold(NT.stripTags(td[3])), each = goldIn(td[4]);
+      if (name && saleCounts(each, qty).counts) out.add(name);
+    }
+    return [...out];
+  }
+
+  NT.deedNudges = { saleCounts, parseSoldHistory, parseUpkeep, parseBank, emptySeen, supplyKind, KINDS, addFights, addApi, addDeeds, EVENTS, list, wandererCandidates, crownCandidates };
 })(self);

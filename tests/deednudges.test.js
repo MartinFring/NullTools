@@ -127,3 +127,17 @@ test('bank balance from the Bank page', () => {
   assert.equal(D.parseBank('<div class="big-number"><span title="1,234,567g">1.2m</span></div><div class="muted">In the bank</div>'), 1234567);
   assert.equal(D.parseBank('<div class="big-number">5g</div><div class="muted">On hand</div>'), null);
 });
+
+/* ---------- Marketplace: a sale or buy counts for the deeds only when worth 1,000g or more in all ---------- */
+test('1,000g rule', () => {
+  assert.deepEqual(plain(D.saleCounts(600, 1)), { counts: false, minQty: 2 });
+  assert.equal(D.saleCounts(1000, 1).counts, true);
+  assert.equal(D.saleCounts(250, 4).counts, true);
+  assert.equal(D.saleCounts(0, 3).counts, false);
+});
+test('sold items from Marketplace history (real markup)', () => {
+  const row = (tag, name, qty, each) => `<tr><td class="muted small" title="5 Dec 2026, 16:12">1h ago</td><td><span class="tag tag-good">${tag}</span></td>` +
+    `<td><a href="market?view=1"><img src="x.png" alt="" class="emo"> ${name}</a></td><td class="num">${qty}</td><td>${each}</td><td>1g<div class="muted small">after 1g tax</div></td><td><a class="plink" href="profile/1">X</a></td></tr>`;
+  const html = `<table class="table market-history"><thead><tr><th>When</th></tr></thead><tbody>${row('Sold', 'Millpond Pearl', 1, '950g')}${row('Sold', 'Boar Bristle', 2, '600g')}${row('Bought', 'Fey Dust', 5, '1.2k')}</tbody></table>`;
+  assert.deepEqual(plain(D.parseSoldHistory(html)), ['Boar Bristle']);
+});

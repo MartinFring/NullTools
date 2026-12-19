@@ -77,6 +77,7 @@
         }
       }
     }
+    if (/^\/market/.test(path)) safe(marketDeedHints);
     if (/^\/inventory/.test(path)) {
       // the player's own Use press (NullTools never presses it): <form> with action=use inside .item-row[data-suggest-name]
       document.addEventListener('submit', (e) => {
@@ -84,6 +85,43 @@
         const k = DN.supplyKind(f.closest('.item-row')?.dataset.suggestName); if (!k) return;
         const s = load(KEYS.deedSeen) || DN.emptySeen(); s.kinds = { ...(s.kinds || {}), [k]: 1 }; save(KEYS.deedSeen, s);
       }, true);
+    }
+  }
+
+  // Marketplace: a sale or buy only counts for the Marketplace deeds when worth 1,000g or more in all (wiki/marketplace)
+  function marketDeedHints() {
+    const DN = self.NT.deedNudges, deeds = load(KEYS.deeds)?.list || {};
+    const open = (name) => { const d = Object.values(deeds).find((x) => x.name === name); return d && !d.done ? d : null; };
+    const hint = (after, cls) => { let h = after.parentElement.querySelector('.' + cls); if (!h) { h = document.createElement('div'); h.className = cls; h.style.cssText = 'font-size:12.5px;color:#e3b65c;margin:4px 0'; after.insertAdjacentElement('afterend', h); } return h; };
+    if (/^\/market\/history/.test(path)) {
+      const sold = DN.parseSoldHistory(document.documentElement.outerHTML);
+      if (sold.length) { const s = load(KEYS.deedSeen) || DN.emptySeen(); s.sold = { ...(s.sold || {}) }; for (const n of sold) s.sold[n] = 1; save(KEYS.deedSeen, s); }
+      return;
+    }
+    // sell form: <select id="sell-item"> + qty + price each
+    const sel = document.getElementById('sell-item'), form = sel?.closest('form');
+    if (form) {
+      const stall = open('Stallkeeper'), jack = open('Jack of All Wares');
+      const price = form.querySelector('input[name="price"]'), qtyIn = form.querySelector('input[name="qty"]');
+      const show = () => {
+        const each = self.NT.parseGold(price?.value || '') || 0, qty = +(qtyIn?.value || 1) || 1;
+        const name = sel.selectedOptions[0]?.dataset.name || '', sold = (load(KEYS.deedSeen) || {}).sold || {};
+        const lines = [];
+        if (stall && each > 0 && each < 1000) lines.push(`Counts for Stallkeeper if a buyer takes ${DN.saleCounts(each, qty).minQty}+`);
+        if (jack && name && !sold[name]) lines.push(`New kind for Jack of All Wares${jack.cur != null ? ` (${jack.cur}/${jack.goal})` : ''}`);
+        const h = hint(price?.closest('label') || sel, 'nt-dn-sell'); h.textContent = lines.join(' · '); h.style.display = lines.length ? '' : 'none';
+      };
+      for (const el of [sel, price, qtyIn]) el?.addEventListener('input', show);
+      sel.addEventListener('change', show); show();
+    }
+    // buy rows: price each in the 3rd cell, qty input in the form
+    const bargain = open('Bargain Hunter');
+    if (bargain) for (const f of document.querySelectorAll('form')) {
+      if (!f.querySelector('input[name="action"][value="buy"]')) continue;
+      const tr = f.closest('tr'), each = tr ? self.NT.parseGold((tr.querySelectorAll('td')[2]?.querySelector('b')?.textContent) || '') : null, q = f.querySelector('input[name="qty"]');
+      if (!each || !q) continue;
+      const show = () => { const n = +q.value || 1, h = hint(q, 'nt-dn-buy'); const c = DN.saleCounts(each, n).counts; h.textContent = c ? '' : `Under 1,000g in all · won't count for Bargain Hunter`; h.style.display = c ? 'none' : ''; };
+      q.addEventListener('input', show);   // only once the player changes how many: no line on every row
     }
   }
 
