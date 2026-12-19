@@ -3,7 +3,7 @@
  * - shows a number on the toolbar icon
  */
 // Chrome runs this as a service worker (importScripts); Firefox runs it as an event page with the same files listed in its manifest
-if (typeof importScripts === 'function') importScripts('shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/api.js');
+if (typeof importScripts === 'function') importScripts('shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/api.js', 'shared/pricebook.js');
 // toolbar badge / title and window focus are desktop-only extras: never let a missing API (Android) break the rest
 const ACTION = chrome.action || chrome.browserAction;
 const act = (fn, arg) => { try { const r = ACTION?.[fn]?.(arg); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not available here */ } };
@@ -15,6 +15,8 @@ const get = (keys) => chrome.storage.local.get(keys);
 const set = (obj) => chrome.storage.local.set(obj);
 
 async function getCfg() { return mergeCfg((await get(KEYS.cfg))[KEYS.cfg]); }
+// the only writer of the Price book (nt_prices): every List read and View read goes through it
+const priceBook = NT.PriceBook(chrome.storage.local);
 
 /* ---------------- polling ---------------- */
 let polling = false;
@@ -112,35 +114,27 @@ async function syncPrices(force) {
   try {
     const data = await get([KEYS.prices, KEYS.inventory, KEYS.marketAt, KEYS.boons]);
     NT.setMarketOpts(cfg, data[KEYS.boons] || null);
-    const prices = data[KEYS.prices] || {};
+    let prices = data[KEYS.prices] || {};
     let inv = data[KEYS.inventory];
     // 1) Marketplace list – cheapest ask, shop value and buy orders for every listed item (every 30 min)
     let listRead = false;
     if (force || Date.now() - (data[KEYS.marketAt] || 0) > 30 * 60000) {
       listRead = true;
       await setStatus('prices', 'Reading the Marketplace…');
-      const list = parseMarketList(await getPage('market'));
-      for (const p of Object.values(prices)) { p.cheapest = null; p.forSale = 0; p.buyOrder = null; } // items no longer listed
-      for (const [id, p] of Object.entries(list)) prices[id] = Object.assign(prices[id] || {}, p, { listAt: Date.now() });
-      await set({ [KEYS.prices]: prices, [KEYS.marketAt]: Date.now() });
+      prices = await priceBook.apply({ type: 'list', full: true, list: parseMarketList(await getPage('market')) });
     }
     // 2) Inventory (every 30 min) so we know what you own
     if (force || !inv || Date.now() - inv.at > 30 * 60000) inv = (await syncInventory()) || inv;
     // 3) 7-day averages for items you own (each refreshed every 6h, at most 10 per run)
     const owned = (inv?.items || []).filter((i) => i.tradable);
-    const stale = owned.filter((i) => !prices[i.id]?.viewAt || Date.now() - prices[i.id].viewAt > 6 * 3600000).slice(0, 10);
+    const stale = owned.filter((i) => !NT.PriceBook.retrying(prices[i.id]) && (!prices[i.id]?.viewAt || Date.now() - prices[i.id].viewAt > 6 * 3600000)).slice(0, 10);
     let n = 0;
     for (const it of stale) {
       await setStatus('prices', `Checking prices… ${++n}/${stale.length} (${it.name})`);
-      try {
-        const v = parseMarketView(await getPage(`market?view=${it.id}&range=all`));
-        const m = NT.mergeMarketView(prices[it.id] || { id: it.id, name: it.name }, v);
-        prices[it.id] = Object.assign(m, { viewAt: Date.now(), viewCheapest: m.cheapest ?? null });
-      } catch (e) {
-        // one bad item shouldn't stop the rest; try it again in an hour instead of every minute
-        prices[it.id] = Object.assign(prices[it.id] || { id: it.id, name: it.name }, { viewAt: Date.now() - 5 * 3600000 });
-      }
-      await set({ [KEYS.prices]: prices });
+      let reading;
+      try { reading = { type: 'view', id: it.id, name: it.name, view: parseMarketView(await getPage(`market?view=${it.id}&range=all`)) }; }
+      catch (e) { reading = { type: 'viewFailed', id: it.id, name: it.name }; }   // one bad item shouldn't stop the rest
+      prices = await priceBook.apply(reading);
     }
     // 4) deals on items you don't own: right after each Marketplace read, check a few item pages so the fair price
     //    behind a deal is real – new cheaper offers first, then items never checked, then the oldest
@@ -149,7 +143,7 @@ async function syncPrices(force) {
       const ownIds = new Set(owned.map((i) => i.id)), t = Date.now();
       const rank = (p) => {
         const age = t - (p.viewAt || 0);
-        if (age < 30 * 60000) return null;                                               // just checked
+        if (age < 30 * 60000 || NT.PriceBook.retrying(p, t)) return null;                // just checked, or backed off
         const mer = NT.merchantPrice(p); if (mer && p.cheapest < mer) return null;        // certain profit: no sales needed
         const fair = p.viewAt ? NT.assessMarket(p)?.fair : null;
         if (fair && p.cheapest <= fair * (1 - (cfg.dealPct || 20) / 100)) return 0;        // looks like a deal: confirm it
@@ -163,11 +157,10 @@ async function syncPrices(force) {
       let k = 0;
       for (const { id, p } of cand) {
         await setStatus('prices', `Looking for deals… ${++k}/${cand.length} (${p.name})`);
-        try {
-          const m = NT.mergeMarketView(p, parseMarketView(await getPage(`market?view=${id}&range=all`)));
-          prices[id] = Object.assign(m, { viewAt: Date.now(), viewCheapest: m.cheapest ?? null });
-        } catch (e) { prices[id] = Object.assign(p, { viewAt: Date.now() - 23 * 3600000 }); }
-        await set({ [KEYS.prices]: prices });
+        let reading;
+        try { reading = { type: 'view', id, name: p.name, view: parseMarketView(await getPage(`market?view=${id}&range=all`)) }; }
+        catch (e) { reading = { type: 'viewFailed', id, name: p.name }; }
+        prices = await priceBook.apply(reading);
       }
     }
     await setStatus('prices', `Prices updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
