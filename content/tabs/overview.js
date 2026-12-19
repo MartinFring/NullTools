@@ -89,10 +89,10 @@
     // pages the player pinned in ✎ Customise come first, then the most used ones up to the chosen number
     const pins = (o.pin || []).filter((k) => PAGES[k]);
     const list = [...pins, ...top.filter((k) => !pins.includes(k)).slice(0, o.n ?? 6)];
-    const B = self.NT_BESTIARY; const lvl = s.level || 1; const here = load('nt_here', null);
+    const B = self.NT_BESTIARY, pc = C.pc(); const lvl = s.level || 1; const here = pc.here;
     const open = B.REGIONS.filter((r) => r.min <= lvl).slice(-3);   // where you're strong enough to go: the newest three
-    const reg = open.map((r) => { const node = B.NODE[r.name]; const m = B.travelLabel(r.name), slow = B.travelSpeed() < 1; const short = r.name.replace(/^(The |Nullvald )/, ''); const at = here && here.node === node;
-      return `<a class="sc tr${at ? ' at' : ''}" href="${esc(abs('hunting-grounds') + '#nt-go=' + node)}" title="${esc(`${r.name} · monsters Lv ${r.min}–${r.max}${m ? ` · ${m} from the city${slow ? ` (your horse and Boons: ${Math.round((1 - B.travelSpeed()) * 100)}% quicker than on foot)` : ''}` : ' · no travel time'}`)}">🧭 <span class="scn">${esc(short)}</span><small>${at ? 'you’re here' : m ? m.replace(' min ', 'm ') : 'no walk'}</small></a>`; }).join('');
+    const reg = open.map((r) => { const node = B.NODE[r.name]; const m = B.travelLabel(r.name, pc), slow = pc.travelSpeed < 1; const short = r.name.replace(/^(The |Nullvald )/, ''); const at = here && here.node === node;
+      return `<a class="sc tr${at ? ' at' : ''}" href="${esc(abs('hunting-grounds') + '#nt-go=' + node)}" title="${esc(`${r.name} · monsters Lv ${r.min}–${r.max}${m ? ` · ${m} from the city${slow ? ` (your horse and Boons: ${Math.round((1 - pc.travelSpeed) * 100)}% quicker than on foot)` : ''}` : ' · no travel time'}`)}">🧭 <span class="scn">${esc(short)}</span><small>${at ? 'you’re here' : m ? m.replace(' min ', 'm ') : 'no walk'}</small></a>`; }).join('');
     if (!list.length && !o.travel) return '';
     return `<div class="scs">${list.length ? `<div class="sc-h">${pins.length && !o.n ? 'Shortcuts' : 'Most used'}</div><div class="sc-g">${list.map((k) => `<a class="sc" href="${esc(abs(k))}">${PAGES[k][0]} ${esc(PAGES[k][1])}</a>`).join('')}</div>` : ''}
       ${o.travel ? `<div class="sc-h">Travel <span>opens the map with the place marked</span></div><div class="sc-g sc-t">${reg}</div>` : ''}</div>`;

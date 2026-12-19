@@ -6,12 +6,8 @@
   const { KEYS, abs, esc, fmtNum } = NT;
   const { G, ic, link, load, msg, onBody, save, ui } = C;
 
-  function valueFn() {
-    const byName = {}, invBy = {};
-    for (const p of Object.values(load(KEYS.prices, {}))) if (p?.name) byName[p.name] = p;
-    for (const it of load(KEYS.inventory)?.items || []) invBy[it.name] = it;
-    return (name) => NT.sellNow(byName[name], invBy[name], C.cfg);
-  }
+  // what selling really brings, worked out for the Player context
+  const valueFn = () => C.pc().valueOf;
 
   /* Player API (supporters): the game's own numbers for the same range. The key never comes here: the background asks the
    * game and sends back only the answer. Until we've seen real answers, every number field is summed and shown by name. */

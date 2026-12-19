@@ -818,10 +818,10 @@
     Object.assign(ui, sanitizeLayout(d.l || {}));
     const g = d.g || {}; const skip = {}; for (const [k] of self.NT.planner.SKIP) if (g.skip && g.skip[k] === true) skip[k] = true;
     const ng = { ...load(KEYS.goals, {}), prio: strs(g.prio), skip, ignored: (Array.isArray(g.ignored) ? g.ignored : []).filter((x) => x && typeof x.key === 'string').slice(0, 100).map((x) => ({ key: x.key.slice(0, 200), title: String(x.title || x.key).slice(0, 200) })) };
-    save(KEYS.goals, ng); C.cache[KEYS.goals] = ng; C.planCache = null; saveUi(); redraw(true);
+    save(KEYS.goals, ng); saveUi(); redraw(true);
     zUndo = JSON.stringify({ ...before.l }); const gUndo = before.g;
     const u = document.createElement('div'); u.className = 'trk-undo'; u.innerHTML = '<span>Code applied: layout and goals updated.</span><button type="button">Undo</button>';
-    u.querySelector('button').addEventListener('click', (ev) => { ev.stopPropagation(); Object.assign(ui, JSON.parse(zUndo)); save(KEYS.goals, gUndo); C.cache[KEYS.goals] = gUndo; C.planCache = null; zUndo = null; saveUi(); redraw(true); });
+    u.querySelector('button').addEventListener('click', (ev) => { ev.stopPropagation(); Object.assign(ui, JSON.parse(zUndo)); save(KEYS.goals, gUndo); zUndo = null; saveUi(); redraw(true); });
     C.body.querySelector('.cz')?.prepend(u);
   }
   let zUndo = null;

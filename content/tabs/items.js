@@ -6,11 +6,10 @@
   const { FALLBACK, ic, itemHref, link, load, priceInfo, onBody, save, redraw } = C;
 
   function renderItemsTab() {
-    self.NT.items.useCatalog(load(KEYS.shops)); self.NT.items.setTracked(load(KEYS.tracked), load(KEYS.inventory));
-    const inv = load(KEYS.inventory);
+    const pc = C.pc(), inv = pc.inv;
     if (!inv?.items?.length) return '<div class="empty">Open your Inventory once so NullTools knows what you carry.</div>';
     const rows = inv.items.filter((i) => self.NT.items.isMaterial(i)).map((it) => {
-      const a = self.NT.items.advise(it, C.cfg); const pi = priceInfo(it.id, it);
+      const a = self.NT.items.advise(it, pc); const pi = priceInfo(it.id, it);
       const pl = pi.plan(Math.max(1, a.sell || 1)); const each = pl.each;
       const where = pl.route === 'market' ? `list ~${pl.eta}d` : pl.route === 'order' ? 'buy order' : 'merchants';
       return { it, a, each, where };
@@ -31,16 +30,17 @@
   }
 
   // ✋ Keep all: the player's own "don't sell this" (nt_keepall), with Undo
-  function setKeepAll(name, on) {
+  // (saving is enough: the Player context is rebuilt with the new list)
+  function chooseKeepAll(name, on) {
     const before = load(KEYS.keepAll, []), list = self.NT.items.toggleKeepAll(before, name, on);
-    save(KEYS.keepAll, list); C.cache[KEYS.keepAll] = list; self.NT.items.setKeepAll(list); C.planCache = null; redraw(true);
+    save(KEYS.keepAll, list); redraw(true);
     C.showToast?.(on ? `Keeping all ${name}. NullTools won't suggest selling it.` : `${name}: following NullTools advice again.`,
-      () => { save(KEYS.keepAll, before); C.cache[KEYS.keepAll] = before; self.NT.items.setKeepAll(before); C.planCache = null; redraw(true); });
+      () => { save(KEYS.keepAll, before); redraw(true); });
   }
   onBody.click.push((e) => {
     const b = e.target.closest('[data-keepall]'); if (!b) return false;
-    setKeepAll(b.dataset.keepall, b.dataset.on === '1'); return true;
+    chooseKeepAll(b.dataset.keepall, b.dataset.on === '1'); return true;
   });
 
-  Object.assign(C, { renderItemsTab, setKeepAll });
+  Object.assign(C, { renderItemsTab, chooseKeepAll });
 })();

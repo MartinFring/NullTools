@@ -10,9 +10,8 @@
    * =================================================================== */
   function gatheringPage() {
     if (!/^\/gathering\/?$/.test(path)) return;
-    const prices = {}; for (const p of Object.values(load(KEYS.prices, {}))) if (p?.name) prices[p.name] = p;
     const plans = self.NT.items.toolPlan({ catalog: load(KEYS.shops), skills: load(KEYS.skills)?.skills, inv: load(KEYS.inventory),
-      gold: load(KEYS.gold)?.g ?? C.snap?.gold ?? null, priceOf: (n) => self.NT.marketValue(prices[n]) });
+      gold: load(KEYS.gold)?.g ?? C.snap?.gold ?? null, priceOf: (n) => C.pc().priceOf(n) });
     for (const tile of document.querySelectorAll('.skill-tile')) {
       const name = tile.querySelector('b')?.textContent.trim();
       const p = plans.find((x) => x.skill === name);

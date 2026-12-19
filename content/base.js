@@ -2,6 +2,7 @@
  * The content script is split into one file per window tab (content/tabs), one per game page it decorates (content/pages),
  * the window itself (window.js) and the start-up (main.js). They share NT.content (C below): helpers every file can use,
  * and the state that changes while the page is open (C.cfg, C.snap, C.icons, C.fights, C.planCache, C.bag, C.win …).
+ * C.pc() is the Player context, kept over the storage cache: built once, rebuilt only when one of its keys changes.
  * main.js runs last: it loads storage, then starts everything. Read-only: never clicks game buttons.
  */
 (function () {
@@ -12,6 +13,11 @@
   /* ---------------- storage (sync cache over chrome.storage.local) ---------------- */
   const cache = {};   // a copy of chrome.storage.local, filled by main.js before anything runs
   const load = (k, d) => (cache[k] == null ? d : cache[k]);
+  // the Player context: everything advice depends on, built from the cache on first use and reused across renders.
+  // A save here or a storage change (main.js) to one of its keys makes the next C.pc() build it again.
+  const kept = NT.playerContext.keep(cache);
+  C.pc = () => kept.get();
+  C.pcChanged = (keys) => kept.changed(keys);
   /* When NullTools is updated/reloaded, Chrome cuts this (old) script off from the extension:
    * every chrome.* call then throws "Extension context invalidated". Detect it and shut down quietly. */
   C.dead = false;
@@ -28,7 +34,7 @@
   const every = (ms, fn) => timers.push(setInterval(() => { if (!alive()) return shutdown(); fn(); }, ms));
   const msg = (m) => { if (!alive()) { shutdown(); return Promise.resolve(); } try { return chrome.runtime.sendMessage(m).catch(() => {}); } catch (e) { if (isGone(e)) shutdown(); return Promise.resolve(); } };
   const save = (k, v) => {
-    cache[k] = v;
+    cache[k] = v; kept.changed([k]);   // this tab sees its own change at once, not only when onChanged comes back
     if (!alive()) return shutdown();
     try { chrome.storage.local.set({ [k]: v }).catch((e) => { if (isGone(e)) shutdown(); }); } catch (e) { if (isGone(e)) shutdown(); else throw e; }
   };

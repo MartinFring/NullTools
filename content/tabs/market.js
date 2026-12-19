@@ -8,7 +8,7 @@
   const { FALLBACK, G, ic, link, load, msg, onBody, priceInfo } = C;
 
   function renderMarketTab() {
-    const inv = load(KEYS.inventory);
+    const pc = C.pc(), inv = pc.inv;
     if (!inv?.items?.length) return '<div class="empty">Open your Inventory once so NullTools knows what you carry.</div>';
     let real = 0, mer = 0, missing = 0;
     const worth = [];
@@ -20,7 +20,7 @@
       mer += (pi.mer || 0) * q; real += pi.plan(q).total;
       if (it.equipped) continue;
       // only the spare part of a material is for sale (the keep-or-sell advice); other items count whole
-      const spare = NT.items.keptAll(it.name) ? 0 : C.cfg.mods.items !== false && NT.items.isMaterial(it) ? NT.items.advise(it, C.cfg).sell || 0 : q;
+      const spare = NT.items.keptAll(it.name, pc) ? 0 : pc.cfg.mods.items !== false && NT.items.isMaterial(it) ? NT.items.advise(it, pc).sell || 0 : q;
       if (!spare) continue;
       const pl = pi.plan(spare);
       if (pl.listQty || pl.orderQty) worth.push({ it, pl, gain: Math.round(pl.total - (pl.mer || 0) * spare) });
@@ -35,7 +35,7 @@
         <b title="${esc(pl.why.join('\n'))}">${esc(what)}${gain > 0 ? ` <span class="good">+${fmtNum(gain)}g</span>` : ''}</b></div>`;
     }).join('') : '<div class="empty">Nothing you own sells well enough to list. Merchants are the better deal right now.</div>';
     // deals: cheaper than merchants pay, or well under what the item really sells for (NT.dealFor)
-    const deals = NT.findDeals(load(KEYS.prices, {}), C.cfg);
+    const deals = NT.findDeals(pc.prices, pc);
     const dealWhy = (d) => d.kind === 'flip' ? `Merchants pay ${fmtNum(d.ref)}g – buy and sell it to a shop for ${fmtNum(d.profit)}g profit each`
       : d.kind === 'rare' ? `Rare: ${d.a.trades30} trades in 30 days at about ${fmtNum(d.ref)}g, none as low as this offer`
       : `${d.a.sold7} sold in the last 7 days at about ${fmtNum(d.ref)}g${d.profit > 0 ? ` – reselling pays about ${fmtNum(d.profit)}g each after tax` : ''}`;

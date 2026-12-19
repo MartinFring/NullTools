@@ -2,25 +2,19 @@
 (function () {
   'use strict';
   const NT = self.NT, C = NT.content;
-  const { KEYS, abs, esc, marketValue, taxRate } = NT;
-  const { ic, load, onBody, ui, redraw, saveUi, prices, wTrk } = C;
+  const { KEYS, abs, esc } = NT;
+  const { ic, load, onBody, ui, redraw, saveUi, wTrk } = C;
 
   /* =====================================================================
    *  🧭 Planner tab (same engine as the Items page)
    * =================================================================== */
+  // the plan for the current Player context, reused for 15 s (timers move on); a new Player context plans again
   C.planCache = null;
   function plannerNow() {
-    if (C.planCache && Date.now() - C.planCache.at < 15000) return C.planCache.P;
-    self.NT.items.useCatalog(load(KEYS.shops)); self.NT.items.setTracked(load(KEYS.tracked), load(KEYS.inventory)); self.NT.planner.setFocusPoints(load(KEYS.focusPts));
-    const byName = {}; for (const p of Object.values(prices())) if (p?.name) byName[p.name] = p;
-    const tax = taxRate(C.cfg);
-    const invBy = {}; for (const it of load(KEYS.inventory)?.items || []) invBy[it.name] = it;
-    const valueOf = (n) => self.NT.sellNow(byName[n], invBy[n], C.cfg);   // what selling really brings – no inflated asks
-    const recipes = Object.values(load(KEYS.shops)?.items || {}).map((it) => ({ ...it, effect: self.NT.items.shortEffect(it) }));
-    const P = self.NT.planner.plan({ snap: C.snap || load(KEYS.snap) || {}, fights: C.fights, monsters: load(KEYS.mons, {}), inv: load(KEYS.inventory), valueOf,
-      priceOf: (n) => marketValue(byName[n]), gold: load(KEYS.gold)?.g ?? null, skills: load(KEYS.skills)?.skills || {}, catalog: load(KEYS.shops),
-      deeds: load(self.NT.KEYS.deeds)?.list || null, deedHist: load(self.NT.KEYS.deedHist, {}), guild: load(KEYS.guild), train: load(KEYS.train), cal: load(KEYS.cal), boons: load(KEYS.boons), recipes, cfg: C.cfg, goals: load(KEYS.goals), here: load('nt_here', null) });
-    C.planCache = { at: Date.now(), P };
+    const pc = C.pc();
+    if (C.planCache && C.planCache.pc === pc && Date.now() - C.planCache.at < 15000) return C.planCache.P;
+    const P = self.NT.planner.plan(pc);
+    C.planCache = { at: Date.now(), pc, P };
     return P;
   }
   let plSort = 'gold';

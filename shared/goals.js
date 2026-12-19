@@ -33,12 +33,13 @@
 
   /* Where gold buys the most training: the next training programme, a better home, or a happy jump every day.
    * Everything is in "sessions' worth" per day: one training session at ×1 focus and your current programme = 1.
-   * in: { maxFocus, home (name), prog (×), energyMax, energyDay, jump (planner's best kit: { extra, cost }), gold }
+   * in: { maxFocus, home (name), prog (×), energyMax, energyDay, jump (planner's best kit: { extra, cost }), gold,
+   *       pts (the Player context's focus points; without it the ones setFocusPoints stored) }
    * Assumes you train all your energy each day at full natural focus. */
   function statOptions(c) {
     const P = NT.planner; if (!P || !c.maxFocus) return null;
     const k = c.prog || 1, Emax = c.energyMax || 100, sessDay = (c.energyDay || 480) / 5;
-    const avg = (F) => { const t = P.trainGain(Emax, F); return t.n ? t.g / t.n : P.focusMult(F); };
+    const pts = c.pts || undefined, avg = (F) => { const t = P.trainGain(Emax, F, pts); return t.n ? t.g / t.n : P.focusMult(F, pts); };
     const base = sessDay * avg(c.maxFocus) * k;
     const opts = [];
     // the next programme: same focus, bigger multiplier, paid once
@@ -67,7 +68,7 @@
   }
 
   /* the main goal, spelled out. g = { type: 'zone' | 'level' | 'gold', level, gold, label }
-   * ctx = { level, xp, bars, gold (on hand), hunts, region, nextRegion, stat (statOptions result) } */
+   * ctx = { level, xp, bars, gold (on hand), hunts, region, nextRegion, stat (statOptions result), pc (the Player context: travel) } */
   function plan(g, ctx) {
     const out = { type: g?.type || null, steps: [], facts: [], unknown: [] };
     const cDay = perDay(ctx.bars?.courage);
@@ -81,7 +82,7 @@
       if (!nx) { out.facts.push('You are in the last hunting ground.'); return out; }
       if (!here.length) out.unknown.push(`NullTools has no win chances for ${reg?.name || 'your hunting ground'} yet. Open Hunting Grounds there once.`);
       else if (hard.length) out.facts.push(`Still hard here: ${hard.slice(0, 4).map((h) => `${h.name} ~${Math.round(h.win * 100)}%`).join(', ')}. Move on when you win 80%+ against all of them.`);
-      else out.facts.push(`You win 80%+ against every ${reg.name} monster NullTools has seen. You're ready for ${nx.name} (${NT_B()?.travelMin?.(nx.name) ?? '?'} min from the city).`);
+      else out.facts.push(`You win 80%+ against every ${reg.name} monster NullTools has seen. You're ready for ${nx.name} (${NT_B()?.travelMin?.(nx.name, ctx.pc) ?? '?'} min from the city).`);
       out.steps.push({ k: 'train', t: 'Train all your energy every day', s: 'Stats are the only thing that wins fights. Levels don\'t make you stronger.' });
       if (ctx.stat?.best) out.steps.push({ k: 'gold', t: `Best use of gold for stats: ${ctx.stat.best.name}`, s: statLine(ctx.stat.best) });
       if (bestG) out.steps.push({ k: 'hunt', t: `Spend courage on ${bestG.name}`, s: `≈ ${bestG.gpc.toFixed(1)}g per courage to pay for training, ${Math.round(bestG.win * 100)}% win` });

@@ -27,7 +27,7 @@
           const g = goals();
           if (e.target.checked) g.main = { type: 'gold', gold: price, label: home, home };
           else if (g.main?.home === home) delete g.main;
-          save(KEYS.goals, g); C.planCache = null; refresh();
+          save(KEYS.goals, g); refresh();
           if (C.redraw) C.redraw(true);
         });
         card.appendChild(lab);

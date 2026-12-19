@@ -15,19 +15,15 @@
 
   /* ---------------- storage (sync cache over chrome.storage.local) ---------------- */
   Object.assign(cache, NT.api.strip(await chrome.storage.local.get(null)));   // never keep the Player API key here
+  C.pcChanged(Object.keys(cache));   // the Player context is built from the filled cache on first use
   C.cfg = mergeCfg(cache[KEYS.cfg]);
-  self.NT_BESTIARY.setTravel(cache.nt_travel, cache[KEYS.boons]);   // travel minutes with your horse and Wayfarer Boon
-  self.NT.items.setTracked(cache[KEYS.tracked], cache[KEYS.inventory]);   // so badges know what you already own from the first paint
-  self.NT.items.setKeepAll(cache[KEYS.keepAll]);   // items the player chose to keep all of
-  self.NT.items.setBank(cache.nt_bank);   // items set aside in Items › Bank are kept out of sell advice
-  self.NT.setMarketOpts(C.cfg, cache[KEYS.boons] || null);
   chrome.storage.onChanged.addListener((ch, area) => {
     if (area !== 'local' || C.dead) return;
     for (const [k, v] of Object.entries(ch)) if (k !== NT.api.KEY) cache[k] = v.newValue;
     if (ch[NT.api.KEY]) { C.apiReset?.(); C.redraw?.(true); }
-    // anything Next up is built from changed (a map read, a fight, gold, where you are): plan again on the next redraw
-    if (ch.nt_travel || ch[KEYS.boons]) self.NT_BESTIARY.setTravel(cache.nt_travel, cache[KEYS.boons]);
-    if (ch[KEYS.mons] || ch.nt_here || ch.nt_travel || ch[KEYS.snap] || ch[KEYS.gold] || ch[KEYS.fights] || ch[KEYS.skills] || ch[KEYS.prices]) C.planCache = null;
+    // anything advice is built from changed (a map read, a fight, gold, where you are, the Bank, settings…): the next
+    // C.pc() builds a new Player context, and the planner plans again for it. Other keys leave it as it was.
+    C.pcChanged(Object.keys(ch));
     if (ch[KEYS.cfg]) {
       const before = JSON.stringify({ m: C.cfg.mods, w: C.cfg.showWindow });
       C.cfg = mergeCfg(cache[KEYS.cfg]);
@@ -40,9 +36,8 @@
       for (const k of ['w', 'h', 'scale', 'opacity', 'dock', 'hotkey', 'x', 'y']) if (k in n && n[k] !== ui[k]) { ui[k] = n[k]; changed = true; }
       if (changed && C.win) { applyLook(); redraw(true); }
     });
-    if (ch[KEYS.tracked] || ch[KEYS.inventory]) { self.NT.items.setTracked(cache[KEYS.tracked], cache[KEYS.inventory]); C.planCache = null; safe(refreshTrackUi); }
-    if (ch.nt_bank) { self.NT.items.setBank(cache.nt_bank); C.planCache = null; }
-    if (ch[KEYS.keepAll]) { self.NT.items.setKeepAll(cache[KEYS.keepAll]); C.planCache = null; safe(marketEnhance); }
+    if (ch[KEYS.tracked] || ch[KEYS.inventory]) safe(refreshTrackUi);
+    if (ch[KEYS.keepAll]) safe(marketEnhance);
     if (ch.nt_jumprun) safe(() => C.drawJumpHelper?.());   // the jump helper follows you to other tabs
     if (ch[KEYS.fights]) C.fights = cache[KEYS.fights] || {};
     if (ch[KEYS.icons]) C.icons = normIcons(cache[KEYS.icons]);
@@ -63,7 +58,7 @@
   if (!ui.v50) { ui.v50 = 1; if (Array.isArray(ui.nowOrder) && ui.nowOrder.includes('shortcuts')) { ui.nowOrder = ui.nowOrder.filter((k) => k !== 'shortcuts'); const i = ui.nowOrder.indexOf('bars'); ui.nowOrder.splice(i < 0 ? ui.nowOrder.length : i, 0, 'shortcuts'); } if (load(KEYS.ui)) save(KEYS.ui, ui); }
   if (isMobile() && !load(KEYS.ui)) ui.closed = true;   // first run on a phone: start with just the round button, don't cover the game
   // item tooltips – on the game's pages and inside the window (the window's shadow root is open, so one listener covers both)
-  try { self.NT.itemTip.attach(document, { vars: themeVars, items: () => load(KEYS.inventory)?.items || [], cfg: () => C.cfg, catalog: () => load(KEYS.shops) }); } catch (e) { console.warn('[NullTools] item tooltip', e); }
+  try { self.NT.itemTip.attach(document, { vars: themeVars, items: () => load(KEYS.inventory)?.items || [], cfg: () => C.pc() }); } catch (e) { console.warn('[NullTools] item tooltip', e); }
 
   /* ---------------- start ---------------- */
   safe(pushSnapshot);
@@ -85,11 +80,11 @@
         }
       }
       const f = B.travelFactor(shown);
-      if (f) { save('nt_travel', { f, at: Date.now() }); B.setTravel({ f }, load(KEYS.boons)); }
+      if (f) save('nt_travel', { f, at: Date.now() });
     } else if (hereNode) {
       // out on a hunting ground: "Return to Nullvald · 6 min 48s" is the real time back to the city
       const f = B_().factorFromReturn(document.body.innerText, hereNode);
-      if (f) { save('nt_travel', { f, at: Date.now() }); B_().setTravel({ f }, load(KEYS.boons)); }
+      if (f) save('nt_travel', { f, at: Date.now() });
     }
   });
   // a Travel shortcut opens Hunting Grounds with #nt-go=<place>: mark that place so it's easy to find (you press Travel yourself)

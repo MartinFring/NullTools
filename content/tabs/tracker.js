@@ -12,12 +12,12 @@
   const recipeNamed = (n) => catalogItems().find((x) => x.name === n) || Object.values(load(KEYS.tracked, {}) || {}).find((x) => x.name === n) || null;
   function trackSet(r, qty) {
     const t = self.NT.items.trackSet(load(KEYS.tracked, {}), r, Math.max(0, Math.min(9999, qty | 0)));
-    save(KEYS.tracked, t); self.NT.items.setTracked(t); C.planCache = null;
+    save(KEYS.tracked, t);
   }
   function trackKit(list) {
     let t = load(KEYS.tracked, {}) || {};
     for (const { name, qty } of list) { const r = recipeNamed(name); if (r) t = self.NT.items.trackSet(t, r, Math.max(qty, self.NT.items.trackedQty(t, name))); }
-    save(KEYS.tracked, t); self.NT.items.setTracked(t); C.planCache = null;
+    save(KEYS.tracked, t);
   }
   let trkUndo = null;
   function renderTrackTab() {
@@ -41,10 +41,9 @@
     if (open.length) h += `<div class="trk-tot"><span>Still to buy: <b>${fmtNum(total)}g</b></span>${gold != null ? `<span>${fmtNum(gold)}g on hand</span>` : ''}</div>`;
     if (trkUndo && Date.now() - trkUndo.at < 10000) h += `<div class="trk-undo" role="status">Cleared ${trkUndo.n} obtained item${trkUndo.n === 1 ? '' : 's'}<button type="button" data-trkundo>Undo</button></div>`;
     if (done.length) h += `<h6 class="trk-dh"><span>Obtained (done) · ${done.length}</span><button type="button" class="fold-b" data-trkclear title="Take everything obtained off the list">Clear</button></h6>${done.map((t) => row(t, true)).join('')}`;
-    // materials for everything still to get
-    self.NT.items.setTracked(Object.fromEntries(Object.entries(T).filter(([, t]) => !isDone(t))));
-    const farm = self.NT.items.farmList({ have, skills: load(KEYS.skills)?.skills, level: C.snap?.level }).filter((m) => m.miss > 0);
-    self.NT.items.setTracked(T);
+    // materials for everything still to get: the Player context with only the open part of the list
+    const openPc = { ...C.pc(), tracked: Object.fromEntries(Object.entries(T).filter(([, t]) => !isDone(t))) };
+    const farm = self.NT.items.farmList({ have, skills: load(KEYS.skills)?.skills, level: C.snap?.level, pc: openPc }).filter((m) => m.miss > 0);
     if (farm.length) h += `<h6><span>Materials to get</span></h6><ul class="trk-m">${farm.map((m) => `<li>${ic('item', m.name)}<span><b>${fmtNum(m.miss)}× ${esc(m.name)}</b>${m.have ? ` <span class="sub">(have ${fmtNum(m.have)})</span>` : ''}<small>${esc(m.src?.text || 'Marketplace')}${m.canGather === false ? ' – skill too low for now' : ''}</small></span></li>`).join('')}</ul>`;
     // add anything the shops sell
     const names = catalogItems().map((x) => x.name).sort();
@@ -65,8 +64,8 @@
       const before = load(KEYS.tracked, {}) || {};
       const t = Object.fromEntries(Object.entries(before).filter(([, v]) => (have[v.name] || 0) < (v.qty || 1)));
       trkUndo = { list: before, n: Object.keys(before).length - Object.keys(t).length, at: Date.now() };
-      save(KEYS.tracked, t); self.NT.items.setTracked(t); C.planCache = null; redraw(true); setTimeout(() => { if (trkUndo && Date.now() - trkUndo.at >= 10000) { trkUndo = null; redraw(true); } }, 10100); return true; }
-    if (e.target.closest('[data-trkundo]')) { if (trkUndo) { save(KEYS.tracked, trkUndo.list); self.NT.items.setTracked(trkUndo.list); trkUndo = null; C.planCache = null; redraw(true); } return true; }
+      save(KEYS.tracked, t); redraw(true); setTimeout(() => { if (trkUndo && Date.now() - trkUndo.at >= 10000) { trkUndo = null; redraw(true); } }, 10100); return true; }
+    if (e.target.closest('[data-trkundo]')) { if (trkUndo) { save(KEYS.tracked, trkUndo.list); trkUndo = null; redraw(true); } return true; }
     if (e.target.closest('[data-trkadd]')) { const box = e.target.closest('.trk-add'), n = box.querySelector('[data-trkname]').value.trim(), q = +box.querySelector('[data-trkn]').value || 1, r = recipeNamed(n);
       if (r) { trackSet(r, self.NT.items.trackedQty(load(KEYS.tracked, {}), r.name) + q); redraw(true); } else box.querySelector('[data-trkname]').setCustomValidity('Pick an item from the list'), box.querySelector('[data-trkname]').reportValidity(); return true; }
   });

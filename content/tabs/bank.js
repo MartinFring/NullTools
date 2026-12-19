@@ -12,7 +12,7 @@
   const ELIXIR = 'Dawnbreak Elixir';
   const SHELVES = [['jump', 'Next jump'], ['later', 'Later'], ['sale', 'For sale']];
   const getBank = () => { const b = load(BANK, {}) || {}; return { jump: b.jump || [], later: b.later || [], sale: b.sale || [] }; };
-  function setBank(b) { save(BANK, b); NT.items.setBank?.(b); C.planCache = null; }
+  const saveBank = (b) => save(BANK, b);   // the Player context is rebuilt with it, so sell advice leaves these items alone
   const haveMap = () => { const h = {}; for (const it of load(KEYS.inventory)?.items || []) h[it.name] = (h[it.name] || 0) + (it.qty || 0); return h; };
   const catalogBy = () => { const o = {}; for (const it of Object.values(load(KEYS.shops)?.items || {})) o[it.name] = it; return o; };
   // half-hour booster slots an item takes (sweets 1, tonics 4 …) – from the shop's "+N min booster cooldown"
@@ -24,7 +24,7 @@
     const b = getBank(), list = b[shelf], e = list.find((x) => x.name === name);
     if (e) e.qty = Math.max(1, (e.qty || 0) + qty); else list.push({ name, qty: Math.max(1, qty), ...(note ? { note } : {}) });
     if (shelf === 'jump') { const i = list.findIndex((x) => x.name === ELIXIR); if (i >= 0 && i !== list.length - 1) list.push(list.splice(i, 1)[0]); }
-    setBank(b);
+    saveBank(b);
   }
 
   /* ---------- the Bank view ---------- */
@@ -64,7 +64,7 @@
    * 3 What you get (bars after the kit, sessions, one status line) → Start jump. The order is automatic. */
   function todayStrip(X) {
     if (!X.E) return '<div class="note">Open any game page once so NullTools can read your bars.</div>';
-    const n = Math.floor(X.E.cur / 5), m = X.F ? NT.planner.focusMult(X.F.cur) : 1;
+    const n = Math.floor(X.E.cur / 5), m = X.F ? NT.planner.focusMult(X.F.cur, C.pc().focusPts) : 1;
     const chip = (t, title) => `<span class="tp-chip" title="${esc(title)}">${t}</span>`;
     return `<div class="tp-today">${chip(`⚡ <b>${fmtNum(X.E.cur)}</b>/${fmtNum(X.E.max)}`, X.E.cur >= X.E.max ? 'Energy is full' : `Energy full at ${hhmm(X.E.fullAt)}`)}
       ${X.F ? chip(`🕯 <b>${fmtNum(Math.round(X.F.cur))}</b>/${fmtNum(X.F.max)} ×${m.toFixed(2)}`, 'Focus and its bonus to training gains') : ''}
@@ -115,7 +115,7 @@
     const full = C.ui.bkFrom === 'full' || !X.E;
     const start = full ? {} : { energy: X.E.cur, courage: X.Cg?.cur, focus: X.F?.cur };
     const max = { energy: X.E?.max || 100, courage: X.Cg?.max || 50, focus: X.F?.max || 100 };
-    const R = NT.planner.kitAfter({ items, start, max, prog: X.prog, discipline: X.disc, statPer: X.statPer });
+    const R = NT.planner.kitAfter({ items, start, max, prog: X.prog, discipline: X.disc, statPer: X.statPer, pts: C.pc().focusPts });
     const cd = (n) => { const it = cat[n]; return it ? NT.items.cooldownMin(it.stats) || 0 : 0; };
     const mins = items.flatMap((x) => Array(Math.min(x.qty, 200)).fill(cd(x.name))).filter(Boolean);
     const kitMin = mins.reduce((a, b) => a + b, 0) - (mins.length ? Math.min(...mins) : 0);
@@ -194,7 +194,7 @@
     const pr = e.target.closest('[data-bkpre]');
     if (pr) {
       const p = presetList(haveMap()).find((x) => x.key === pr.dataset.bkpre); if (!p) return true;
-      const b = getBank(); b.jump = kitOrder(p.list.map((x) => ({ ...x })), catalogBy()); setBank(b); C.ui.bkPre = p.key; saveUi();
+      const b = getBank(); b.jump = kitOrder(p.list.map((x) => ({ ...x })), catalogBy()); saveBank(b); C.ui.bkPre = p.key; saveUi();
       msg = p.same ? `For you the ${p.name} is the same as the ${p.same}: that's the best value right now.` : '';
       redraw(true); return true;
     }
@@ -203,14 +203,14 @@
     const pin = e.target.closest('[data-bkpin]');
     if (pin) {
       const name = pin.dataset.bkpin, b = getBank(), on = b.jump.find((x) => x.name === name);
-      if (on) b.jump = b.jump.filter((x) => x !== on), setBank(b);
+      if (on) b.jump = b.jump.filter((x) => x !== on), saveBank(b);
       else { let n = 1; try { n = C.plannerNow().jump?.best?.items?.find((p) => p.name === name)?.n || 1; } catch (er) { /* */ } addTo('jump', name, n); }
       redraw(true); return true;
     }
     const ab = e.target.closest('[data-bkaddb]');
-    if (ab) { const b = getBank(); if (!b.jump.some((x) => x.name === ab.dataset.bkaddb)) b.jump.push({ name: ab.dataset.bkaddb, qty: 1 }); b.jump = kitOrder(b.jump, catalogBy()); setBank(b); msg = ''; redraw(true); return true; }
+    if (ab) { const b = getBank(); if (!b.jump.some((x) => x.name === ab.dataset.bkaddb)) b.jump.push({ name: ab.dataset.bkaddb, qty: 1 }); b.jump = kitOrder(b.jump, catalogBy()); saveBank(b); msg = ''; redraw(true); return true; }
     const kk = e.target.closest('[data-bkkit]');
-    if (kk) { const k = load('nt_kits', [])[+kk.dataset.bkkit]; if (k) { const b = getBank(); b.jump = kitOrder(k.items.map((x) => ({ ...x })), catalogBy()); setBank(b); msg = ''; } redraw(true); return true; }
+    if (kk) { const k = load('nt_kits', [])[+kk.dataset.bkkit]; if (k) { const b = getBank(); b.jump = kitOrder(k.items.map((x) => ({ ...x })), catalogBy()); saveBank(b); msg = ''; } redraw(true); return true; }
     const kd = e.target.closest('[data-bkkitdel]');
     if (kd) { const kits = load('nt_kits', []); const x = kits.splice(+kd.dataset.bkkitdel, 1)[0]; save('nt_kits', kits); msg = x ? `Deleted kit "${x.name}".` : ''; redraw(true); return true; }
     const op = e.target.closest('[data-pkopt]');
@@ -244,8 +244,8 @@
     if (t.dataset.bkq) { list[i].qty += +t.dataset.bkq; if (cur === 'jump' && list[i].qty < 1) list.splice(i, 1); else list[i].qty = Math.max(1, list[i].qty); }
     else if (t.dataset.bkmv) { const j = i + +t.dataset.bkmv; if (j >= 0 && j < list.length) [list[i], list[j]] = [list[j], list[i]]; }
     else if (t.hasAttribute('data-bkdel')) list.splice(i, 1);
-    else if (t.hasAttribute('data-bktojump')) { const x = list.splice(i, 1)[0]; setBank(b); addTo('jump', x.name, x.qty); redraw(true); return true; }
-    setBank(b); redraw(true); return true;
+    else if (t.hasAttribute('data-bktojump')) { const x = list.splice(i, 1)[0]; saveBank(b); addTo('jump', x.name, x.qty); redraw(true); return true; }
+    saveBank(b); redraw(true); return true;
   });
   /* the item picker: icons, how many you own, grouped like the game's Inventory tabs */
   const GROUPS = [['consumable', 'Consumables'], ['resource', 'Materials'], ['material', 'Loot'], ['tool', 'Tools'], ['weapon', 'Weapons'], ['armor', 'Armour'], ['special', 'Special'], ['', 'Other']];
@@ -269,7 +269,7 @@
   });
   onBody.change.push((e) => {
     const n = e.target.closest('[data-bknote]'); if (!n) return;
-    const b = getBank(), i = +n.closest('.bk-r').dataset.i; if (b.later[i]) { b.later[i].note = n.value.trim().slice(0, 60); setBank(b); }
+    const b = getBank(), i = +n.closest('.bk-r').dataset.i; if (b.later[i]) { b.later[i].note = n.value.trim().slice(0, 60); saveBank(b); }
   });
 
   // 🍯 Jump on boosters in the Bag: marks an item for your next happy jump (Items › Train Planner). Not the game's 📍 pack pin.

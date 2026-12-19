@@ -7,17 +7,17 @@
   const { load, save, onBody, ui, redraw } = C;
 
   const goals = () => Object.assign({ prio: [], skip: {}, ignored: [] }, load(KEYS.goals, {}));
-  function setGoals(g) { save(KEYS.goals, g); C.cache[KEYS.goals] = g; C.planCache = null; redraw(true); }
+  function setGoals(g) { save(KEYS.goals, g); redraw(true); }   // saving rebuilds the Player context, so the planner follows
   let toast = null;
   const GOAL_TYPES = [['zone', 'Reach the next hunting ground'], ['level', 'Reach a level'], ['gold', 'Save gold for something']];
 
   // everything the goal maths needs, from what NullTools has already read
   function goalCtx() {
-    const P = C.plannerNow(), snap = C.snap || load(KEYS.snap) || {}, bars = snap.bars || {}, G = self.NT.goals;
+    const pc = C.pc(), P = C.plannerNow(), snap = C.snap || load(KEYS.snap) || {}, bars = snap.bars || {}, G = self.NT.goals;
     const home = load(KEYS.home), train = load(KEYS.train), jb = P.jump?.best;
     const stat = G.statOptions({ maxFocus: home?.maxFocus || bars.focus?.max, home: home?.name, prog: train?.prog || 1, energyMax: bars.energy?.max,
-      energyDay: G.perDay(bars.energy), jump: jb ? { extra: jb.extra, cost: jb.cost } : null, gold: load(KEYS.gold)?.g ?? null });
-    return { level: snap.level, xp: snap.xp, bars, gold: load(KEYS.gold)?.g ?? null, hunts: P.hunts, region: P.region, nextRegion: P.nextRegion, stat, home, train };
+      energyDay: G.perDay(bars.energy), jump: jb ? { extra: jb.extra, cost: jb.cost } : null, gold: load(KEYS.gold)?.g ?? null, pts: pc.focusPts });
+    return { level: snap.level, xp: snap.xp, bars, gold: load(KEYS.gold)?.g ?? null, hunts: P.hunts, region: P.region, nextRegion: P.nextRegion, stat, home, train, pc };
   }
 
   function goalHtml(g) {

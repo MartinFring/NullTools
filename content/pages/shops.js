@@ -60,8 +60,8 @@
   }
   // name -> tracking entry, and whether you already have it all
   const trkInfo = (T, name) => { const q = self.NT.items.trackedQty(T, name); if (!q) return null;
-    const t = Object.values(T).find((x) => x.name === name) || { name, qty: q }; return { q, done: self.NT.items.isObtained(t), have: self.NT.items.ownedOf(name) }; };
-  const trkTabLabel = () => { const n = self.NT.items.openTracked(load(KEYS.tracked, {})).length; return `${STAR()}Tracking list${n ? ` (${n})` : ''}`; };
+    const t = Object.values(T).find((x) => x.name === name) || { name, qty: q }; const pc = C.pc(); return { q, done: self.NT.items.isObtained(t, pc), have: self.NT.items.ownedOf(name, pc) }; };
+  const trkTabLabel = () => { const n = self.NT.items.openTracked(C.pc()).length; return `${STAR()}Tracking list${n ? ` (${n})` : ''}`; };
   function refreshTrackUi() {
     if (/^\/shops\//.test(location.pathname)) { shopTrackButtons(); const nt = document.querySelector('.tab.nt-tab'); if (nt) nt.innerHTML = trkTabLabel();
       if (location.hash === '#nt-tracked' && document.querySelector('.nt-trk-panel')) showTrackPanel(); }
@@ -97,8 +97,8 @@
     if (!panel) { panel = document.createElement('div'); panel.className = 'nt-trk-panel'; tabs.after(panel); }
     const all = Object.values(load(KEYS.tracked, {}) || {});
     if (!all.length) { panel.innerHTML = `<div class="card nt-trk-empty">Nothing on your tracking list yet. Press <b>Add to tracking list</b> under any item's Buy button.</div>`; return; }
-    const T = all.filter((t) => !self.NT.items.isObtained(t)), got = all.filter((t) => self.NT.items.isObtained(t));
-    const gotHtml = got.length ? `<div class="nt-trk-done"><span class="muted small">Obtained:</span>${got.map((t) => `<span class="nt-trk-badge nt-trk-chip ok" style="margin:0">${self.NT.ICONS ? self.NT.ICONS.span('done') : '✓'}${esc(t.name)} ${fmtNum(self.NT.items.ownedOf(t.name))}/${fmtNum(t.qty || 1)}</span>`).join('')}<span class="muted small">– clear them in the NullTools Tracker tab.</span></div>` : '';
+    const pc = C.pc(), T = all.filter((t) => !self.NT.items.isObtained(t, pc)), got = all.filter((t) => self.NT.items.isObtained(t, pc));
+    const gotHtml = got.length ? `<div class="nt-trk-done"><span class="muted small">Obtained:</span>${got.map((t) => `<span class="nt-trk-badge nt-trk-chip ok" style="margin:0">${self.NT.ICONS ? self.NT.ICONS.span('done') : '✓'}${esc(t.name)} ${fmtNum(self.NT.items.ownedOf(t.name, pc))}/${fmtNum(t.qty || 1)}</span>`).join('')}<span class="muted small">– clear them in the NullTools Tracker tab.</span></div>` : '';
     if (!T.length) { panel.innerHTML = `<h2 class="section-title">Tracking list</h2><div class="card nt-trk-empty">You have everything on your tracking list. 🎉 Clear it in the NullTools <b>Tracker</b> tab, or add something new with <b>Add to tracking list</b> under any Buy button.</div>${gotHtml}`; return; }
     panel.innerHTML = `<h2 class="section-title">Tracking list</h2><div class="shop-grid shop-grid-4"></div>${gotHtml}<p class="muted small">Buying from here works like buying in the item's own shop – you'll land on that shop afterwards.</p>`;
     const grid = panel.querySelector('.shop-grid');
@@ -113,7 +113,7 @@
           const f = document.importNode(form, true);
           f.setAttribute('action', abs(p));
           f.querySelectorAll('img[src]').forEach((im) => im.setAttribute('src', abs(im.getAttribute('src'))));
-          const qty = f.querySelector('input[name="qty"]'); if (qty) qty.value = Math.max(1, self.NT.items.trackLeft(t) || t.qty || 1);
+          const qty = f.querySelector('input[name="qty"]'); if (qty) qty.value = Math.max(1, self.NT.items.trackLeft(t, C.pc()) || t.qty || 1);
           grid.appendChild(f);
         } else {
           grid.insertAdjacentHTML('beforeend', `<div class="card shop-item"><h3>${esc(t.name)}</h3><p class="muted small">Couldn't load its shop card.</p><a class="btn" href="${esc(abs((t.path || 'shops') + (t.id ? '#nt-item-' + t.id : '')))}">Open its shop</a></div>`);
