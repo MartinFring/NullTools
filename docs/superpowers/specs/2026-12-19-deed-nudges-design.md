@@ -1,6 +1,6 @@
 # Deed nudges – design
 
-Date: 2026-12-19 · Status: draft for ansjo · Base: v0.52.0 (main 667a230)
+Date: 2026-12-19 · Status: approved by ansjo 2026-12-19 · Base: v0.52.0 (main 667a230)
 
 ## Why
 
@@ -12,9 +12,9 @@ playing. The users are ansjo and his guild; most of the guild are not supporters
 
 ## Goals
 
-- No new section. Nudges live in what already exists: the full list at the top of
-  **Goals › Deeds** ("Don't miss", most urgent first), and urgent ones as normal
-  **Deed** suggestions in Now (planner category `deeds`).
+- No new tab, card or section: every nudge lives inside the existing
+  **Goals › Deeds** tab ("Don't miss" at the top, most urgent first). Nothing is
+  added to Now. Keep text short: one line per nudge, no explanations.
 - Short hints right where the player acts (Marketplace form, missions board,
   Hunting Grounds map, Lodgings, shops), in the same style as the cat tag.
 - Works for every player from what NullTools reads on game pages. Supporters
@@ -115,10 +115,9 @@ the seen set only says *which*.
 - API merge: background fetches `hunting` and `consumables` (from 2026-12-05 to today)
   at most once an hour when a key is set, through the existing `apiCall()`.
 - Goals › Deeds (`content/tabs/deeds.js`) gets a "Don't miss" block above the
-  existing deed tracker, one line per nudge. Nudges that expire soon (#1–#3, and
-  #4 when a deed was lost) are also fed to the planner as `cat: 'deeds'`
-  suggestions, so they show in Now like other Deed suggestions, with the existing
-  ⋯ menu (Ignore → Ignored list in Goals). No extra card in Now.
+  existing deed tracker, one line per nudge with its action on the right and an
+  Ignore option. Nothing is fed to Now or the planner.
+- Inline hints on game pages stay one short line each (like the cat tag).
 - Uses the existing `cfg.mods.deeds` switch; no new setting.
 
 ## Left to the builder
