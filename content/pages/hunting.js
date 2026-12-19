@@ -34,20 +34,23 @@
       ? L.missions.filter((m) => m.kind === 'hunt' && !m.handed && !m.ready).map((m) => ({ monster: m.target, done: false, left: m.need - m.liveHave }))
       : load(KEYS.missions, []);
     const mons = load(KEYS.mons, {});
+    const parsed = cards.map((card) => { const m = parseMonsterCard(card); mons[m.name] = { ...mons[m.name], ...m, seen: Date.now() }; return m; });
+    // the same numbers as Next up: one table (NT.planner.huntTable) for both, so "best gold" never disagrees
+    const HT = {}; try { for (const r of self.NT.planner.huntTable({ fights: C.fights, monsters: mons })) HT[r.name] = r; } catch (e) { /* planner not loaded */ }
     const rows = cards.map((card, i) => {
-      const m = parseMonsterCard(card);
-      mons[m.name] = { ...m, seen: Date.now() };
+      const m = parsed[i];
       const hist = per[m.name];
       const useHist = hist && hist.n >= 5;
       const avgGold = useHist && hist.w ? hist.gold / hist.w : (m.gMin + m.gMax) / 2;
       const winP = useHist ? hist.w / hist.n : m.win;
       const avgXp = useHist && hist.w ? hist.xp / hist.w : m.xp;
       if (!card.dataset.ntIdx) card.dataset.ntIdx = String(i);
-      return { card, m, gpc: (avgGold * winP) / m.courage, xpc: (avgXp * winP) / m.courage, useHist, n: hist?.n || 0,
+      const t = HT[m.name];
+      return { card, m, gpc: t ? t.gpc : (avgGold * winP) / m.courage, xpc: t ? t.xpc : (avgXp * winP) / m.courage, win: t ? t.win : winP, useHist: t ? t.useHist : useHist, n: t ? t.n : hist?.n || 0,
                isMission: m.mission || missions.some((x) => x.monster === m.name && !x.done) };
     });
     save(KEYS.mons, mons);
-    const safe = rows.filter((r) => r.m.win >= 0.6);
+    const safe = rows.filter((r) => r.win >= 0.6);
     const bestG = safe.reduce((a, r) => (r.gpc > (a?.gpc ?? -1) ? r : a), null);
     const bestX = safe.reduce((a, r) => (r.xpc > (a?.xpc ?? -1) ? r : a), null);
     for (const r of rows) {

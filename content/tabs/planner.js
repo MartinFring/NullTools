@@ -19,7 +19,7 @@
     const recipes = Object.values(load(KEYS.shops)?.items || {}).map((it) => ({ ...it, effect: self.NT.items.shortEffect(it) }));
     const P = self.NT.planner.plan({ snap: C.snap || load(KEYS.snap) || {}, fights: C.fights, monsters: load(KEYS.mons, {}), inv: load(KEYS.inventory), valueOf,
       priceOf: (n) => marketValue(byName[n]), gold: load(KEYS.gold)?.g ?? null, skills: load(KEYS.skills)?.skills || {}, catalog: load(KEYS.shops),
-      deeds: load(self.NT.KEYS.deeds)?.list || null, deedHist: load(self.NT.KEYS.deedHist, {}), guild: load(KEYS.guild), train: load(KEYS.train), cal: load(KEYS.cal), boons: load(KEYS.boons), recipes, cfg: C.cfg, goals: load(KEYS.goals) });
+      deeds: load(self.NT.KEYS.deeds)?.list || null, deedHist: load(self.NT.KEYS.deedHist, {}), guild: load(KEYS.guild), train: load(KEYS.train), cal: load(KEYS.cal), boons: load(KEYS.boons), recipes, cfg: C.cfg, goals: load(KEYS.goals), here: load('nt_here', null) });
     C.planCache = { at: Date.now(), P };
     return P;
   }

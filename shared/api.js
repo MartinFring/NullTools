@@ -52,7 +52,8 @@
   }
   // Sum every number in the days, by its path (e.g. "earned.hunting"). Fields that look like "stat at day end" or a
   // level are not summed: the last day's value is kept instead.
-  const LAST_RE = /(^|\.)(level|stat|stat_end|end|at_end|total_xp|bank|carried)$/i;
+  // a field is a "snapshot" (keep the last day's value) when its own name says so: level_reached, end_of_day, stat_end, bank…
+  const LAST_RE = /(^|\.)[^.]*(level|reached|end|stat$|total|bank|carried|rank)[^.]*$/i;
   function sumDays(days) {
     const sum = {};
     const add = (v, path) => {
@@ -62,8 +63,9 @@
     for (const d of days) add(d.v, '');
     return sum;
   }
+  const isLast = (path) => LAST_RE.test(path);
   const label = (path) => path.split('.').map((p) => p.replace(/_/g, ' ')).join(' › ').replace(/^./, (c) => c.toUpperCase());
 
   g.NT = g.NT || {};
-  g.NT.api = { KEY, CACHE, URL, SECTIONS, DAILY, ERRORS, errorText, validKey, mask, strip, range, ymd, daysOf, sumDays, label };
+  g.NT.api = { KEY, CACHE, URL, SECTIONS, DAILY, ERRORS, errorText, validKey, mask, strip, range, ymd, daysOf, sumDays, isLast, label };
 })(typeof self !== 'undefined' ? self : this);

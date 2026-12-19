@@ -32,3 +32,15 @@ test('range never asks for more than the given days', () => {
   const r = A.range(7, Date.UTC(2026, 11, 19, 12));
   assert.deepEqual({ ...r }, { from: '2026-12-13', to: '2026-12-19' });
 });
+test('real shape: level_reached and end_of_day keep the last day, flows are summed', () => {
+  const days = A.daysOf({ days: [
+    { date: '2026-12-13', xp: 9000, level_reached: 18, strength: { gain: 3000, energy: 2000, end_of_day: 5000 } },
+    { date: '2026-12-14', xp: 6000, level_reached: 19, strength: { gain: 1500, energy: 1000, end_of_day: 6500 } },
+    { date: '2026-12-15', xp: 4100, level_reached: 20, strength: { gain: 1600, energy: 1055, end_of_day: 8100 } }] });
+  const s = A.sumDays(days);
+  assert.equal(s.level_reached, 20);                 // not 57
+  assert.equal(s['strength.end_of_day'], 8100);      // not 19,600
+  assert.equal(s['strength.gain'], 6100);
+  assert.equal(s.xp, 19100);
+  assert.ok(A.isLast('strength.end_of_day') && !A.isLast('strength.gain'));
+});

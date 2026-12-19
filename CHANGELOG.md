@@ -2,6 +2,13 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.53.0
+Fixes for wrong numbers.
+- **Fix: Player API numbers in Log › Stats were added up when they shouldn't be.** *Level reached* showed 74 for a level 20 player, and *Strength › end of day* showed 34.9k for 8k strength, because NullTools added each day's value together. Levels and end-of-day stats now show the latest day. Gains, gold, XP and fights are still totals for the chosen days.
+- **Fix: Next up's "Best gold" disagreed with the Hunting Grounds page.** Next up added the loot's sell value on top of the gold, so it picked Owlbear while the page's ★ best gold was Barkskin Troll. Both now use the same table and the same number (gold per courage). Loot is shown beside it (*+ ~500g loot per fight*). Gathering is still compared with hunting including loot.
+- **Fix: travel times out on a hunting ground.** NullTools now also reads *Return to Nullvald · 6 min 48s* from the place you're at, so it learns your horse's speed without going back to the city first. Times show like the game (*6m 48s*). Next up says *you're here* instead of a travel time when you're already there.
+- **Now refreshes sooner.** Next up is worked out again as soon as a fight, a map read, your gold, your skills or prices change, instead of waiting for its 15-second cache.
+
 ## 0.52.0
 - **Fix: the ⋯ menu on Next up vanished.** It opened half hidden behind the card and disappeared within a second, because the window refreshes its timers every second. It now opens on top and stays until you pick something, click elsewhere or press Esc.
 - **Travel times count your horse and Wayfarer Boon.** Open the Hunting Grounds once while you're in Nullvald: NullTools reads your real journey times from the map and shows those everywhere (Now › Travel, Next up, Goals). With a horse that makes Whispering Wildwood 6 min instead of 8. Until then it uses your Wayfarer rank from the Boons page.
