@@ -43,3 +43,71 @@ test('done deeds are remembered', () => {
   const s = plain(D.addDeeds(D.emptySeen(), { a: { id: 'a', done: true }, b: { id: 'b', done: false } }));
   assert.deepEqual(s.everDone, { a: 1 });
 });
+
+/* ---------- nudge rules (clock: Sat 2026-12-05 14:00 UTC) ---------- */
+const { NOW } = require('./load');
+const deed = (id, name, extra = {}) => ({ id, name, done: false, cur: null, goal: null, ...extra });
+const deedsOf = (...ds) => Object.fromEntries(ds.map((d) => [d.id, d]));
+const ids = (list) => plain(list).map((n) => n.id);
+const live = (handed, days, stale = false) => ({ handed, total: 8, stale, guild: { week: { days, of: 7 } } });
+
+test('no deeds page yet: only ask to open it', () => {
+  assert.deepEqual(ids(D.list({ seen: D.emptySeen() }, NOW)), ['open-deeds']);
+});
+test('weekly day left', () => {
+  const n = plain(D.list({ deeds: deedsOf(deed('weeks', 'Week In, Week Out')), seen: D.emptySeen(), guildLive: live(5, 3) }, NOW)).find((x) => x.id === 'week');
+  assert.ok(n);
+  assert.match(n.text, /3 hand-ins left/);
+  assert.match(n.text, /week 3\/5/);
+});
+test('stale board says nothing about today', () => {
+  assert.ok(!ids(D.list({ deeds: deedsOf(deed('weeks', 'Week In, Week Out')), seen: D.emptySeen(), guildLive: live(5, 3, true) }, NOW)).includes('week'));
+});
+test('done deeds stay quiet', () => {
+  assert.ok(!ids(D.list({ deeds: deedsOf(deed('grounds', 'Wanderer', { done: true })), seen: D.emptySeen(), level: 40 }, NOW)).includes('wanderer'));
+});
+test('bosses above level are left out', () => {
+  const n = plain(D.list({ deeds: deedsOf(deed('boss_kinds', 'Every Crown', { cur: 0, goal: 3 })), seen: D.emptySeen(), level: 10 }, NOW)).find((x) => x.id === 'crown');
+  assert.ok(n);
+  assert.doesNotMatch(n.text, /Vulcanor/);
+});
+test('history incomplete says it softly', () => {
+  const seen = D.emptySeen(); seen.grounds = { 'Nullvald Outskirts': 1, 'Whispering Wildwood': 1, 'The Sunken Coast': 1 };
+  const n = plain(D.list({ deeds: deedsOf(deed('grounds', 'Wanderer', { cur: 4, goal: 5 })), seen, level: 60 }, NOW)).find((x) => x.id === 'wanderer');
+  assert.match(n.text, /one of these is new to you/);
+});
+test('history complete names the ground', () => {
+  const seen = D.emptySeen(); seen.grounds = { 'Nullvald Outskirts': 1, 'Whispering Wildwood': 1 };
+  const n = plain(D.list({ deeds: deedsOf(deed('grounds', 'Wanderer', { cur: 2, goal: 5 })), seen, level: 60 }, NOW)).find((x) => x.id === 'wanderer');
+  assert.match(n.text, /^Hunt once in The Sunken Coast/);
+});
+test('lost keep-up deed', () => {
+  const seen = D.emptySeen(); seen.everDone = { x: 1 };
+  const n = plain(D.list({ deeds: deedsOf(deed('x', 'Voice of the Realm')), seen }, NOW)).find((x) => x.id === 'lost-x');
+  assert.equal(n.urgency, 3);
+});
+test('ignored nudge hidden', () => {
+  const seen = D.emptySeen(); seen.ignored = { week: 1 };
+  assert.ok(!ids(D.list({ deeds: deedsOf(deed('weeks', 'Week In, Week Out')), seen, guildLive: live(5, 3) }, NOW)).includes('week'));
+});
+test('cats until 14 pets today', () => {
+  const d = deedsOf(deed('pa', "Archie's Friend"), deed('pd', "Daisy's Friend"));
+  const l = ids(D.list({ deeds: d, seen: D.emptySeen(), pets: { day: '2026-12-05', archie: 14, daisy: 3 } }, NOW));
+  assert.ok(l.includes('pet-daisy') && !l.includes('pet-archie'));
+});
+test('upkeep warning only when gold is short', () => {
+  const home = { upkeepShare: 5000, dueAt: NOW + 3 * 3600e3 };
+  assert.ok(ids(D.list({ deeds: {}, seen: D.emptySeen(), home, gold: { bank: 1000, carried: 2000 } }, NOW)).includes('upkeep'));
+  assert.ok(!ids(D.list({ deeds: {}, seen: D.emptySeen(), home, gold: { bank: 6000, carried: 0 } }, NOW)).includes('upkeep'));
+});
+test('event only while it runs', () => {
+  const s = { deeds: {}, seen: D.emptySeen() };
+  assert.ok(!ids(D.list(s, NOW)).some((i) => i.startsWith('event-')));                       // 5 Dec: before it starts
+  assert.ok(ids(D.list(s, Date.parse('2026-12-24T10:00:00Z'))).includes('event-stolen-presents'));
+});
+test('Well Supplied lists kinds still to try', () => {
+  const seen = D.emptySeen(); seen.kinds = { draught: 1, ale: 1, tonic: 1, sweet: 1 };
+  const n = plain(D.list({ deeds: deedsOf(deed('supplies', 'Well Supplied')), seen }, NOW)).find((x) => x.id === 'supplied');
+  assert.match(n.text, /salve/);
+  assert.doesNotMatch(n.text, /tonic/);
+});

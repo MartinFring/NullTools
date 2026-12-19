@@ -47,5 +47,94 @@
     return s;
   }
 
-  NT.deedNudges = { emptySeen, supplyKind, KINDS, addFights, addApi, addDeeds };
+  /* ---------- the nudges ---------- */
+  // wiki/realm-events. End: "before Christmas morning" – taken as 25 Dec 00:00 UTC (to confirm in game).
+  const EVENTS = [{ key: 'stolen-presents', name: 'The Stolen Presents', start: '2026-12-17T00:00:00Z', end: '2026-12-25T00:00:00Z', link: 'events', act: 'hand in presents' }];
+  const KEEP = ['Guarded', 'Voice of the Realm', 'Ever Watchful'];
+  const DAY = 86400e3, H = 3600e3;
+  const byName = (deeds, name) => Object.values(deeds || {}).find((d) => d && d.name === name) || null;
+  const open = (d) => d && !d.done;
+  const hrs = (ms) => Math.max(1, Math.ceil(ms / H));
+  const gold = (n) => Math.round(n).toLocaleString('en-US') + 'g';
+  const names = (xs) => xs.length > 3 ? xs.slice(0, 3).join(', ') + ', …' : xs.join(', ');
+  const progress = (d, n) => (d.cur != null && d.goal != null ? `${d.cur}/${d.goal}` : `${n}`);
+
+  // grounds/bosses you can reach and haven't been seen beating; "sure" when the seen count matches the Deeds page count
+  function wandererCandidates(state) {
+    const d = byName(state.deeds, 'Wanderer');
+    if (!open(d)) return null;
+    const seen = fill(state.seen), lvl = state.level || 1;
+    const left = B.REGIONS.filter((r) => r.min <= lvl && !seen.grounds[r.name]).map((r) => r.name);
+    return { deed: d, left, sure: Object.keys(seen.grounds).length >= (d.cur || 0) };
+  }
+  function crownCandidates(state) {
+    const d = byName(state.deeds, 'Every Crown');
+    if (!open(d)) return null;
+    const seen = fill(state.seen), lvl = state.level || 1;
+    const left = B.REGIONS.filter((r) => r.boss[1] <= lvl + 5 && !seen.bosses[r.boss[0]]).map((r) => r.boss[0]);
+    return { deed: d, left, sure: Object.keys(seen.bosses).length >= (d.cur || 0) };
+  }
+
+  function list(state, now = Date.now()) {
+    const st = state || {}, seen = fill(st.seen), out = [];
+    if (!st.deeds) return [{ id: 'open-deeds', deed: '', text: 'Open the Deeds page once so NullTools knows what is left', action: 'Deeds', link: 'deeds', urgency: 1, until: null }];
+    const add = (n) => out.push(Object.assign({ action: 'Go', link: '', urgency: 0, until: null }, n));
+    const today = new Date(now).toISOString().slice(0, 10), reset = (Math.floor(now / DAY) + 1) * DAY;
+
+    // 1. weekly mission day (all of the day's missions; 5 of 7 days, Monday–Sunday UTC)
+    const wk = byName(st.deeds, 'Week In, Week Out'), L = st.guildLive;
+    if (open(wk) && L && !L.stale && !NT.missions.todayCounts(L)) {
+      const days = L.guild?.week?.days ?? 0, need = Math.max(0, 5 - days);
+      const daysLeft = 7 - ((new Date(now).getUTCDay() + 6) % 7);          // today included
+      if (need > 0 && need <= daysLeft) {
+        const h = hrs(reset - now);
+        add({ id: 'week', deed: wk.name, text: `${NT.missions.leftToday(L)} hand-ins left today · ${h} h left · week ${days}/5`,
+          action: 'Guild', link: 'adventurers-guild', urgency: h <= 6 || need > daysLeft - 1 ? 3 : 1, until: reset });
+      }
+    }
+    // 2. cats: 14 pets a day count
+    for (const cat of ['archie', 'daisy']) {
+      const Cat = cat[0].toUpperCase() + cat.slice(1), d = byName(st.deeds, `${Cat}'s Friend`);
+      if (!open(d)) continue;
+      const n = st.pets && st.pets.day === today ? st.pets[cat] || 0 : 0;
+      if (n < 14) add({ id: 'pet-' + cat, deed: d.name, text: `Pet ${Cat} · ${n}/14 today`, action: 'Home', link: 'home', urgency: 1, until: reset });
+    }
+    // 3. upkeep (own share) due within a day and not enough gold: a missed payment restarts the 14 days
+    const hm = st.home, gd = st.gold;
+    if (hm && hm.upkeepShare > 0 && hm.dueAt > now && hm.dueAt - now <= DAY && gd) {
+      const have = (gd.bank || 0) + (gd.carried || 0);
+      if (have < hm.upkeepShare) add({ id: 'upkeep', deed: 'Homeowner', text: `Upkeep ${gold(hm.upkeepShare)} due in ${hrs(hm.dueAt - now)} h · you have ${gold(have)}`,
+        action: 'Bank', link: 'bank', urgency: hm.dueAt - now <= 6 * H ? 3 : 2, until: hm.dueAt });
+    }
+    // 4. deeds you have to keep
+    for (const name of KEEP) {
+      const d = byName(st.deeds, name);
+      if (d && !d.done && seen.everDone[d.id]) add({ id: 'lost-' + d.id, deed: name, text: `${name} lost · 5 Boons on hold`, action: 'Deeds', link: 'deeds', urgency: 3 });
+    }
+    // 5. realm events
+    for (const ev of EVENTS) {
+      const s = Date.parse(ev.start), e = Date.parse(ev.end);
+      if (now < s || now >= e) continue;
+      const left = e - now, when = left > 2 * DAY ? `${Math.floor(left / DAY)} days` : `${hrs(left)} h`;
+      add({ id: 'event-' + ev.key, deed: ev.name, text: `${ev.name} ends in ${when} · ${ev.act}`, action: 'Event', link: ev.link, urgency: left <= 2 * DAY ? 2 : 0, until: e });
+    }
+    // 6. Wanderer, 7. Every Crown
+    for (const [id, c, verb] of [['wanderer', wandererCandidates(st), 'Hunt once in'], ['crown', crownCandidates(st), 'Slay']]) {
+      if (!c || !c.left.length) continue;
+      const p = progress(c.deed, '');
+      add({ id, deed: c.deed.name, link: id === 'wanderer' ? 'hunting' : 'bosses', action: id === 'wanderer' ? 'Map' : 'Bosses',
+        text: c.sure ? `${verb} ${c.left.slice(0, 3).join(' or ')}${c.left.length > 3 ? ' …' : ''} · ${c.deed.name} ${p}`
+          : `${c.deed.name} ${p} · one of these is new to you: ${names(c.left)}` });
+    }
+    // 8. Well Supplied
+    const ws = byName(st.deeds, 'Well Supplied');
+    if (open(ws)) {
+      const left = Object.keys(KINDS).filter((k) => !seen.kinds[k]);
+      const a = { draught: 'a healing draught', salve: 'a salve', ale: 'an ale', tonic: 'a tonic', sweet: 'a sweet' };
+      if (left.length) add({ id: 'supplied', deed: ws.name, text: `Still to try: ${left.map((k) => a[k]).join(', ')} · Well Supplied`, action: 'Shop', link: 'shops' });
+    }
+    return out.filter((n) => !seen.ignored[n.id]).sort((a, b) => b.urgency - a.urgency);
+  }
+
+  NT.deedNudges = { emptySeen, supplyKind, KINDS, addFights, addApi, addDeeds, EVENTS, list, wandererCandidates, crownCandidates };
 })(self);
