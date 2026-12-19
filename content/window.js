@@ -553,6 +553,12 @@
     const x = Math.min(Math.max(0, ui.x), Math.max(0, innerWidth - r.width));
     const y = Math.min(Math.max(0, ui.y), Math.max(0, innerHeight - 40));
     C.win.style.left = (x / ui.scale) + 'px'; C.win.style.top = (y / ui.scale) + 'px';
+    // never let the bottom (and the resize corner) run off the screen: a saved height, the Tall preset, a bigger text
+    // size or a smaller browser window all shrink the window to what fits below its top instead
+    if (ui.min) return;
+    const avail = Math.max(160, (innerHeight - y - 8) / ui.scale);
+    C.win.style.maxHeight = Math.round(ui.h ? avail : Math.min(avail, innerHeight * 0.78 / ui.scale)) + 'px';
+    if (ui.h) C.win.style.height = Math.round(Math.min(ui.h, avail)) + 'px';
   }
   /* ⚙ Settings, inside the window: Look, Window and which sections/views are shown. The rest (market numbers,
    * features, backup) stays on the full settings page, one click away. */

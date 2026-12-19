@@ -105,6 +105,22 @@
     return Math.round(v);
   }
 
+  /* Fights stored before 0.49 read "11.7k g" as a loot item (the game shortened big gold amounts on 13 Dec 2026).
+   * Moves those back into gold / XP. Returns true if it changed anything. */
+  function repairFight(f) {
+    if (!f || !Array.isArray(f.items)) return false;
+    let changed = false;
+    f.items = f.items.filter((it) => {
+      const m = String(it.name || '').trim().match(/^([\d,.]+\s*[km]?)\s*(g|XP)?$/i);
+      if (!m || !/\d/.test(m[1])) return true;
+      const v = parseGold(m[1]) * (it.n || 1);
+      if (/xp/i.test(m[2] || '')) f.xp = (f.xp || 0) + v; else f.gold = (f.gold || 0) + v;
+      changed = true; return false;
+    });
+    return changed;
+  }
+  const repairFights = (fights) => { let n = 0; for (const f of Object.values(fights || {})) if (repairFight(f)) n++; return n; };
+
   /* ---------- Fight log (/fight-log/pve) ---------- */
   function parseFightLog(html) {
     const rows = [];
@@ -126,8 +142,9 @@
       for (const part of rewards.split('·').map((x) => x.trim()).filter(Boolean)) {
         let m;
         if (/in the temple/i.test(part)) continue;
-        if ((m = part.match(/^([\d,]+)\s*g$/i))) gold += num(m[1]);
-        else if ((m = part.match(/^([\d,]+)\s*XP$/i))) xp += num(m[1]);
+        // since 13 Dec 2026 big amounts are shortened: "21.6k g", "1.5m g" (and possibly "1.2k XP")
+        if ((m = part.match(/^([\d,.]+\s*[km]?)\s*g$/i))) gold += parseGold(m[1]);
+        else if ((m = part.match(/^([\d,.]+\s*[km]?)\s*XP$/i))) xp += parseGold(m[1]);
         else if ((m = part.match(/^([\d,]+)\s*[×x]\s*(.+)$/))) items.push({ name: m[2], n: num(m[1]) });
         else if ((m = part.match(/^(.+?)\s*[×x]\s*([\d,]+)$/))) items.push({ name: m[1], n: num(m[2]) });
         else if (!/^[-—–]$/.test(part)) items.push({ name: part, n: 1 });
@@ -169,6 +186,17 @@
     return items;
   }
 
+  /* Shop value: until 9 Dec 2026 the Marketplace showed "Shop value 90g"; since then it shows "Merchants pay 18g"
+   * (a fifth of it, rounded down). Without this the shop value went missing and with it every merchant price and
+   * the caps that keep thin market prices honest. Amounts of 10,000+ read "21.6k g". */
+  function shopOf(text) {
+    const t = String(text || '');
+    let m = t.match(/Merchants pay\s*:?\s*([\d,.]+\s*[km]?)\s*g/i);
+    if (m) { const mer = parseGold(m[1]); return mer != null ? { merchant: mer, shop: mer * 5 } : {}; }
+    m = t.match(/Shop value\s*:?\s*([\d,.]+\s*[km]?)\s*g/i);
+    return m ? { shop: parseGold(m[1]) } : {};
+  }
+
   /* ---------- Marketplace list (/market) ----------
    * <tr data-type data-suggest-name data-suggest-icon> <td><a href="market?view=271">…Shop value 90g</td>
    *   <td><b>179g</b></td> <td class="num">10<div>2 sellers</div></td> <td>Up to 5,000g<div>wants 1</div></td> */
@@ -183,7 +211,7 @@
       const buy = stripTags(tds[3] || '');
       out[id] = {
         id, name: decode(m[2]), icon: decode(m[3]), type: m[1],
-        shop: parseGold((stripTags(tds[0]).match(/Shop value ([\d,.]+[km]?)g/i) || [])[1]),
+        ...shopOf(stripTags(tds[0])),
         cheapest,
         forSale: +(sale.match(/^(\d[\d,]*)/) || [0, 0])[1].toString().replace(/,/g, ''),
         sellers: +(sale.match(/(\d+) sellers?/) || [0, 0])[1],
@@ -207,8 +235,7 @@
         r.low7 = /\d/.test(lo || '') ? parseGold(lo) : null; r.high7 = /\d/.test(hi || '') ? parseGold(hi) : null;
       } else if (/sold in the last 7 days/i.test(label)) r.sold7 = /\d/.test(v) ? parseGold(v) : 0;
     }
-    const shop = html.match(/shop value ([\d,.]+[km]?)g/i);
-    if (shop) r.shop = parseGold(shop[1]);
+    Object.assign(r, shopOf(stripTags(html)));
     const name = html.match(/<h2>\s*([^<]+?)\s*<span class="tag/);
     if (name) r.name = decode(name[1]);
     // daily sold-price history: data-price-chart='{"from","to","points":[[day, avg, low, high, qty], …]}'
@@ -546,7 +573,7 @@
     return Object.keys(skills).length ? { at: Date.now(), skills } : null;
   }
   // "3,457g on hand" is shown on the Marketplace and shop pages
-  const parseGoldOnHand = (html) => { const m = stripTags(html).match(/([\d,]+)g on hand/); return m ? num(m[1]) : null; };
+  const parseGoldOnHand = (html) => { const m = stripTags(html).match(/([\d,.]+\s*[km]?)\s*g on hand/i); return m ? parseGold(m[1]) : null; };
 
 
   /* ---------- look: themes & fonts shared by the in-game window, popup, hub and settings ----------
@@ -650,7 +677,7 @@
     return p.cheapest || p.avg7 || p.buyOrder || null;
   }
   // merchants pay 20% of the shop price, rounded down (wiki: Shops)
-  const merchantPrice = (p, inv) => (inv && inv.merchant) || (p && p.shop ? Math.floor(p.shop * 0.2) : null);
+  const merchantPrice = (p, inv) => (inv && inv.merchant) || (p && p.merchant) || (p && p.shop ? Math.floor(p.shop * 0.2) : null);
   /* My market: the price that puts your listing just under someone else's cheaper ask.
    * Returns null when there is nothing to undercut (your price is already the lowest).
    * ok:false when that price would pay less than merchants after tax – then the listing should go to a shop instead.
@@ -725,7 +752,7 @@
   g.NT = {
     ORIGIN, DEFAULT_CFG, KEYS,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
-    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, parseGuild, parseFightLog, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice, undercutFor,
+    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, shopOf, parseGuild, parseFightLog, repairFight, repairFights, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice, undercutFor,
     fmtDur, clock, esc, fmtNum, abs, slug, num, decode, stripTags, textOf, now,
   };
 })(typeof self !== 'undefined' ? self : this);

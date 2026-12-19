@@ -67,6 +67,7 @@ async function syncFights(full) {
   try {
     const data = await get([KEYS.fights, KEYS.icons, KEYS.fullImport]);
     const fights = data[KEYS.fights] || {};
+    NT.repairFights(fights);   // gold read as loot before 0.49 ("11.7k g")
     const icons = Object.assign({ items: {}, monsters: {}, itemIds: {}, invAt: 0 }, data[KEYS.icons] || {});
     full = full || !data[KEYS.fullImport];
     let page = 1, pages = 1, added = 0;

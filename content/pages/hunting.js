@@ -14,8 +14,9 @@
     let gMin = 0, gMax = 0, xp = 0;
     for (const x of tags) {
       let m;
-      if ((m = x.t.match(/([\d,]+)\s*g\s*[–-]\s*([\d,]+)\s*g/i))) { gMin = num(m[1]); gMax = num(m[2]); }
-      else if ((m = x.t.match(/^([\d,]+)\s*g$/i))) gMin = gMax = num(m[1]);
+      // amounts of 10,000 and up are shortened since 13 Dec 2026 ("12.5k g")
+      if ((m = x.t.match(/([\d,.]+\s*[km]?)\s*g\s*[–-]\s*([\d,.]+\s*[km]?)\s*g/i))) { gMin = NT.parseGold(m[1]); gMax = NT.parseGold(m[2]); }
+      else if ((m = x.t.match(/^([\d,.]+\s*[km]?)\s*g$/i))) gMin = gMax = NT.parseGold(m[1]);
       else if ((m = x.t.match(/([\d,]+)\s*XP/i))) xp = num(m[1]);
     }
     const win = (+((card.querySelector('.threat')?.textContent || '').match(/~?(\d+)%/) || [0, 0])[1]) / 100;

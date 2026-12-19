@@ -90,3 +90,19 @@ test('findDeals lists certain profit first', () => {
   }, cfg());
   assert.deepEqual([...list.map((d) => d.kind)], ['flip', 'market']);
 });
+test('fight log: shortened gold "11.7k g" is gold, not loot, and old fights are repaired (19 Dec 2026)', () => {
+  const f = { id: 1, gold: 0, xp: 10, items: [{ name: '11.7k g', n: 1 }, { name: '1.5m g', n: 1 }, { name: 'Wisp Lantern', n: 1 }] };
+  assert.equal(NT.repairFight(f), true);
+  assert.equal(f.gold, 11700 + 1500000);
+  assert.deepEqual(f.items.map((x) => x.name), ['Wisp Lantern']);
+  assert.equal(NT.repairFight(f), false);
+});
+test('market: "Merchants pay 6g" (since 9 Dec 2026) gives the shop value, "Shop value 90g" still works', () => {
+  assert.deepEqual({ ...NT.shopOf('Ash Log Merchants pay 6g') }, { merchant: 6, shop: 30 });
+  assert.deepEqual({ ...NT.shopOf('Merchants pay 21.6k g') }, { merchant: 21600, shop: 108000 });
+  assert.deepEqual({ ...NT.shopOf('Shop value 90g') }, { shop: 90 });
+  assert.equal(NT.merchantPrice({ merchant: 6, shop: 30 }), 6);
+  const html = '<tr data-type="material" data-suggest-name="Ash Log" data-suggest-icon="x.png"><td><a href="market?view=7">Ash Log</a><div>Merchants pay 6g</div></td><td><b>12g</b></td><td class="num">10<div>2 sellers</div></td><td>–</td></tr>';
+  const r = NT.parseMarketList(html)['7'];
+  assert.equal(r.shop, 30); assert.equal(r.merchant, 6); assert.equal(r.cheapest, 12);
+});

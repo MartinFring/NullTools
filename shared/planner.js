@@ -59,6 +59,7 @@
   /* ---------- gathering: value per courage for every spot you can reach ---------- */
   function gatherTable(ctx) {
     const { skills = {}, valueOf = () => 0, tn = {} } = ctx;
+    const bonusP = 0.25 + 0.005 * Math.min(10, ctx.boons?.ranks?.luck || 0);
     const spots = {};
     for (const gi of Object.values(B.GATHER)) {
       const k = gi.spot + '|' + gi.skill;
@@ -75,7 +76,10 @@
       const bonusV = valueOf(s.bonus) || fb[1];
       const skillOk = lv != null && lv >= s.level;
       const toolOk = s.level <= toolMaxZone(tier);
-      out.push({ ...s, skillLevel: lv, mainV, bonusV, vpc: mainV / s.courage, open: skillOk && toolOk, skillOk, toolOk,
+      // wiki (Gathering, 19 Dec 2026): each gather gives 1–3 of the main material (2 on average) and a 25% chance of one
+      // bonus material, +0.5% per Luck rank. (Until 0.49 this counted one main material and no bonus: far too low.)
+      const perGather = 2 * mainV + bonusP * bonusV;
+      out.push({ ...s, skillLevel: lv, mainV, bonusV, perGather, bonusP, vpc: perGather / s.courage, open: skillOk && toolOk, skillOk, toolOk,
                  levelsTo: lv != null ? Math.max(0, s.level - lv) : null,
                  tracked: (tn[s.main] || 0) + (tn[s.bonus] || 0) > 0, needFor: [s.main, s.bonus].filter((x) => tn[x]) });
     }
@@ -219,7 +223,11 @@
     return picks.reverse().reduce((a, p) => { const x = a.find((y) => y.name === p.name); if (x) { x.n += p.n; x.ownN += p.owned ? p.n : 0; } else a.push({ ...p, ownN: p.owned ? p.n : 0 }); return a; }, []);
   }
 
-  function jumpPlanner(ctx, { have = {}, gold = null, en, fo }) {
+  /* modes for the kit presets (19 Dec 2026, ansjo: "Starter, Mid and Late gave the same kit"):
+   *   sunk     – boosters you already own cost nothing (they're paid for), so the kit uses them first
+   *   shopOnly – leave out boosters that need materials, unless you already own some
+   *   budget   – only kits whose shopping fits the gold you carry */
+  function jumpPlanner(ctx, { have = {}, gold = null, en, fo, sunk = false, shopOnly = false, budget = false }) {
     if (!en || !ctx.recipes?.length) return null;
     const Emax = en.max || 100, Fmax = fo?.max || 100;
     const boons = ctx.boons?.ranks || {}, iron = boons.ironstomach || 0, disc = boons.discipline || 0;
@@ -234,6 +242,7 @@
       if (r.locked === 'never') continue;
       const e = effOf(r), cd = NT.items.cooldownMin(r.stats), p = priced(r);
       if (p.gold == null || !reach(r)) continue;
+      if (shopOnly && mats(r).length && !(have[r.name] > 0)) continue;
       let m;
       const base = { name: r.name, r, cost: p.gold + p.matV, gold: p.gold, tol: tolOf(r), own: have[r.name] || 0 };
       if ((m = e.match(/\+\s*([\d,]+)\s*focus/i))) sweets.push({ ...base, kind: 'sweet', focus: +m[1].replace(/,/g, ''), units: Math.max(1, Math.round((cd || 30) / SLOT)), max: SL });
@@ -241,7 +250,11 @@
     }
     if (!sweets.length) return null;
     // owned copies: nothing to buy, but they count at their replacement cost so owning a few doesn't skew the choice
-    const withOwned = (list) => list.flatMap((x) => (x.own ? [{ ...x, gold: 0, max: x.own, owned: true }, x] : [x]));
+    // (sunk: owned copies are free; shopOnly: a booster that needs materials is only used as far as you own it)
+    const withOwned = (list) => list.flatMap((x) => {
+      const buy = shopOnly && mats(x.r).length ? [] : [x];
+      return x.own ? [{ ...x, gold: 0, cost: sunk ? 0 : x.cost, max: x.own, owned: true }, ...buy] : buy;
+    });
     // focus you could add (25-steps, up to 5,000 over your max) and energy (25-steps, up to the 1,000 cap)
     const STEP = 25, NS = Math.ceil(Math.max(3000, Fmax + 5000) / STEP) - Math.floor(Fmax / STEP) + 1, NE = Math.max(0, Math.floor((1000 - Emax) / STEP));
     const SD = mixDP(withOwned(sweets), SL, NS, 'focus', STEP);
@@ -299,7 +312,8 @@
                sessions: Math.floor(E / 5), endFocus: endF(E, F), elixirFocus: elx ? Math.max(Fmax, endF(E, F)) : null,
                matNeeds: all.flatMap((p) => mats(p.r).map((m) => ({ name: m.name, qty: m.qty * (p.n - p.ownN), have: have[m.name] || 0 }))).filter((m) => m.qty > 0) };
     };
-    const best = spell(cheapest);
+    const chosen = budget && gold != null ? (pickBest(cands.filter((c) => c.cost <= gold)) || cheapest) : cheapest;
+    const best = spell(chosen);
     // ---- why this kit: the numbers behind the choice, for the (i) guide ----
     const why = { sweets: [], kits: [] };
     for (const x of sweets) why.sweets.push({ name: x.name, focus: x.focus, gold: x.gold, matV: x.cost - x.gold, mats: mats(x.r), perFocus: x.cost / x.focus, slots: x.units, own: x.own });
@@ -347,7 +361,9 @@
     const statPer = ctx.cal?.base ? ctx.cal.base * (ctx.train?.prog || ctx.cal.prog || 1) * (1 + 0.005 * disc) : null;
     // Dawnbreak Elixir (Guild reward for a full day of missions): energy back to max, extra focus kept – counted above
     const elixir = { owned: have['Dawnbreak Elixir'] || 0, sessions: Math.floor(Emax / 5) };
-    return { why, Emax, Fmax, base, bench, best, elixir, biggest: spell(biggest), affordable: affordable && affordable !== cheapest ? spell(affordable) : null,
+    // the best-value kit that gives at least `minExtra` (used to step Mid up when it equals Starter)
+    const stepUp = (minExtra) => spell(pickBest(cands.filter((c) => c.extra >= minExtra)));
+    return { why, Emax, Fmax, base, bench, best, elixir, stepUp, overBudget: !!(budget && gold != null && chosen.cost > gold), biggest: spell(biggest), affordable: affordable && affordable !== cheapest ? spell(affordable) : null,
              gold, cdLeftMin, ownsAll, roomOk, barsFull, ready: !!(ownsAll && roomOk && barsFull), statPer, prog: ctx.train?.prog || null,
              slots: SL, iron, disc, boonsKnown: !!ctx.boons, tolLimit: 5760 };
   }
@@ -402,23 +418,30 @@
     return { fits: true, at, ready: at <= now, waitFor, startAt: at <= now ? now : (Math.floor((at - 1) / 900) + 1) * 900 };
   }
 
-  /* Kit presets (ansjo, 10 Dec 2026): three kits picked by the jump planner from the boosters the shops sell that you can
-   * reach, all ranked by training gain:
-   *   Starter – shop gold only (nothing to farm): the best extra training per gold
-   *   Mid     – every booster you can make (materials counted at what they'd sell for): the best extra training per gold
+  /* Kit presets (ansjo, 10 Dec 2026; reworked 19 Dec 2026 so the three really differ and fit the player):
+   *   Starter – from what you have: boosters you own are free, the rest only from shop gold and within the gold you carry
+   *   Mid     – the best extra training per gold (materials counted at what they'd sell for). If that is the Starter kit,
+   *             it steps up to the best-value kit that trains at least a quarter more
    *   Late    – the biggest jump one booster cooldown holds, whatever it costs
-   * The same kit is never shown twice: a later preset that matches an earlier one is marked `same`. */
+   * Gains count your bars, focus, programme, Discipline and Iron stomach (all in jumpPlanner). A later preset that still
+   * matches an earlier one is marked `same`. */
   const kitKey = (k) => (k?.items || []).map((p) => `${p.name}:${p.n}`).sort().join('|');
   function kitPresets(ctx, opts, full = null) {
     const J = full || jumpPlanner(ctx, opts);
     if (!J?.best) return [];
-    const usesMats = (k) => (k?.items || []).some((p) => (p.r?.needs || []).length);
-    let starter = J.best;
-    if (usesMats(J.best)) starter = jumpPlanner({ ...ctx, recipes: (ctx.recipes || []).filter((r) => !(r.needs || []).length) }, opts)?.best || null;
+    // boosters you own are already paid for in all three, so a kit never tells you to buy what's in your bag
+    const M = jumpPlanner(ctx, { ...opts, sunk: true }) || J;
+    const S = jumpPlanner(ctx, { ...opts, sunk: true, shopOnly: true, budget: true });
+    const starter = S?.best || null;
+    let mid = M.best, midWhy = 'The most extra training per gold, any booster you can make.';
+    if (starter && (kitKey(starter) === kitKey(mid) || mid.extra < starter.extra * 1.1)) {
+      const up = M.stepUp?.(starter.extra * 1.25);
+      if (up && kitKey(up) !== kitKey(starter)) { mid = up; midWhy = 'A step up from Starter: the best value per gold for at least a quarter more training.'; }
+    }
     const out = [
-      { key: 'starter', name: 'Starter kit', why: 'Shop gold only, nothing to farm. The most extra training per gold.', kit: starter },
-      { key: 'mid', name: 'Mid kit', why: 'Any booster you can make. The most extra training per gold.', kit: J.best },
-      { key: 'late', name: 'Late game kit', why: 'The biggest jump one booster cooldown holds, whatever it costs.', kit: J.biggest },
+      { key: 'starter', name: 'Starter kit', why: S?.overBudget ? 'From what you have, but even the smallest kit costs more than the gold you carry.' : 'From what you have: boosters you own first, the rest from shop gold you carry.', kit: starter, over: !!S?.overBudget },
+      { key: 'mid', name: 'Mid kit', why: midWhy, kit: mid },
+      { key: 'late', name: 'Late game kit', why: 'The biggest jump one booster cooldown holds, whatever it costs.', kit: M.biggest },
     ].filter((p) => p.kit);
     const seen = {};
     for (const p of out) { const k = kitKey(p.kit); if (seen[k]) p.same = seen[k]; else seen[k] = p.name; }
@@ -784,7 +807,7 @@
     /* 5. gathering */
     if (bestSpot) {
       const vsHunt = bestGold ? bestSpot.vpc / bestGold.gpc : null;
-      add({ cat: 'gather', icon: '⛏', title: `Best gathering: ${bestSpot.main} at ${bestSpot.spot}`, why: `≈ ${bestSpot.vpc.toFixed(1)}g per courage (${bestSpot.skill}, ${bestSpot.courage} courage/gather) + bonus ${bestSpot.bonus} worth ~${NT.fmtNum(bestSpot.bonusV)}g${vsHunt ? ` · ${vsHunt >= 1 ? `beats your best hunt (${bestGold.gpc.toFixed(1)}g/courage)` : `hunting pays more (${bestGold.gpc.toFixed(1)}g/courage) – gather for skill levels and recipes`}` : ''}`, link: 'gathering', score: vsHunt && vsHunt >= 1 ? 64 : 48, data: bestSpot });
+      add({ cat: 'gather', icon: '⛏', title: `Best gathering: ${bestSpot.main} at ${bestSpot.spot}`, why: `≈ ${bestSpot.vpc.toFixed(1)}g per courage (${bestSpot.skill}, ${bestSpot.courage} courage/gather: about 2× ${bestSpot.main} at ~${NT.fmtNum(bestSpot.mainV)}g + a ${Math.round(bestSpot.bonusP * 100)}% chance of ${bestSpot.bonus} at ~${NT.fmtNum(bestSpot.bonusV)}g)${vsHunt ? ` · ${vsHunt >= 1 ? `beats your best hunt (${bestGold.gpc.toFixed(1)}g/courage)` : `hunting pays more (${bestGold.gpc.toFixed(1)}g/courage) – gather for skill levels and recipes`}` : ''}`, link: 'gathering', score: vsHunt && vsHunt >= 1 ? 64 : 48, data: bestSpot });
     }
     for (const s of openSpots.filter((x) => x.tracked)) {
       const items = s.needFor.map((n) => `${Math.max(0, tn[n] - (have[n] || 0))}× ${n}`).filter((x) => !/^0×/.test(x));

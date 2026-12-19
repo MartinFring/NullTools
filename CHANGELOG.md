@@ -2,6 +2,19 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.49.0
+Bug fixes after the game's December updates.
+- **Fix: the window could run off the bottom of the screen.** With a set height (Tall, or after dragging the corner), a bigger text size or a smaller browser window, the bottom of the window and its resize corner ended up below the screen, so you couldn't reach Start jump. The window now always shrinks to fit under its top edge.
+- **Starter, Mid and Late kits are now really different, and fitted to you.**
+  - **Starter:** from what you have. Boosters already in your bag are used first (they cost you nothing now), the rest only from shop gold and within the gold you carry.
+  - **Mid:** the most extra training per gold. If that's the same as Starter, Mid steps up to the best-value kit that trains at least a quarter more.
+  - **Late:** the biggest jump one booster cooldown holds.
+  - Boosters you own are never put on the shopping list in any kit. Each button now shows the gold still to spend (for example *buy 4,800g*).
+- **Fix: gathering was valued far too low.** A gather gives 1–3 of the main material (2 on average) and a 25% chance of a bonus material (+0.5% per Luck rank), as the wiki says. NullTools counted only one main material and no bonus, so *Best gathering* and the gathering table looked much worse next to hunting than they are.
+- **Fix: big gold amounts in the fight log turned into "loot".** Since 13 Dec the game writes amounts of 10,000 and up as *11.7k g*. Those showed up as items in Log › Loot collected and were missing from your gold. Fights you already have are repaired by themselves.
+- **Fix: item values on the Marketplace and in Library › Items could be far too high.** Since 9 Dec the Marketplace shows *Merchants pay* instead of the shop value, so NullTools lost the shop value of every item. Without it the merchant price and the limits that keep thin market prices honest stopped working. It reads *Merchants pay* now; values correct themselves the next time the Marketplace is read (within 30 minutes, or open it once).
+- Monster gold ranges and gold on hand also read the new *12.5k g* style.
+
 ## 0.48.0
 - **Quick undercut on My market.** On Marketplace › My market, every listing where *Someone else asks* less now gets a small **↓ 2,944g** button. Press it and NullTools fills in a price 1g under theirs.
   - **↓ Undercut all** next to *Save all changes* does it for every listing at once.

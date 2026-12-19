@@ -46,6 +46,7 @@
   });
   C.icons = normIcons(load(KEYS.icons));
   C.fights = load(KEYS.fights, {});
+  if (NT.repairFights?.(C.fights)) save(KEYS.fights, C.fights);   // gold read as loot before 0.49 ("11.7k g")
   Object.assign(ui, { x: 20, y: 120, min: false, closed: false, tab: 'meters', subs: {}, back: '', w: 400, h: 0, scale: 1, opacity: 1, dock: 'free', hidden: [], hotkey: true,
     theme: 'brass', accent: 'theme', hfont: 'cinzel', bfont: 'inter', density: 'comfort', corners: 'round', icons: 'nullvald' }, load(KEYS.ui, {}));
   if (ui.w < 340) ui.w = 340;

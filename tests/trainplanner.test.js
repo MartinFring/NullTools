@@ -74,3 +74,18 @@ test('kit presets: when Mid equals Starter it says so (the Mid button then picks
   const mid = ps.find((p) => p.key === 'mid');
   assert.equal(mid.same, 'Starter kit');
 });
+test('kit presets: Starter uses what you own and fits your gold, Mid steps up, Late is biggest (ansjo, 19 Dec 2026)', () => {
+  const shop = (name, effect, price, cd, needs = []) => ({ name, effect, price: `${price}g`, stats: [`+${cd} booster cooldown`], needs });
+  const recipes = [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Heartwood Tonic', '+50 energy', 1500, '2 h', [{ name: 'Heartwood', qty: 2 }]),
+    shop('Honey Cake', '+25 focus', 200, '30 min'), shop('Sugared Plums', '+50 focus', 480, '30 min', [{ name: 'Wild Honeycomb', qty: 1 }]),
+    shop('Candied Figs', '+75 focus', 900, '30 min', [{ name: 'Wild Blueberries', qty: 1 }])];
+  const ctx = { recipes, skills: {}, level: 20, boons: { ranks: {} }, snap: {}, valueOf: () => 80 };
+  const ps = P.kitPresets(ctx, { have: { 'Sugared Plums': 10, 'Candied Figs': 7 }, gold: 1677, en: { cur: 200, max: 200 }, fo: { cur: 400, max: 400 } });
+  const [st, mid, late] = ps;
+  assert.ok(st.kit.items.some((p) => p.name === 'Sugared Plums' && p.ownN > 0), 'Starter uses the plums you own');
+  assert.ok(st.kit.toBuyGold <= 1677, `Starter fits your gold (${st.kit.toBuyGold})`);
+  assert.ok(!st.kit.items.some((p) => p.name === 'Heartwood Tonic'), 'Starter buys nothing that needs materials');
+  assert.ok(mid.kit.extra >= st.kit.extra * 1.25 && !mid.same, 'Mid is a real step up');
+  assert.ok(late.kit.extra >= mid.kit.extra);
+  assert.equal(new Set(ps.map((p) => p.kit.items.map((x) => x.name + x.n).join())).size, 3);
+});
