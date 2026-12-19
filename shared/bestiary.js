@@ -87,5 +87,19 @@
   }
   const travelMin = (region) => { const w = TRAVEL_MIN[region]; return w ? Math.max(1, Math.round(w * SPEED)) : w; };
   const travelSpeed = () => SPEED;
-  g.NT_BESTIARY = { REGIONS, TRAVEL_MIN, travelFactor, setTravel, travelMin, travelSpeed, NODE, MONSTERS, GATHER, regionByName, findMonster, findMaterial, norm };
+  // "6 min 48s" like the game, or "8 min" on foot
+  function travelLabel(region) {
+    const w = TRAVEL_MIN[region]; if (!w) return '';
+    const s = Math.round(w * SPEED * 60), m = Math.floor(s / 60), r = s % 60;
+    return r && SPEED < 1 ? `${m} min ${r}s` : `${Math.round(s / 60)} min`;
+  }
+  // "Return to Nullvald · 6 min 48s" on a hunting ground: the real time back to the city -> factor
+  function factorFromReturn(text, node) {
+    const name = Object.keys(NODE).find((k) => NODE[k] === node), w = TRAVEL_MIN[name];
+    const m = String(text || '').match(/Return to Nullvald\D{0,6}?(\d+)\s*min(?:\s*(\d+)\s*s)?/i);
+    if (!m || !w) return null;
+    const f = (+m[1] + (+m[2] || 0) / 60) / w;
+    return f > 0.2 && f <= 1.02 ? Math.round(Math.min(1, f) * 1000) / 1000 : null;
+  }
+  g.NT_BESTIARY = { REGIONS, TRAVEL_MIN, travelFactor, setTravel, travelMin, travelSpeed, travelLabel, factorFromReturn, NODE, MONSTERS, GATHER, regionByName, findMonster, findMaterial, norm };
 })(typeof self !== 'undefined' ? self : this);

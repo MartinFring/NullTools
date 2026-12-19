@@ -25,6 +25,9 @@
     if (area !== 'local' || C.dead) return;
     for (const [k, v] of Object.entries(ch)) if (k !== NT.api.KEY) cache[k] = v.newValue;
     if (ch[NT.api.KEY]) { C.apiReset?.(); C.redraw?.(true); }
+    // anything Next up is built from changed (a map read, a fight, gold, where you are): plan again on the next redraw
+    if (ch.nt_travel || ch[KEYS.boons]) self.NT_BESTIARY.setTravel(cache.nt_travel, cache[KEYS.boons]);
+    if (ch[KEYS.mons] || ch.nt_here || ch.nt_travel || ch[KEYS.snap] || ch[KEYS.gold] || ch[KEYS.fights] || ch[KEYS.skills] || ch[KEYS.prices]) C.planCache = null;
     if (ch[KEYS.cfg]) {
       const before = JSON.stringify({ m: C.cfg.mods, w: C.cfg.showWindow });
       C.cfg = mergeCfg(cache[KEYS.cfg]);
@@ -135,6 +138,7 @@
     const hereNode = document.querySelector('.map-node.here[data-node]')?.dataset.node;   // where you are (map on Hunting Grounds / Gathering)
     if (hereNode) save('nt_here', { node: hereNode, at: Date.now() });
     // standing in the city, the map shows your real journey times (horse + Wayfarer): learn how much quicker than on foot
+    const B_ = () => self.NT_BESTIARY;
     if (hereNode === 'city') {
       const B = self.NT_BESTIARY, shown = {};
       for (const node of Object.values(B.NODE)) {
@@ -144,6 +148,10 @@
       }
       const f = B.travelFactor(shown);
       if (f) { save('nt_travel', { f, at: Date.now() }); B.setTravel({ f }, load(KEYS.boons)); }
+    } else if (hereNode) {
+      // out on a hunting ground: "Return to Nullvald · 6 min 48s" is the real time back to the city
+      const f = B_().factorFromReturn(document.body.innerText, hereNode);
+      if (f) { save('nt_travel', { f, at: Date.now() }); B_().setTravel({ f }, load(KEYS.boons)); }
     }
   });
   // a Travel shortcut opens Hunting Grounds with #nt-go=<place>: mark that place so it's easy to find (you press Travel yourself)

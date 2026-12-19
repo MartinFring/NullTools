@@ -22,3 +22,12 @@ test('nonsense on the map is ignored', () => {
   assert.equal(B.travelFactor({ wildwood: 50 }), null);
   assert.equal(B.travelFactor({}), null);
 });
+test('"Return to Nullvald · 6 min 48s" on Whispering Wildwood gives the real factor', () => {
+  const f = B.factorFromReturn('Whispering Wildwood Monsters Lv 10–32 Return to Nullvald · 6 min 48s Gather here', 'wildwood');
+  assert.equal(f, 0.85);
+  B.setTravel({ f }, null);
+  assert.equal(B.travelLabel('Whispering Wildwood'), '6 min 48s');
+  assert.equal(B.factorFromReturn('no return button here', 'wildwood'), null);
+  B.setTravel(null, null);
+  assert.equal(B.travelLabel('Whispering Wildwood'), '8 min');
+});

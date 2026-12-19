@@ -46,7 +46,7 @@
       rows.push({
         name, level: m.lvl || bm?.level || null, region: bm?.region || m.region || '', courage, win, n: h?.n || 0, useHist,
         goldFight, lootFight, xpFight,
-        gpc: (goldFight + lootFight) / courage, xpc: xpFight / courage,
+        gpc: goldFight / courage, tpc: (goldFight + lootFight) / courage, xpc: xpFight / courage,   // gpc = gold only, like the Hunting Grounds page
         drops: h ? Object.entries(h.drops).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: k, n: v, per: v / h.n })) : [],
         risky: win < 0.6, mission: !!m.mission,
         gap: m.lvl && level ? m.lvl - level : null,
@@ -711,8 +711,9 @@
     const recs = [];
     const add = (r) => recs.push(r);
     // where a monster lives: the hunting ground, its walk time, and a link that opens the map with that place marked
-    const at = (region, mon) => { const node = B.NODE?.[region]; if (!node) return {}; const m = B.travelMin ? B.travelMin(region) : B.TRAVEL_MIN?.[region];
-      return { link: 'hunting-grounds#nt-go=' + node + (mon ? '&nt-m=' + encodeURIComponent(mon) : ''), where: region, walk: m ? `${m} min from the city` : 'no travel time' }; };
+    const at = (region, mon) => { const node = B.NODE?.[region]; if (!node) return {}; const m = B.travelLabel ? B.travelLabel(region) : B.TRAVEL_MIN?.[region] + ' min';
+      const here = ctx.here?.node === node;
+      return { link: 'hunting-grounds#nt-go=' + node + (mon ? '&nt-m=' + encodeURIComponent(mon) : ''), where: region, walk: here ? 'you’re here' : m ? `${m} from the city` : 'no travel time' }; };
     const { snap = {}, gold, inv, cfg = {}, now = Date.now() } = ctx;
     const level = snap.level ?? null;
     const bars = snap.bars || {};
@@ -772,7 +773,7 @@
     } else if (L && L.stale) add({ cat: 'missions', icon: '📜', title: "New day – pick up today's guild missions", why: '8 missions a day, reset at midnight UTC.', link: 'adventurers-guild', score: 75 });
 
     /* 4. hunting */
-    if (bestGold) add({ cat: 'hunt', icon: '💰', title: `Best gold: ${bestGold.name}`, why: `≈ ${bestGold.gpc.toFixed(1)}g per courage${bestGold.lootFight ? ` (incl. ~${Math.round(bestGold.lootFight)}g loot/fight)` : ''} · ${Math.round(bestGold.win * 100)}% win · ${bestGold.courage} courage${bestGold.useHist ? ` · from your ${bestGold.n} fights` : ' · card estimate'}`, link: 'hunting-grounds', score: 65, data: bestGold, ...at(bestGold.region, bestGold.name) });
+    if (bestGold) add({ cat: 'hunt', icon: '💰', title: `Best gold: ${bestGold.name}`, why: `≈ ${bestGold.gpc.toFixed(1)}g per courage${bestGold.lootFight ? ` (+ ~${Math.round(bestGold.lootFight)}g loot per fight)` : ''} · ${Math.round(bestGold.win * 100)}% win · ${bestGold.courage} courage${bestGold.useHist ? ` · from your ${bestGold.n} fights` : ' · card estimate'}`, link: 'hunting-grounds', score: 65, data: bestGold, ...at(bestGold.region, bestGold.name) });
     if (bestXp && bestXp !== bestGold) add({ cat: 'hunt', icon: '⭐', title: `Best XP: ${bestXp.name}`, why: `≈ ${bestXp.xpc.toFixed(2)} XP per courage · ${Math.round(bestXp.win * 100)}% win`, link: 'hunting-grounds', score: 58, data: bestXp, ...at(bestXp.region, bestXp.name) });
     const stretch = hunts.filter((h) => h.win >= 0.35 && h.win < 0.6).sort((a, b) => b.gpc - a.gpc)[0];
     if (stretch && (!bestGold || stretch.gpc > bestGold.gpc * 1.3)) add({ cat: 'hunt', icon: '🎯', title: `Train for ${stretch.name}`, why: `Pays ≈ ${stretch.gpc.toFixed(1)}g/courage (vs ${bestGold ? bestGold.gpc.toFixed(1) : '?'}) but only ~${Math.round(stretch.win * 100)}% win. A few more training sessions should make it your best target.`, link: 'training-hall', score: 45 });
@@ -806,8 +807,8 @@
 
     /* 5. gathering */
     if (bestSpot) {
-      const vsHunt = bestGold ? bestSpot.vpc / bestGold.gpc : null;
-      add({ cat: 'gather', icon: '⛏', title: `Best gathering: ${bestSpot.main} at ${bestSpot.spot}`, why: `≈ ${bestSpot.vpc.toFixed(1)}g per courage (${bestSpot.skill}, ${bestSpot.courage} courage/gather: about 2× ${bestSpot.main} at ~${NT.fmtNum(bestSpot.mainV)}g + a ${Math.round(bestSpot.bonusP * 100)}% chance of ${bestSpot.bonus} at ~${NT.fmtNum(bestSpot.bonusV)}g)${vsHunt ? ` · ${vsHunt >= 1 ? `beats your best hunt (${bestGold.gpc.toFixed(1)}g/courage)` : `hunting pays more (${bestGold.gpc.toFixed(1)}g/courage) – gather for skill levels and recipes`}` : ''}`, link: 'gathering', score: vsHunt && vsHunt >= 1 ? 64 : 48, data: bestSpot });
+      const vsHunt = bestGold ? bestSpot.vpc / bestGold.tpc : null;   // both count what the materials/loot sell for
+      add({ cat: 'gather', icon: '⛏', title: `Best gathering: ${bestSpot.main} at ${bestSpot.spot}`, why: `≈ ${bestSpot.vpc.toFixed(1)}g per courage (${bestSpot.skill}, ${bestSpot.courage} courage/gather: about 2× ${bestSpot.main} at ~${NT.fmtNum(bestSpot.mainV)}g + a ${Math.round(bestSpot.bonusP * 100)}% chance of ${bestSpot.bonus} at ~${NT.fmtNum(bestSpot.bonusV)}g)${vsHunt ? ` · ${vsHunt >= 1 ? `beats your best hunt (${bestGold.tpc.toFixed(1)}g/courage with loot)` : `hunting pays more (${bestGold.tpc.toFixed(1)}g/courage with loot) – gather for skill levels and recipes`}` : ''}`, link: 'gathering', score: vsHunt && vsHunt >= 1 ? 64 : 48, data: bestSpot });
     }
     for (const s of openSpots.filter((x) => x.tracked)) {
       const items = s.needFor.map((n) => `${Math.max(0, tn[n] - (have[n] || 0))}× ${n}`).filter((x) => !/^0×/.test(x));

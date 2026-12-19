@@ -41,3 +41,18 @@ test('one Guild mission left comes first, with what is still needed and where', 
   assert.match(recs[0].why, /7\/8 handed in/);
   assert.equal(recs[0].link, 'gathering');
 });
+test('Best gold = gold per courage only, same as the Hunting Grounds page (loot does not flip it)', () => {
+  // ansjo 2026-12-19: page said Barkskin Troll 284 g/courage best, Next up said Owlbear because loot was added in
+  const fights = {};
+  let id = 0;
+  const add = (monster, gold, loot, n) => { for (let i = 0; i < n; i++) fights[++id] = { id, monster, won: true, gold, xp: 46, items: loot ? [{ name: 'Wisp Lantern', n: 1 }] : [] }; };
+  add('Barkskin Troll', 1704, false, 10);   // 1704 / 6 = 284 g/courage
+  add('Owlbear', 1868, true, 10);           // 1868 / 7 = 266.9 g/courage, + a 500g lantern every fight
+  const monsters = { 'Barkskin Troll': { courage: 6, win: 1, gMin: 1100, gMax: 2300, xp: 46, lvl: 19 }, Owlbear: { courage: 7, win: 1, gMin: 1292, gMax: 2692, xp: 56, lvl: 20 } };
+  const P2 = P.plan({ snap: { level: 20, bars: {} }, monsters, fights, inv: { items: [] }, valueOf: (n) => (n === 'Wisp Lantern' ? 500 : 0),
+    here: { node: 'wildwood' } });
+  const r = P2.recs.find((x) => /^Best gold/.test(x.title));
+  assert.match(r.title, /Barkskin Troll/);
+  assert.match(r.why, /284\.0g per courage/);
+  assert.equal(r.walk, 'you’re here');
+});

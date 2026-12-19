@@ -102,9 +102,9 @@
       out.title = `Save ${gold(target)}${g.label ? ' for ' + g.label : ''}`;
       out.facts.push(left ? `${gold(have)} of ${gold(target)} · ${gold(left)} to go.` : `You have it: ${gold(have)} of ${gold(target)}.`);
       if (left && bestG && cDay) {
-        const day = bestG.gpc * cDay; out.days = left / day;
+        const day = (bestG.tpc ?? bestG.gpc) * cDay; out.days = left / day;
         out.facts.push(`All your courage on ${bestG.name}: ≈ ${gold(day)} a day → about ${days(out.days)}.`);
-        out.steps.push({ k: 'hunt', t: `Hunt ${bestG.name}`, s: `${bestG.gpc.toFixed(1)}g per courage incl. loot, ${Math.round(bestG.win * 100)}% win`, where: bestG.region });
+        out.steps.push({ k: 'hunt', t: `Hunt ${bestG.name}`, s: `${(bestG.tpc ?? bestG.gpc).toFixed(1)}g per courage incl. loot, ${Math.round(bestG.win * 100)}% win`, where: bestG.region });
       } else if (left) out.unknown.push('No gold numbers yet: open Hunting Grounds so NullTools can read the monster cards.');
       if (left) out.steps.push({ k: 'sell', t: 'Sell what you don\'t need', s: 'Items › Sell or keep lists what is safe to sell and where.' });
       if (g.home) { const h = homeBy(g.home); if (h?.upkeep) out.facts.push(`${g.home} costs ${gold(h.upkeep)} upkeep a day after you buy it: keep that much coming in.`); }
