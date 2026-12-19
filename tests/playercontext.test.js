@@ -97,3 +97,26 @@ test('one Player context can be reused: "Next up" does not change it', () => {
   assert.deepStrictEqual(plain(pc), before);
   assert.deepStrictEqual(plain(S.NT.planner.plan(pc).recs.map((r) => r.title)), first);
 });
+
+// the shops sell a sword made from a material the wiki tables don't know
+const SHOPS = () => ({ nt_shops: { at: 7, items: { 9: { id: 9, name: 'Moonlit Blade', shop: 'blacksmith', path: 'shops/blacksmith', price: '900g',
+  needs: [{ name: 'Moonlit Feather', qty: 4 }], stats: [] } } } });
+
+test('the hub\'s full item list knows the materials the shop catalogue in the Player context uses', () => {
+  const S = fresh();
+  const pc = S.NT.playerContext.build(SHOPS());
+  const row = S.NT.items.allItems(null, pc).find((x) => x.name === 'Moonlit Feather');
+  assert.ok(row, 'Moonlit Feather is listed');
+  assert.deepStrictEqual(plain(row.uses.map((u) => u.use)), ['Moonlit Blade']);
+  assert.ok(!S.NT.items.allItems(null, S.NT.playerContext.build({})).some((x) => x.name === 'Moonlit Feather'));
+});
+
+test('the farming list comes from the tracked recipes and owned items in the Player context', () => {
+  const S = fresh();
+  const pc = S.NT.playerContext.build({
+    nt_tracked: { 9: { name: 'Moonlit Blade', qty: 2, needs: [{ name: 'Moonlit Feather', qty: 4 }] } },
+    nt_inventory: { items: [{ name: 'Moonlit Feather', qty: 3 }] },
+  });
+  const farm = S.NT.items.farmList({ have: pc.have, pc });
+  assert.deepStrictEqual(plain(farm.map((f) => [f.name, f.qty, f.have, f.miss, f.for])), [['Moonlit Feather', 8, 3, 5, ['Moonlit Blade']]]);
+});

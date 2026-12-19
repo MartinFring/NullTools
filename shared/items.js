@@ -289,14 +289,14 @@
     return { ...t, keep: qty - sell, sell, reserve: r.all ? qty : r.keep, all: r.all, why: r.why, label };
   }
 
-  // every known item for the full tier list
-  function allItems(inv) {
+  // every known item for the full tier list (`pc` optional: a Player context – its catalogue's uses instead of useCatalog's)
+  function allItems(inv, pc) {
     const names = new Map();
-    for (const u of Object.values(USES)) names.set(norm(u.name), u.name);
+    for (const u of Object.values((isPC(pc) && pc.uses) || USES)) names.set(norm(u.name), u.name);
     for (const gi of Object.values(B.GATHER)) names.set(norm(gi.material), gi.material);
     for (const it of inv?.items || []) if (/materials|loot/i.test(it.category || '') || it.dropFrom) names.set(norm(it.name), it.name);
     const invBy = Object.fromEntries((inv?.items || []).map((i) => [norm(i.name), i]));
-    return [...names.values()].map((name) => ({ name, inv: invBy[norm(name)] || null, ...tierOf(name, invBy[norm(name)]) }));
+    return [...names.values()].map((name) => ({ name, inv: invBy[norm(name)] || null, ...tierOf(name, invBy[norm(name)], isPC(pc) ? pc : undefined) }));
   }
   const isMaterial = (it) => /materials|loot/i.test(it.category || '') || ['resource', 'material'].includes(it.type) || !!it.dropFrom;
 
@@ -483,8 +483,10 @@
     for (const t of Object.values((isPC(pc) ? pc.tracked : TRACKED) || {})) { const left = trackLeft(t, pc); if (left) for (const n of t.needs || []) m[n.name] = (m[n.name] || 0) + n.qty * left; }
     return m;
   }
-  function farmList({ have = {}, skills, level, priceOf } = {}) {
-    const need = trackedNeeds();
+  // `pc` (optional): a Player context – its tracked list instead of what setTracked stored
+  function farmList({ have = {}, skills, level, priceOf, pc } = {}) {
+    const P = isPC(pc) ? pc : undefined, T = (P ? P.tracked : TRACKED) || {};
+    const need = trackedNeeds(P);
     return Object.entries(need).map(([name, qty]) => {
       const h = have[name] || 0, miss = Math.max(0, qty - h);
       const g = B.findMaterial(name), s = sourceOf(name);
@@ -492,7 +494,7 @@
       return { name, qty, have: h, miss, src: s, gather: g, canGather: g ? (lv == null ? null : lv >= g.level) : null, skillLevel: lv,
                canHunt: !g && s.level != null && level != null ? level + 5 >= s.level : null,
                cost: priceOf && miss ? (priceOf(name) || 0) * miss : 0,
-               for: Object.values(TRACKED).filter((t) => (t.needs || []).some((n) => n.name === name)).map((t) => t.name) };
+               for: Object.values(T).filter((t) => (t.needs || []).some((n) => n.name === name)).map((t) => t.name) };
     }).sort((a, b) => (!!b.miss - !!a.miss) || b.miss - a.miss);
   }
 
