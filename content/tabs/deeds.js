@@ -103,8 +103,6 @@
    * =================================================================== */
   const DN = self.NT.deedNudges;
   const seenNow = () => DN.addFights(DN.addDeeds(load(KEYS.deedSeen), load(KEYS.deeds)?.list), Object.values(C.fights || {}));
-  // the bank balance: Player API profile (any number under a key with "bank" in it), else unknown
-  const bankOf = (p) => { let b = null; const walk = (o, d) => { if (!o || typeof o !== 'object' || d > 3) return; for (const [k, v] of Object.entries(o)) { if (b == null && /bank/i.test(k) && typeof v === 'number') b = v; else walk(v, d + 1); } }; walk(p, 0); return b; };
   function deedState() {
     const snap = C.snap || load(KEYS.snap) || {}, home = load(KEYS.home), bank = load('nt_bankgold');
     return { deeds: load(KEYS.deeds)?.list || null, seen: load(KEYS.deedSeen), level: snap.level || 1, pets: load('nt_pets'), home,
@@ -120,7 +118,7 @@
     if (![hunting, consumables, profile].some((a) => a && a.ok)) return;        // no key or offline: page data only, no message
     seen = DN.addApi(seenNow(), { hunting: hunting?.data, consumables: consumables?.data });
     seen.apiAt = Date.now(); save(KEYS.deedSeen, seen);
-    const b = profile?.ok ? bankOf(profile.data) : null; if (b != null) save('nt_bankgold', { g: b, at: Date.now(), src: 'api' });
+    const b = profile?.ok ? DN.bankFromProfile(profile.data) : null; if (b != null) save('nt_bankgold', { g: b, at: Date.now(), src: 'api' });
   }
   function renderDontMiss() {
     if (C.cfg.mods.deeds === false) return '';
@@ -141,7 +139,7 @@
 
   function renderDeedsTab() {
     const groups = deedGroups();
-    if (!groups) return renderDontMiss() + '<div class="empty">Open the Deeds page once (or wait for the hourly check) so NullTools can read your deeds.</div>';
+    if (!groups) return renderDontMiss() || '<div class="empty">Open the Deeds page once (or wait for the hourly check) so NullTools can read your deeds.</div>';
     return renderDontMiss() + self.NT.deeds.renderGroups(groups, { only: ['close', 'quick', 'suited', 'stretch'], limit: { close: 6, quick: 5, suited: 6, stretch: 3 },
       link: (id) => abs('deeds#deed-' + id), icon: abs, compact: true }) +
       `<div class="note">Full planner with every deed on the <a class="lnk" href="${abs('deeds')}">Deeds page</a>.</div>`;

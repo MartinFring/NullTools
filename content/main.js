@@ -65,9 +65,9 @@
   /* deed hints on game pages (shared/deednudges.js): a dot on grounds new for Wanderer; count Use presses for Well Supplied */
   function deedHints() {
     const DN = self.NT.deedNudges, B = self.NT_BESTIARY;
-    if (/^\/(hunting-grounds|gathering)/.test(path)) {
+    if (/^\/hunting-grounds/.test(path)) {
       const c = DN.wandererCandidates(C.deedState());
-      for (const region of c?.left || []) {
+      for (const region of c?.sure ? c.left : []) {   // only when the history is complete: never claim a ground is new when it may not be
         for (const el of document.querySelectorAll(`.map-node[data-node="${B.NODE[region]}"]`)) {
           if (el.querySelector('.nt-dn-dot')) continue;
           const dot = document.createElement('span'); dot.className = 'nt-dn-dot'; dot.title = 'New ground for Wanderer';
@@ -104,11 +104,10 @@
       const stall = open('Stallkeeper'), jack = open('Jack of All Wares');
       const price = form.querySelector('input[name="price"]'), qtyIn = form.querySelector('input[name="qty"]');
       const show = () => {
-        const each = self.NT.parseGold(price?.value || '') || 0, qty = +(qtyIn?.value || 1) || 1;
-        const name = sel.selectedOptions[0]?.dataset.name || '', sold = (load(KEYS.deedSeen) || {}).sold || {};
-        const lines = [];
-        if (stall && each > 0 && each < 1000) lines.push(`Counts for Stallkeeper if a buyer takes ${DN.saleCounts(each, qty).minQty}+`);
-        if (jack && name && !sold[name]) lines.push(`New kind for Jack of All Wares${jack.cur != null ? ` (${jack.cur}/${jack.goal})` : ''}`);
+        const each = self.NT.parseGold(price?.value || '') || 0, qty = +(qtyIn?.value || 1) || 1, opt = sel.selectedOptions[0];
+        const it = (load(KEYS.inventory)?.items || []).find((x) => String(x.id) === String(opt?.value));
+        let listAdvised = false; try { listAdvised = !!(it && C.priceInfo(it.id, it).plan(qty).listQty > 0); } catch (e) { /* no price data: no Jack line */ }
+        const lines = DN.sellHint({ each, qty, name: opt?.dataset.name || '', listAdvised, stall, jack, sold: (load(KEYS.deedSeen) || {}).sold || {} });
         const h = hint(price?.closest('label') || sel, 'nt-dn-sell'); h.textContent = lines.join(' · '); h.style.display = lines.length ? '' : 'none';
       };
       for (const el of [sel, price, qtyIn]) el?.addEventListener('input', show);

@@ -97,8 +97,9 @@ test('cats until 14 pets today', () => {
 });
 test('upkeep warning only when gold is short', () => {
   const home = { upkeepShare: 5000, dueAt: NOW + 3 * 3600e3 };
-  assert.ok(ids(D.list({ deeds: {}, seen: D.emptySeen(), home, gold: { bank: 1000, carried: 2000 } }, NOW)).includes('upkeep'));
-  assert.ok(!ids(D.list({ deeds: {}, seen: D.emptySeen(), home, gold: { bank: 6000, carried: 0 } }, NOW)).includes('upkeep'));
+  const deeds = deedsOf(deed('home', 'Homeowner'));
+  assert.ok(ids(D.list({ deeds, seen: D.emptySeen(), home, gold: { bank: 1000, carried: 2000 } }, NOW)).includes('upkeep'));
+  assert.ok(!ids(D.list({ deeds, seen: D.emptySeen(), home, gold: { bank: 6000, carried: 0 } }, NOW)).includes('upkeep'));
 });
 test('event only while it runs', () => {
   const s = { deeds: {}, seen: D.emptySeen() };
@@ -140,4 +141,33 @@ test('sold items from Marketplace history (real markup)', () => {
     `<td><a href="market?view=1"><img src="x.png" alt="" class="emo"> ${name}</a></td><td class="num">${qty}</td><td>${each}</td><td>1g<div class="muted small">after 1g tax</div></td><td><a class="plink" href="profile/1">X</a></td></tr>`;
   const html = `<table class="table market-history"><thead><tr><th>When</th></tr></thead><tbody>${row('Sold', 'Millpond Pearl', 1, '950g')}${row('Sold', 'Boar Bristle', 2, '600g')}${row('Bought', 'Fey Dust', 5, '1.2k')}</tbody></table>`;
   assert.deepEqual(plain(D.parseSoldHistory(html)), ['Boar Bristle']);
+});
+
+/* ---------- final review fixes ---------- */
+test('nudge links go to real pages', () => {
+  const s = { deeds: deedsOf(deed('grounds', 'Wanderer', { cur: 0, goal: 5 }), deed('boss_kinds', 'Every Crown', { cur: 0, goal: 3 }), deed('first_supplies', 'Well Supplied')), seen: D.emptySeen(), level: 30 };
+  const by = Object.fromEntries(plain(D.list(s, NOW)).map((n) => [n.id, n.link]));
+  assert.equal(by.wanderer, 'hunting-grounds');
+  assert.equal(by.crown, 'hunting-grounds');
+  assert.equal(by.supplied, 'shops/apothecary');
+});
+test('upkeep warning only while a home deed is open', () => {
+  const home = { upkeepShare: 5000, dueAt: NOW + 3 * 3600e3 }, gold = { bank: 0, carried: 0 };
+  const done = deedsOf(deed('home', 'Homeowner', { done: true }), deed('upgrades', 'Home Comforts', { done: true }));
+  assert.ok(!ids(D.list({ deeds: done, seen: D.emptySeen(), home, gold }, NOW)).includes('upkeep'));
+  const openOne = deedsOf(deed('home', 'Homeowner', { done: true }), deed('upgrades', 'Home Comforts'));
+  assert.ok(ids(D.list({ deeds: openOne, seen: D.emptySeen(), home, gold }, NOW)).includes('upkeep'));
+});
+test('sell form hint', () => {
+  const stall = { cur: 3, goal: 10 }, jack = { cur: 4, goal: 10 };
+  assert.deepEqual(plain(D.sellHint({ each: 600, qty: 1, name: 'Bow', listAdvised: true, stall, jack, sold: {} })), ["Under 1,000g in all · won't count for Stallkeeper"]);
+  assert.deepEqual(plain(D.sellHint({ each: 600, qty: 3, name: 'Bow', listAdvised: true, stall, jack, sold: {} })),
+    ['Counts for Stallkeeper if a buyer takes 2+', 'New kind for Jack of All Wares (4/10)']);
+  assert.deepEqual(plain(D.sellHint({ each: 600, qty: 3, name: 'Bow', listAdvised: false, stall: null, jack, sold: {} })), []);   // merchant advice: never nudge to list
+  assert.deepEqual(plain(D.sellHint({ each: 2000, qty: 1, name: 'Bow', listAdvised: true, stall, jack, sold: { Bow: 1 } })), []);
+});
+test('bank balance from the API profile needs a bank gold key', () => {
+  assert.equal(D.bankFromProfile({ data: { gold: { carried: 10, bank: 5000 } } }), 5000);
+  assert.equal(D.bankFromProfile({ data: { bank_slots: 12, gold_bank: 700 } }), 700);
+  assert.equal(D.bankFromProfile({ data: { bank_slots: 12 } }), null);
 });

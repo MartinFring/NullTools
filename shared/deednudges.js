@@ -100,10 +100,10 @@
       if (n < 14) add({ id: 'pet-' + cat, deed: d.name, text: `Pet ${Cat} · ${n}/14 today`, action: 'Home', link: 'home', urgency: 1, until: reset });
     }
     // 3. upkeep (own share) due within a day and not enough gold: a missed payment restarts the 14 days
-    const hm = st.home, gd = st.gold;
-    if (hm && hm.upkeepShare > 0 && hm.dueAt > now && hm.dueAt - now <= DAY && gd) {
+    const hm = st.home, gd = st.gold, homeDeed = open(byName(st.deeds, 'Homeowner')) || open(byName(st.deeds, 'Home Comforts'));
+    if (homeDeed && hm && hm.upkeepShare > 0 && hm.dueAt > now && hm.dueAt - now <= DAY && gd) {
       const have = (gd.bank || 0) + (gd.carried || 0);
-      if (have < hm.upkeepShare) add({ id: 'upkeep', deed: 'Homeowner', text: `Upkeep ${gold(hm.upkeepShare)} due in ${hrs(hm.dueAt - now)} h · you have ${gold(have)}`,
+      if (have < hm.upkeepShare) add({ id: 'upkeep', deed: homeDeed.name, text: `Upkeep ${gold(hm.upkeepShare)} due in ${hrs(hm.dueAt - now)} h · you have ${gold(have)}`,
         action: 'Bank', link: 'bank', urgency: hm.dueAt - now <= 6 * H ? 3 : 2, until: hm.dueAt });
     }
     // 4. deeds you have to keep
@@ -122,7 +122,7 @@
     for (const [id, c, verb] of [['wanderer', wandererCandidates(st), 'Hunt once in'], ['crown', crownCandidates(st), 'Slay']]) {
       if (!c || !c.left.length) continue;
       const p = progress(c.deed, '');
-      add({ id, deed: c.deed.name, link: id === 'wanderer' ? 'hunting' : 'bosses', action: id === 'wanderer' ? 'Map' : 'Bosses',
+      add({ id, deed: c.deed.name, link: 'hunting-grounds', action: 'Map',
         text: c.sure ? `${verb} ${c.left.slice(0, 3).join(' or ')}${c.left.length > 3 ? ' …' : ''} · ${c.deed.name} ${p}`
           : `${c.deed.name} ${p} · one of these is new to you: ${names(c.left)}` });
     }
@@ -131,7 +131,7 @@
     if (open(ws)) {
       const left = Object.keys(KINDS).filter((k) => !seen.kinds[k]);
       const a = { draught: 'a healing draught', salve: 'a salve', ale: 'an ale', tonic: 'a tonic', sweet: 'a sweet' };
-      if (left.length) add({ id: 'supplied', deed: ws.name, text: `Still to try: ${left.map((k) => a[k]).join(', ')} · Well Supplied`, action: 'Shop', link: 'shops' });
+      if (left.length) add({ id: 'supplied', deed: ws.name, text: `Still to try: ${left.map((k) => a[k]).join(', ')} · Well Supplied`, action: 'Shop', link: 'shops/apothecary' });
     }
     return out.filter((n) => !seen.ignored[n.id]).sort((a, b) => b.urgency - a.urgency);
   }
@@ -172,5 +172,20 @@
     return [...out];
   }
 
-  NT.deedNudges = { saleCounts, parseSoldHistory, parseUpkeep, parseBank, emptySeen, supplyKind, KINDS, addFights, addApi, addDeeds, EVENTS, list, wandererCandidates, crownCandidates };
+  // Sell form line: Stallkeeper (1,000g in all) and Jack of All Wares, the latter only where NullTools already advises listing
+  function sellHint({ each, qty, name, listAdvised, stall, jack, sold }) {
+    const out = [], c = saleCounts(each, qty);
+    if (stall && each > 0 && each < MKT_MIN) out.push(c.counts ? `Counts for Stallkeeper if a buyer takes ${c.minQty}+` : "Under 1,000g in all · won't count for Stallkeeper");
+    if (jack && listAdvised && c.counts && name && !(sold || {})[name]) out.push(`New kind for Jack of All Wares${jack.cur != null ? ` (${jack.cur}/${jack.goal})` : ''}`);
+    return out;
+  }
+  // Player API profile: the bank balance under a key named bank / gold_bank / bank_gold / in_bank (not bank_slots etc.)
+  function bankFromProfile(p) {
+    let b = null;
+    const walk = (o, d) => { if (!o || typeof o !== 'object' || d > 4 || b != null) return;
+      for (const [k, v] of Object.entries(o)) { if (b == null && typeof v === 'number' && /^(bank|gold_?bank|bank_?gold|in_?bank)$/i.test(k)) b = v; else walk(v, d + 1); } };
+    walk(p, 0); return b;
+  }
+
+  NT.deedNudges = { sellHint, bankFromProfile, saleCounts, parseSoldHistory, parseUpkeep, parseBank, emptySeen, supplyKind, KINDS, addFights, addApi, addDeeds, EVENTS, list, wandererCandidates, crownCandidates };
 })(self);
