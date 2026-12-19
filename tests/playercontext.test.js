@@ -120,3 +120,20 @@ test('the farming list comes from the tracked recipes and owned items in the Pla
   const farm = S.NT.items.farmList({ have: pc.have, pc });
   assert.deepStrictEqual(plain(farm.map((f) => [f.name, f.qty, f.have, f.miss, f.for])), [['Moonlit Feather', 8, 3, 5, ['Moonlit Blade']]]);
 });
+
+// the in-game window keeps one Player context over its storage cache, which changes under it
+test('a kept Player context is reused until a key in the key list changes', () => {
+  const S = fresh(), cache = RECORD();
+  const kept = S.NT.playerContext.keep(cache);
+  const first = kept.get();
+  assert.strictEqual(kept.get(), first);
+
+  cache.nt_ui = { theme: 'dark' }; kept.changed(['nt_ui']);
+  assert.strictEqual(kept.get(), first);
+
+  cache.nt_keepall = ['Fieldstone']; kept.changed(['nt_keepall']);
+  const second = kept.get();
+  assert.notStrictEqual(second, first);
+  assert.deepStrictEqual(plain(second.keepAll), ['Fieldstone']);
+  assert.strictEqual(kept.get(), second);
+});

@@ -4,6 +4,9 @@
  *
  *   NT.playerContext.KEYS          storage keys it reads – a change to any other key leaves the Player context as it was
  *   NT.playerContext.build(record) the Player context
+ *   NT.playerContext.keep(record)  one Player context kept over a record that changes in place (the in-game window's
+ *                                  storage cache): get() builds it on first use and then reuses it; changed(keys) says
+ *                                  which keys changed, and only a key in KEYS makes the next get() build it again
  *
  * Advice takes it where it took cfg: NT.planner.plan(pc), NT.items.advise(item, pc), NT.sellPlan(p, inv, pc, qty),
  * NT.sellNow / sellUnit (p, inv, pc), NT.dealFor(p, pc), NT.findDeals(prices, pc), NT.taxRate(pc), NT.marketValue(p, pc),
@@ -63,5 +66,14 @@
     return pc;
   }
 
-  NT.playerContext = { KEYS, build };
+  const OWN = new Set(KEYS);
+  function keep(record) {
+    let pc = null;
+    return {
+      get: () => pc || (pc = build(record)),
+      changed(keys) { for (const k of keys) if (OWN.has(k)) { pc = null; return; } },
+    };
+  }
+
+  NT.playerContext = { KEYS, build, keep };
 })(typeof self !== 'undefined' ? self : this);
