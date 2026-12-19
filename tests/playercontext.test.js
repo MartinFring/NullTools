@@ -88,3 +88,12 @@ test('the Haggler rank counts from the setting or the Boons page, whichever is h
   assert.equal(S.NT.taxRate(pc), 0.03);
   assert.equal(S.NT.sellNow({ name: 'Oak Log', shop: 10, buyOrder: 100 }, null, pc), 97);   // a 100g buy order after 3% tax
 });
+
+test('one Player context can be reused: "Next up" does not change it', () => {
+  const S = fresh();
+  const pc = S.NT.playerContext.build({ ...RECORD(), ...STOCK() });
+  const before = plain(pc);
+  const first = plain(S.NT.planner.plan(pc).recs.map((r) => r.title));
+  assert.deepStrictEqual(plain(pc), before);
+  assert.deepStrictEqual(plain(S.NT.planner.plan(pc).recs.map((r) => r.title)), first);
+});
