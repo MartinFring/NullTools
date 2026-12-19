@@ -4,6 +4,8 @@
 (function (g) {
   'use strict';
   const NT = g.NT, B = g.NT_BESTIARY;
+  // advice takes a Player context (shared/playercontext.js) in place of cfg plus what the setters stored
+  const isPC = (x) => !!(x && x.isPlayerContext);
 
   // [use, kind, materials "Name:qty,…", extra]
   const RECIPES = [
@@ -163,7 +165,21 @@
     if (catalog?.items && catalog.at !== catalogAt && Object.keys(catalog.items).length) { USES = catalogUses(catalog); catalogAt = catalog.at; }
     else if (!catalog && catalogAt) { USES = staticUses(); catalogAt = 0; }
   }
-  const usesOf = (name) => USES[norm(name)]?.uses || [];
+  // the uses index for a catalog, without changing what useCatalog stored (the last one is remembered: catalogs are big)
+  const STATIC_USES = USES; let usesMemo = { at: null, U: null };
+  function usesFor(catalog) {
+    if (!(catalog?.items && Object.keys(catalog.items).length)) return STATIC_USES;
+    if (usesMemo.at !== catalog.at || catalog.at == null) usesMemo = { at: catalog.at, U: catalogUses(catalog) };
+    return usesMemo.U;
+  }
+  const usesOf = (name, pc) => ((isPC(pc) ? pc.uses : USES) || USES)[norm(name)]?.uses || [];
+  // the wiki recipes in the shop catalog's shape – what the planner uses before the shops have been read
+  const wikiRecipes = () => RECIPES.map(([use, kind, mats, note]) => ({
+    id: null, name: use, shopName: kind === 'weapon' ? "Brannoc's Forge" : /focus/.test(EFFECTS[use] || '') ? 'The Honeycomb' : 'Willowmere Apothecary',
+    path: kind === 'weapon' ? 'shops/blacksmith' : /focus/.test(EFFECTS[use] || '') ? 'shops/confectioner' : 'shops/apothecary',
+    icon: null, desc: '', stats: [], effect: EFFECTS[use] || '', price: note.split(' · ')[0],
+    needs: mats.split(',').map((x) => { const [n, q] = x.split(':'); return { name: n, qty: +q }; }),
+  }));
 
   // Where an item comes from (gathered via the bestiary table, else monster loot)
   // wiki: consumables + weapons-and-armour (monster loot used in recipes) -> [where, level]
@@ -193,8 +209,8 @@
   ];
 
   // General tier of an item (independent of what you own)
-  function tierOf(name, invItem) {
-    const uses = usesOf(name);
+  function tierOf(name, invItem, pc) {
+    const uses = usesOf(name, pc);
     const src = sourceOf(name, invItem);
     if (uses.length) {
       const important = uses.some((x) => x.booster || x.kind !== 'consumable') || new Set(uses.map((x) => x.use)).size >= 2;
@@ -206,8 +222,10 @@
   }
 
   // How many to keep
-  function reserveOf(name, invItem, cfg) {
-    const uses = usesOf(name);
+  // by: cfg, or a Player context (its cfg, catalog uses and tracked list)
+  function reserveOf(name, invItem, by) {
+    const pc = isPC(by) ? by : undefined, cfg = pc ? pc.cfg : by;
+    const uses = usesOf(name, pc);
     const src = sourceOf(name, invItem);
     const crafts = 5;   // enough for a few crafts; for more, put the draught on your tracking list (0.39: no longer a setting)
     let keep = 0, all = false; const why = [];
@@ -231,7 +249,7 @@
     }
     if (src.type === 'gathered') { if (keep < 10 && !all) why.push('Guild gathering orders (×10)'); keep = Math.max(keep, 10); }
     else if (src.type === 'loot' && !uses.length) { keep = Math.max(keep, 3); why.push('Guild collections (×3)'); }
-    const tn = trackedNeeds()[name];
+    const tn = trackedNeeds(pc)[name];
     if (tn) { keep = Math.max(keep, tn); why.unshift(`tracked recipes need ${tn}`); }
     return { keep: all ? Infinity : keep, all, why };
   }
@@ -242,13 +260,13 @@
     BANKRES = {};
     for (const e of [...(b?.jump || []), ...(b?.later || [])]) BANKRES[e.name] = (BANKRES[e.name] || 0) + (e.qty || 0);
   }
-  const bankReserved = (name) => BANKRES[name] || 0;
+  const bankReserved = (name, pc) => (isPC(pc) ? pc.bankReserved : BANKRES)[name] || 0;
   const bankJump = (b, name) => (b?.jump || []).find((e) => e.name === name)?.qty || 0;
 
   // "Keep all" the player chose for an item (nt_keepall: list of item names) – every sell advice leaves it alone
   let KEEPALL = new Set();
   function setKeepAll(list) { KEEPALL = new Set(Array.isArray(list) ? list : []); }
-  const keptAll = (name) => KEEPALL.has(name);
+  const keptAll = (name, pc) => (isPC(pc) ? !!pc.kept[name] : KEEPALL.has(name));
   // the new list after switching an item on or off (the caller saves it under KEYS.keepAll)
   function toggleKeepAll(list, name, on) {
     const s = new Set(Array.isArray(list) ? list : []);
@@ -257,12 +275,14 @@
   }
 
   // Personal advice for an inventory row
-  function advise(invItem, cfg) {
-    const t = tierOf(invItem.name, invItem);
-    const r = reserveOf(invItem.name, invItem, cfg);
-    const qty = invItem.qty || 0, banked = bankReserved(invItem.name);
+  // by: cfg (with what the setters stored), or a Player context
+  function advise(invItem, by) {
+    const pc = isPC(by) ? by : undefined;
+    const t = tierOf(invItem.name, invItem, pc);
+    const r = reserveOf(invItem.name, invItem, by);
+    const qty = invItem.qty || 0, banked = bankReserved(invItem.name, pc);
     if (banked) r.why = [`${banked} set aside in your Bank`, ...r.why];
-    if (keptAll(invItem.name)) return { ...t, keep: qty, sell: 0, reserve: qty, all: true, mine: true, why: ['you chose to keep all of these', ...r.why], label: 'Keep all (your choice)' };
+    if (keptAll(invItem.name, pc)) return { ...t, keep: qty, sell: 0, reserve: qty, all: true, mine: true, why: ['you chose to keep all of these', ...r.why], label: 'Keep all (your choice)' };
     if (t.tier === '?') return { ...t, keep: 0, sell: 0, reserve: 0, all: false, unknown: true, why: r.why, label: 'No known use – your call' };
     const sell = Math.max(0, (t.tier === 'C' ? qty : qty - r.keep) - banked);
     const label = t.tier === 'C' ? 'Safe to sell (boss trophy)' : r.all ? 'Keep all (booster)' : !sell ? `Keep all (${r.keep} useful)` : `Keep ${r.keep}, sell ${sell}`;
@@ -450,14 +470,17 @@
   let HAVE = null;
   const setHave = (inv) => { if (!inv?.items) return; HAVE = {}; for (const it of inv.items) HAVE[it.name] = (HAVE[it.name] || 0) + (it.qty || 0); };
   const setTracked = (t, inv) => { TRACKED = t || {}; if (inv) setHave(inv); };
-  const ownedOf = (name) => (HAVE ? HAVE[name] || 0 : 0);
-  const trackLeft = (t) => Math.max(0, (t.qty || 1) - ownedOf(t.name));   // how many you still need
-  const isObtained = (t) => !!HAVE && trackLeft(t) === 0;
-  const openTracked = (T = TRACKED) => Object.values(T || {}).filter((t) => !isObtained(t));
-  function trackedNeeds() {   // material name -> total qty wanted
+  // `pc` (optional): a Player context – its tracked list and owned items instead of what setTracked stored
+  const haveOf = (pc) => (isPC(pc) ? pc.have : HAVE);
+  const ownedOf = (name, pc) => { const H = haveOf(pc); return H ? H[name] || 0 : 0; };
+  const trackLeft = (t, pc) => Math.max(0, (t.qty || 1) - ownedOf(t.name, pc));   // how many you still need
+  const isObtained = (t, pc) => !!haveOf(pc) && trackLeft(t, pc) === 0;
+  // openTracked(pc) with a Player context, or openTracked(list) / openTracked() as before
+  const openTracked = (T = TRACKED) => { const pc = isPC(T) ? T : null; return Object.values((pc ? pc.tracked : T) || {}).filter((t) => !isObtained(t, pc)); };
+  function trackedNeeds(pc) {   // material name -> total qty wanted
     const m = {};
     // only for what you still have to make – an obtained item needs no more materials
-    for (const t of Object.values(TRACKED)) { const left = trackLeft(t); if (left) for (const n of t.needs || []) m[n.name] = (m[n.name] || 0) + n.qty * left; }
+    for (const t of Object.values((isPC(pc) ? pc.tracked : TRACKED) || {})) { const left = trackLeft(t, pc); if (left) for (const n of t.needs || []) m[n.name] = (m[n.name] || 0) + n.qty * left; }
     return m;
   }
   function farmList({ have = {}, skills, level, priceOf } = {}) {
@@ -486,8 +509,9 @@
   }
   const trackedQty = (list, name) => Object.values(list || {}).find((v) => v.name === name)?.qty || 0;
   /* ---------- item tooltip: what it is, what it's for, why it has its grade ---------- */
-  function explain(name, invItem, cfg) {
-    const uses = usesOf(name);
+  function explain(name, invItem, by) {
+    const pc = isPC(by) ? by : undefined;
+    const uses = usesOf(name, pc);
     const src = sourceOf(name, invItem);
     const effect = EFFECTS[name] || (invItem?.desc ? shortEffect(invItem) : '') || '';
     const type = String(invItem?.type || invItem?.category || '').toLowerCase();
@@ -502,7 +526,7 @@
       if (effect) out.tips = tipsOf({ name, desc: invItem?.desc || '', effect, stats: invItem?.stats || [] }).slice(0, 1);
       return out;
     }
-    const t = tierOf(name, invItem);
+    const t = tierOf(name, invItem, pc);
     const T = TIERS.find((x) => x[0] === t.tier);
     Object.assign(out, { tier: t.tier, tierLabel: T[1], tierColor: T[3] });
     const names = (arr) => { const n = [...new Set(arr.map((u) => u.use))]; return n.slice(0, 2).join(', ') + (n.length > 2 ? ` +${n.length - 2} more` : ''); };
@@ -514,9 +538,9 @@
     else if (t.tier === 'B') out.gradeWhy = `No shop recipe uses it, but Guild ${src.type === 'loot' ? 'collections ask for 3' : 'gathering orders ask for 10'}.`;
     else if (t.tier === 'C') out.gradeWhy = 'Boss trophy – made to be sold.';
     else out.gradeWhy = 'No known use yet. It may get one in a later game update, so NullTools gives no sell or keep advice.';
-    if (invItem) { const a = advise(invItem, cfg); out.keep = a.label + (a.why.length ? ` – ${a.why.join('; ')}` : ''); }
+    if (invItem) { const a = advise(invItem, by); out.keep = a.label + (a.why.length ? ` – ${a.why.join('; ')}` : ''); }
     return out;
   }
 
-  NT.items = { setKeepAll, keptAll, toggleKeepAll, setBank, bankReserved, bankJump, explain, setHave, ownedOf, trackLeft, isObtained, openTracked, trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, setTracked, trackedNeeds, farmList, get TRACKED() { return TRACKED; }, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, MEALS, isTrophy, TIERS, useCatalog, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial, get USES() { return USES; } };
+  NT.items = { setKeepAll, keptAll, toggleKeepAll, setBank, bankReserved, bankJump, explain, setHave, ownedOf, trackLeft, isObtained, openTracked, trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, setTracked, trackedNeeds, farmList, get TRACKED() { return TRACKED; }, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, MEALS, isTrophy, TIERS, useCatalog, usesFor, wikiRecipes, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial, get USES() { return USES; } };
 })(typeof self !== 'undefined' ? self : this);

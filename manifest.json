@@ -47,6 +47,7 @@
         "shared/missions.js",
         "shared/items.js",
         "shared/planner.js",
+        "shared/playercontext.js",
         "shared/goals.js",
         "shared/icons.js",
         "shared/itemtip.js",

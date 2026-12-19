@@ -1,0 +1,67 @@
+/* NullTools – Player context: everything NullTools knows about the player that advice depends on, built from one
+ * storage record (what chrome.storage.local.get gives for KEYS). Plain data in, plain data out (plus the lookups the
+ * planner needs); building it never touches the setters' state, so one Player context can be built once and reused.
+ *
+ *   NT.playerContext.KEYS          storage keys it reads – a change to any other key leaves the Player context as it was
+ *   NT.playerContext.build(record) the Player context
+ *
+ * Advice takes it where it took cfg: NT.planner.plan(pc), NT.items.advise(item, pc), NT.sellPlan(p, inv, pc, qty),
+ * NT.sellNow / sellUnit (p, inv, pc), NT.dealFor(p, pc), NT.findDeals(prices, pc), NT.taxRate(pc), NT.marketValue(p, pc),
+ * NT.undercutFor(ask, mine, p, pc), NT_BESTIARY.travelLabel / travelMin (region, pc). */
+(function (g) {
+  'use strict';
+  const NT = g.NT, B = g.NT_BESTIARY;
+  const K = NT.KEYS;
+
+  const KEYS = [K.cfg, K.boons, K.prices, K.inventory, K.shops, 'nt_bank', K.keepAll, K.tracked, K.focusPts, K.snap, K.fights,
+    K.mons, K.gold, K.skills, K.guild, K.train, K.cal, K.goals, 'nt_travel', 'nt_here'];
+
+  function build(record) {
+    const r = record || {};
+    const cfg = NT.mergeCfg(r[K.cfg]);
+    const boons = r[K.boons] || null;
+    const snap = r[K.snap] || {};
+    const inv = r[K.inventory] || null;
+    const catalog = r[K.shops] || null;
+    const prices = r[K.prices] || {};
+
+    // market settings, the Haggler rank from the setting or the synced Boons page (whichever is higher), resolved once
+    const haggler = Math.min(10, Math.max(0, +cfg.haggler || 0, +(boons?.ranks?.haggler || 0)));
+    const market = { cap: cfg.priceCap ?? 3, outlier: cfg.priceOutlier ?? 10, haggler, tax: Math.round(1000 * (0.05 - 0.005 * haggler)) / 1000 };
+
+    // indexes: prices and inventory rows by item name, what you own
+    const priceBy = {}; for (const p of Object.values(prices)) if (p?.name) priceBy[p.name] = p;
+    const invBy = {}, have = inv?.items ? {} : null;
+    for (const it of inv?.items || []) { invBy[it.name] = it; have[it.name] = (have[it.name] || 0) + (it.qty || 0); }
+
+    // Bank: pinned for the next jump and "later" items are set aside (sale is ignored, as before)
+    const bank = r.nt_bank || null, bankReserved = {};
+    for (const e of [...(bank?.jump || []), ...(bank?.later || [])]) bankReserved[e.name] = (bankReserved[e.name] || 0) + (e.qty || 0);
+    const keepAll = Array.isArray(r[K.keepAll]) ? r[K.keepAll].slice() : [];
+    const kept = {}; for (const n of keepAll) kept[n] = true;
+
+    // recipes: the shop catalog, else the wiki recipes (as the hub did)
+    const recipes = catalog?.items && Object.keys(catalog.items).length
+      ? Object.values(catalog.items).map((it) => ({ ...it, effect: NT.items.shortEffect(it) }))
+      : NT.items.wikiRecipes();
+
+    const pc = {
+      isPlayerContext: true,
+      cfg, market, boons, snap, inv, catalog, prices, recipes,
+      gold: r[K.gold]?.g ?? snap.gold ?? null,
+      fights: r[K.fights] || {}, monsters: r[K.mons] || {}, skills: r[K.skills]?.skills || {},
+      guild: r[K.guild] || null, train: r[K.train] || null, cal: r[K.cal] || null, goals: r[K.goals] || null,
+      here: r.nt_here || null, travelSpeed: B.speedOf(r.nt_travel, boons),
+      tracked: r[K.tracked] || {}, have, bank, bankReserved, keepAll, kept,
+      focusPts: NT.planner ? NT.planner.focusPointsOf(r[K.focusPts]) : null,
+      uses: NT.items.usesFor(catalog),
+      priceBy, invBy,
+    };
+    // what selling really brings (no inflated asks), and the best market estimate – the planner's two lookups
+    pc.valueOf = (n) => NT.sellNow(priceBy[n], invBy[n], pc);
+    pc.priceOf = (n) => NT.marketValue(priceBy[n], pc);
+    return pc;
+  }
+
+  NT.playerContext = { KEYS, build };
+})(typeof self !== 'undefined' ? self : this);

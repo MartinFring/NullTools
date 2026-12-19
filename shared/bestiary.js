@@ -80,18 +80,21 @@
     }
     return walk ? Math.round((real / walk) * 1000) / 1000 : null;
   }
-  function setTravel(travel, boons) {
+  // travel speed from the stored map factor (nt_travel) and the Wayfarer rank (nt_boons) – plain data in, a number out
+  function speedOf(travel, boons) {
     const f = travel?.f, wf = boons?.ranks?.wayfarer;
-    SPEED = f > 0.2 && f <= 1 ? f : wf > 0 ? 1 - 0.02 * Math.min(10, wf) : 1;
-    return SPEED;
+    return f > 0.2 && f <= 1 ? f : wf > 0 ? 1 - 0.02 * Math.min(10, wf) : 1;
   }
-  const travelMin = (region) => { const w = TRAVEL_MIN[region]; return w ? Math.max(1, Math.round(w * SPEED)) : w; };
-  const travelSpeed = () => SPEED;
+  function setTravel(travel, boons) { SPEED = speedOf(travel, boons); return SPEED; }
+  // `by` (optional): a Player context or a speed; without it the speed setTravel stored
+  const speedBy = (by) => (typeof by === 'number' ? by : by && by.travelSpeed > 0 ? by.travelSpeed : SPEED);
+  const travelMin = (region, by) => { const w = TRAVEL_MIN[region], sp = speedBy(by); return w ? Math.max(1, Math.round(w * sp)) : w; };
+  const travelSpeed = (by) => speedBy(by);
   // "6 min 48s" like the game, or "8 min" on foot
-  function travelLabel(region) {
+  function travelLabel(region, by) {
     const w = TRAVEL_MIN[region]; if (!w) return '';
-    const s = Math.round(w * SPEED * 60), m = Math.floor(s / 60), r = s % 60;
-    return r && SPEED < 1 ? `${m} min ${r}s` : `${Math.round(s / 60)} min`;
+    const sp = speedBy(by), s = Math.round(w * sp * 60), m = Math.floor(s / 60), r = s % 60;
+    return r && sp < 1 ? `${m} min ${r}s` : `${Math.round(s / 60)} min`;
   }
   // "Return to Nullvald · 6 min 48s" on a hunting ground: the real time back to the city -> factor
   function factorFromReturn(text, node) {
@@ -101,5 +104,5 @@
     const f = (+m[1] + (+m[2] || 0) / 60) / w;
     return f > 0.2 && f <= 1.02 ? Math.round(Math.min(1, f) * 1000) / 1000 : null;
   }
-  g.NT_BESTIARY = { REGIONS, TRAVEL_MIN, travelFactor, setTravel, travelMin, travelSpeed, travelLabel, factorFromReturn, NODE, MONSTERS, GATHER, regionByName, findMonster, findMaterial, norm };
+  g.NT_BESTIARY = { REGIONS, TRAVEL_MIN, travelFactor, speedOf, setTravel, travelMin, travelSpeed, travelLabel, factorFromReturn, NODE, MONSTERS, GATHER, regionByName, findMonster, findMaterial, norm };
 })(typeof self !== 'undefined' ? self : this);

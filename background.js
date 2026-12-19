@@ -3,7 +3,7 @@
  * - shows a number on the toolbar icon
  */
 // Chrome runs this as a service worker (importScripts); Firefox runs it as an event page with the same files listed in its manifest
-if (typeof importScripts === 'function') importScripts('shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/api.js', 'shared/pricebook.js');
+if (typeof importScripts === 'function') importScripts('shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/api.js', 'shared/pricebook.js', 'shared/playercontext.js');
 // toolbar badge / title and window focus are desktop-only extras: never let a missing API (Android) break the rest
 const ACTION = chrome.action || chrome.browserAction;
 const act = (fn, arg) => { try { const r = ACTION?.[fn]?.(arg); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not available here */ } };

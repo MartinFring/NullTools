@@ -1,0 +1,90 @@
+/* Player context: one storage record in, one Player context out, and the advice calculations take it as their input.
+ * Tests go in through the two seams only: a storage-record fixture becomes a Player context, which is given to advice. */
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { load, plain } = require('./load');
+const FILES = ['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/planner.js', 'shared/playercontext.js'];
+const fresh = () => load(FILES);
+
+// a player standing on The Sunken Coast, with a horse (8 min on foot shown as 6 min 48s), whose gold is only in the snapshot
+const RECORD = () => ({
+  nt_snap: { level: 20, gold: 5000, bars: {} },
+  nt_here: { node: 'coast', at: 1 },
+  nt_travel: { f: 0.85, at: 1 },
+  nt_monsters: {
+    'Barkskin Troll': { courage: 6, win: 1, gMin: 1100, gMax: 2300, xp: 10, lvl: 19 },
+    'Giant Shore Crab': { courage: 6, win: 1, gMin: 100, gMax: 200, xp: 90, lvl: 21 },
+  },
+  nt_fights: {},
+  nt_inventory: { items: [] },
+});
+
+test('here, horse travel and gold only in the snapshot all reach "Next up"', () => {
+  const S = fresh();
+  const P = S.NT.planner.plan(S.NT.playerContext.build(RECORD()));
+  assert.match(P.recs[0].title, /^Bank your 5000g/);
+  const gold = P.recs.find((r) => /^Best gold: Barkskin Troll/.test(r.title));
+  assert.equal(gold.walk, '6 min 48s from the city');
+  const xp = P.recs.find((r) => /^Best XP: Giant Shore Crab/.test(r.title));
+  assert.equal(xp.walk, 'you’re here');
+});
+
+// Fieldstone is on keep-all, Rabbit Pelt is set aside in the Bank, Oak Log is neither; all three are cheap enough to flip
+const STOCK = () => {
+  const row = (name) => ({ name, qty: 22, category: 'Materials', tradable: true });
+  const price = (id, name) => [id, { id, name, shop: 100, cheapest: 5 }];
+  return {
+    nt_inventory: { items: [row('Fieldstone'), row('Rabbit Pelt'), row('Oak Log')] },
+    nt_keepall: ['Fieldstone'],
+    nt_bank: { jump: [], later: [{ name: 'Rabbit Pelt', qty: 22 }] },
+    nt_prices: Object.fromEntries([price('1', 'Fieldstone'), price('2', 'Rabbit Pelt'), price('3', 'Oak Log')]),
+  };
+};
+
+test('an item in the Bank or on keep-all gets no sell advice and no deal', () => {
+  const S = fresh();
+  const pc = S.NT.playerContext.build(STOCK());
+  const sell = Object.fromEntries(pc.inv.items.map((it) => [it.name, S.NT.items.advise(it, pc).sell]));
+  assert.deepStrictEqual(plain(sell), { Fieldstone: 0, 'Rabbit Pelt': 0, 'Oak Log': 12 });
+  assert.deepStrictEqual(plain(S.NT.findDeals(pc.prices, pc).map((d) => d.p.name)), ['Oak Log']);
+});
+
+test('a key outside the key list leaves the Player context as it was; every key in it changes it', () => {
+  const S = fresh(), PC = S.NT.playerContext;
+  const record = { ...RECORD(), ...STOCK(), nt_ui: { look: 'dark' }, nt_missions: { a: 1 }, nt_icons: {}, nt_lastsync: 1 };
+  const base = plain(PC.build(record));
+  for (const k of ['nt_ui', 'nt_missions', 'nt_icons', 'nt_lastsync', 'nt_home']) {
+    assert.ok(!PC.KEYS.includes(k), k);
+    assert.deepStrictEqual(plain(PC.build({ ...record, [k]: { changed: true } })), base, k);
+  }
+  const changed = {
+    nt_cfg: { haggler: 4 }, nt_boons: { ranks: { haggler: 2 } }, nt_prices: {}, nt_inventory: { items: [] },
+    nt_shops: { at: 7, items: { 9: { id: 9, name: 'Honey Cake', needs: [], stats: [], price: '50g', desc: '+100 focus' } } },
+    nt_bank: null, nt_keepall: [], nt_tracked: { x: { name: 'Honey Cake', qty: 1, needs: [] } }, nt_focus_pts: { 150: 1.5 },
+    nt_snap: { level: 21, bars: {} }, nt_fights: { 1: { id: 1, monster: 'Owlbear', won: true } }, nt_monsters: {}, nt_gold: { g: 9 },
+    nt_skills: { skills: { Mining: { level: 3 } } }, nt_guild: { at: 1 }, nt_train: { prog: 1.25 }, nt_cal: { base: 2 },
+    nt_goals: { prio: ['gold'] }, nt_travel: { f: 0.5 }, nt_here: { node: 'wildwood' },
+  };
+  assert.deepStrictEqual([...PC.KEYS].sort(), Object.keys(changed).sort());
+  for (const k of PC.KEYS) assert.notDeepStrictEqual(plain(PC.build({ ...record, [k]: changed[k] })), base, k);
+});
+
+test('building a Player context leaves the setters alone: old callers still get their own advice', () => {
+  const S = fresh();
+  S.NT.playerContext.build({ ...RECORD(), ...STOCK(), nt_boons: { ranks: { haggler: 10, wayfarer: 10 } }, nt_focus_pts: { 150: 2.9 } });
+  const I = S.NT.items, B = S.NT_BESTIARY, P = S.NT.planner;
+  assert.equal(I.advise({ name: 'Fieldstone', qty: 22, category: 'Materials' }, {}).sell, 12);
+  assert.equal(I.bankReserved('Rabbit Pelt'), 0);
+  assert.equal(B.travelLabel('Whispering Wildwood'), '8 min');
+  assert.equal(S.NT.taxRate({}), 0.05);
+  assert.equal(P.focusMult(150).toFixed(3), '1.443');   // the wiki table alone: 1.35 + 50/150 × 0.28
+  assert.deepStrictEqual(plain(I.openTracked()), []);
+});
+
+test('the Haggler rank counts from the setting or the Boons page, whichever is higher, in tax and sell advice', () => {
+  const S = fresh();
+  const pc = S.NT.playerContext.build({ nt_cfg: { haggler: 2 }, nt_boons: { ranks: { haggler: 4 } } });
+  assert.equal(S.NT.taxRate(pc), 0.03);
+  assert.equal(S.NT.sellNow({ name: 'Oak Log', shop: 10, buyOrder: 100 }, null, pc), 97);   // a 100g buy order after 3% tax
+});
