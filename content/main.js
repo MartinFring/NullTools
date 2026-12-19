@@ -113,6 +113,7 @@
   if (C.cfg.mods.items !== false) { safe(shopPage); safe(gatheringPage); }
   safe(lodgingsPage);
   safe(() => C.catsPage?.());
+  if (C.cfg.mods.deeds !== false) C.refreshDeedSeen?.().catch?.((e) => console.warn('[NullTools] deed nudges', e));
   if (C.cfg.mods.compare !== false) C.profilePage?.().catch?.((e) => console.warn('[NullTools] profile', e));
   if (/^\/(inventory|market)/.test(path)) safe(() => markTracked());
   every(10000, () => msg({ type: 'devcheck' }));   // wakes the worker so a new unpacked version is picked up

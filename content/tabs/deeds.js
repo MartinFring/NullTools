@@ -98,13 +98,54 @@
       if (b.dataset.h !== bh) { b.innerHTML = bh; b.dataset.h = bh; }
     }
   }
+  /* =====================================================================
+   *  Don't miss: deed progress you would otherwise lose or miss (shared/deednudges.js)
+   * =================================================================== */
+  const DN = self.NT.deedNudges;
+  const seenNow = () => DN.addFights(DN.addDeeds(load(KEYS.deedSeen), load(KEYS.deeds)?.list), Object.values(C.fights || {}));
+  // the bank balance: Player API profile (any number under a key with "bank" in it), else unknown
+  const bankOf = (p) => { let b = null; const walk = (o, d) => { if (!o || typeof o !== 'object' || d > 3) return; for (const [k, v] of Object.entries(o)) { if (b == null && /bank/i.test(k) && typeof v === 'number') b = v; else walk(v, d + 1); } }; walk(p, 0); return b; };
+  function deedState() {
+    const snap = C.snap || load(KEYS.snap) || {}, home = load(KEYS.home), bank = load('nt_bankgold');
+    return { deeds: load(KEYS.deeds)?.list || null, seen: load(KEYS.deedSeen), level: snap.level || 1, pets: load('nt_pets'), home,
+      guildLive: self.NT.missions.live(load(KEYS.guild), C.fights, load(KEYS.inventory)),
+      gold: bank?.g != null ? { bank: bank.g, carried: load(KEYS.gold)?.g ?? snap.gold ?? 0 } : null };
+  }
+  // on every page: fold the fight log and deeds into the history; supporters: Player API at most once an hour
+  async function refreshDeedSeen() {
+    let seen = seenNow(); save(KEYS.deedSeen, seen);
+    if (Date.now() - (seen.apiAt || 0) < 3600e3) return;
+    const to = new Date().toISOString().slice(0, 10), from = '2026-12-05';
+    const [hunting, consumables, profile] = await Promise.all(['hunting', 'consumables', 'profile'].map((section) => msg({ type: 'api', section, from, to }).catch(() => null)));
+    if (![hunting, consumables, profile].some((a) => a && a.ok)) return;        // no key or offline: page data only, no message
+    seen = DN.addApi(seenNow(), { hunting: hunting?.data, consumables: consumables?.data });
+    seen.apiAt = Date.now(); save(KEYS.deedSeen, seen);
+    const b = profile?.ok ? bankOf(profile.data) : null; if (b != null) save('nt_bankgold', { g: b, at: Date.now(), src: 'api' });
+  }
+  function renderDontMiss() {
+    if (C.cfg.mods.deeds === false) return '';
+    const all = DN.list(deedState());
+    if (!all.length) return '';
+    const open = C.dnOpen, shown = open ? all : all.slice(0, 3);
+    const row = (n) => `<div class="dn-row${n.urgency >= 3 ? ' hot' : ''}"><span class="dn-t">${esc(n.text)}</span>` +
+      (n.link ? `<a class="dn-go" href="${esc(abs(n.link))}">${esc(n.action)}</a>` : '') +
+      `<button type="button" class="dn-x" data-dn-ignore="${esc(n.id)}" title="Ignore" aria-label="Ignore">✕</button></div>`;
+    return `<div class="dn"><div class="dn-h">Don't miss</div>${shown.map(row).join('')}` +
+      (all.length > 3 ? `<button type="button" class="dn-more" data-dn-more>${open ? 'Less' : `${all.length - 3} more`}</button>` : '') + '</div>';
+  }
+  onBody.click.push((e) => {
+    const x = e.target.closest('[data-dn-ignore]');
+    if (x) { const s = load(KEYS.deedSeen) || DN.emptySeen(); s.ignored = { ...(s.ignored || {}), [x.dataset.dnIgnore]: 1 }; save(KEYS.deedSeen, s); C.redraw?.(true); return true; }
+    if (e.target.closest('[data-dn-more]')) { C.dnOpen = !C.dnOpen; C.redraw?.(true); return true; }
+  });
+
   function renderDeedsTab() {
     const groups = deedGroups();
-    if (!groups) return '<div class="empty">Open the Deeds page once (or wait for the hourly check) so NullTools can read your deeds.</div>';
-    return self.NT.deeds.renderGroups(groups, { only: ['close', 'quick', 'suited', 'stretch'], limit: { close: 6, quick: 5, suited: 6, stretch: 3 },
+    if (!groups) return renderDontMiss() + '<div class="empty">Open the Deeds page once (or wait for the hourly check) so NullTools can read your deeds.</div>';
+    return renderDontMiss() + self.NT.deeds.renderGroups(groups, { only: ['close', 'quick', 'suited', 'stretch'], limit: { close: 6, quick: 5, suited: 6, stretch: 3 },
       link: (id) => abs('deeds#deed-' + id), icon: abs, compact: true }) +
       `<div class="note">Full planner with every deed on the <a class="lnk" href="${abs('deeds')}">Deeds page</a>.</div>`;
   }
 
-  Object.assign(C, { deedsPage, renderDeedsPanel, renderDeedsTab });
+  Object.assign(C, { deedsPage, renderDeedsPanel, renderDeedsTab, deedState, refreshDeedSeen });
 })();
