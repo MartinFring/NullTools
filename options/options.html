@@ -128,6 +128,16 @@
     <div class="opt"><label for="ironStomach">Iron stomach Boon rank <small>Boosters and draughts add 3% less cooldown per rank</small></label><input type="number" id="ironStomach" min="0" max="10" data-k="ironStomach"></div>
   </section>
 
+  <section id="api-set">
+    <h3>Player API <small>Supporters only. Shows your real history from the game in Log › Stats</small></h3>
+    <div class="opt" id="apiNone"><label for="apiKey">Your key <small>Make one in the game: Settings → Player API → Make a key. Paste it here, never in a chat.</small></label>
+      <span class="btns"><input type="password" id="apiKey" autocomplete="off" spellcheck="false" placeholder="Paste your key" style="width:170px"><button class="btn" id="apiSave">Save key</button></span></div>
+    <div class="opt" id="apiHave" style="display:none"><label>Key saved <small id="apiMask"></small></label>
+      <span class="btns"><button class="btn" id="apiTest">Test</button><button class="btn" id="apiRemove">Remove key</button></span></div>
+    <div class="opt"><small id="apiMsg" role="status" aria-live="polite"></small></div>
+    <div class="opt"><small>🔒 How NullTools keeps your key: only on this device, in this browser's extension storage (not synced). It is sent only to www.nullvald.com over HTTPS, in a header, never in the web address. It is left out of backups, CSV exports and layout codes, and game pages can't read it. The key can only read your own progress – it can't play. If you think someone has seen it, delete it in the game and make a new one.</small></div>
+  </section>
+
   <section>
     <h3>Data</h3>
     <div class="opt"><label>Stored fights <small id="fightCount"></small></label>
@@ -149,6 +159,7 @@
 <script src="../shared/core.js"></script>
 <script src="../shared/icons.js"></script>
 <script src="../shared/preview.js"></script>
+<script src="../shared/api.js"></script>
 <script src="options.js"></script>
 </body>
 </html>

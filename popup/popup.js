@@ -7,7 +7,7 @@ let data = {};
 let cfg = mergeCfg(null);
 
 async function load() {
-  data = await chrome.storage.local.get(null);
+  data = await chrome.storage.local.get(null); delete data.nts_apikey;   // the Player API key stays out of pages
   cfg = mergeCfg(data[KEYS.cfg]); NT.setMarketOpts(cfg, data[KEYS.boons] || null);
   NT.THEME.applyLookToDocument(data[KEYS.ui]);
   render();

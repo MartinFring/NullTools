@@ -93,7 +93,8 @@ document.getElementById('csv').addEventListener('click', async () => {
   download(`nullvald-fights-${new Date().toISOString().slice(0, 10)}.csv`, rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
 });
 document.getElementById('backup').addEventListener('click', async () => {
-  const all = await chrome.storage.local.get(null);
+  // only nt_ keys: the Player API key (nts_apikey) is never written to a backup file
+  const all = Object.fromEntries(Object.entries(await chrome.storage.local.get(null)).filter(([k]) => k.startsWith('nt_')));
   download(`nulltools-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(all), 'application/json');
 });
 document.getElementById('restore').addEventListener('change', async (e) => {
@@ -111,6 +112,41 @@ document.getElementById('clear').addEventListener('click', async (e) => {
   await chrome.storage.local.clear();
   location.reload();
 });
+
+// Player API key (v0.51): stored only in chrome.storage.local under NT.api.KEY, shown masked, never read back into the field
+const A = NT.api;
+const apiMsg = (t, bad) => { const m = document.getElementById('apiMsg'); m.textContent = t; m.style.color = bad ? '#e07560' : ''; };
+async function showApi() {
+  const key = (await chrome.storage.local.get(A.KEY))[A.KEY];
+  document.getElementById('apiNone').style.display = key ? 'none' : '';   // .opt is display:flex, so [hidden] alone doesn't hide it
+  document.getElementById('apiHave').style.display = key ? '' : 'none';
+  document.getElementById('apiMask').textContent = key ? A.mask(key) + ' · only on this device' : '';
+}
+document.getElementById('apiSave').addEventListener('click', async () => {
+  const f = document.getElementById('apiKey'), k = f.value.trim();
+  f.value = '';
+  if (!A.validKey(k)) { apiMsg("That doesn't look like a key (8–200 letters, digits or signs, no spaces).", true); return; }
+  await chrome.storage.local.set({ [A.KEY]: k });
+  await showApi(); apiMsg('Saved. Testing…'); testApi();
+});
+document.getElementById('apiKey').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('apiSave').click(); });
+async function testApi() {
+  const r = await chrome.runtime.sendMessage({ type: 'api', section: 'profile', force: true }).catch(() => null);
+  if (!r) { apiMsg('No answer from NullTools. Reload the extension and try again.', true); return; }
+  if (!r.ok) { apiMsg(A.errorText(r.error, r.message), true); return; }
+  const top = Object.keys(r.data || {}).slice(0, 12).join(', ');
+  apiMsg(`Works ✓ The game answered${r.data?.updated ? ' (made ' + r.data.updated + ')' : ''}. Fields: ${top}`);
+}
+document.getElementById('apiTest').addEventListener('click', () => { apiMsg('Testing…'); testApi(); });
+document.getElementById('apiRemove').addEventListener('click', async (e) => {
+  const b = e.target;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Click again to remove'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Remove key'; }, 3000); return; }
+  await chrome.storage.local.remove(A.KEY);
+  await chrome.runtime.sendMessage({ type: 'apiForget' }).catch(() => {});
+  delete b.dataset.armed; b.textContent = 'Remove key';
+  await showApi(); apiMsg('Key removed from NullTools. To stop it for good, delete it in the game too.');
+});
+showApi();
 
 init().then(markPreset);
 

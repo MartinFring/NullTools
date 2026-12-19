@@ -128,6 +128,7 @@
   .tp-p{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:12.5px;margin:0 0 6px} .tp-p span{color:#9c8b6c;font-size:11px} .tp-p b{color:#e9dcc4} .tp-p small{flex-basis:100%;color:#b9a888;font-size:11px}
   ul.tpl{list-style:none;margin:4px 0 0;padding:0} ul.tpl li{padding:4px 0;border-bottom:1px solid #3d3020;font-size:12.5px;color:#e9dcc4} ul.tpl li span{color:#9c8b6c}
   ul.tpl li small{display:block;font-size:11px;color:#b9a888} ul.tpl li.best b::before{content:"★ ";color:var(--cc)}
+  details.apic{margin:10px 0 4px;border-top:1px dotted #3a2e20;padding-top:6px} details.apic summary{cursor:pointer;display:flex;gap:8px;align-items:baseline} details.apic .kv{padding-left:8px} details.apic summary::before{content:"▸"} details.apic[open] summary::before{content:"▾"} details.apic summary::-webkit-details-marker{display:none}
   details.tpd{margin:2px 0 4px} details.tpd summary{cursor:pointer;font-size:12.5px;color:#c9b894}
   .h6b{display:inline-flex;align-items:center;gap:2px}
   .fold-b{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border:0;border-radius:11px;background:transparent;color:#9c8b6c;cursor:pointer;font-family:Inter,system-ui,sans-serif;font-variant:normal;font-size:11px}

@@ -78,7 +78,7 @@
         const best = Math.floor(pi.plan(1).each);
         const uses = a.uses.length ? 'Used for: ' + [...new Set(a.uses.map((u) => u.use))].slice(0, 5).join(', ') : tl;
         tierHtml = `<span${self.NT.itemTip.attr(it.name, id)} style="${pillCss};border-color:${tc};color:#1d1712;background:${tc};font-weight:700">${a.tier}</span>` + ((C.ui.tags === false || C.ui.tags === 'nt') ? '' :
-          pill(a.label + (a.sell && best ? ` (~${G(best * a.sell)})` : ''), a.sell ? (a.tier === 'C' ? '#e07560' : '#e0a03a') : '#8fd16f', a.why.length ? 'Keeping for ' + a.why.join('; ') : tl));
+          pill(a.label + (a.sell && best ? ` (~${G(best * a.sell)})` : ''), a.unknown ? '#9c8b6c' : a.sell ? (a.tier === 'C' ? '#e07560' : '#e0a03a') : '#8fd16f', a.unknown ? 'NullTools knows no use for this yet. It may get one later, so no sell or keep advice.' : a.why.length ? 'Keeping for ' + a.why.join('; ') : tl));
       }
       if (mv == null && !(pi.p && (pi.p.cheapest || pi.p.buyOrder))) {
         missing++;

@@ -5,7 +5,7 @@ const $ = (s) => document.querySelector(s);
 let data = {}, cfg = mergeCfg(null);
 NT.itemTip.attach(document, { vars: () => NT.THEME.themeVars(data[KEYS.ui]), items: () => data[KEYS.inventory]?.items || [], cfg: () => cfg, catalog: () => data[KEYS.shops] });
 let view = (location.hash.match(/view=(\w+)/) || [])[1] || 'materials';
-const tierOn = new Set(['S', 'A', 'B', 'C']);
+const tierOn = new Set(['S', 'A', 'B', 'C', '?']);
 let shopOn = 'all';
 const stageOn = new Set(['starter', 'early', 'mid', 'late', 'end']);
 let trackedOnly = false;
@@ -97,7 +97,7 @@ document.addEventListener('toggle', (e) => { const d = e.target; if (d.matches?.
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && view === 'materials' && selItem) { selItem = null; render(); } });
 
 async function load() {
-  data = await chrome.storage.local.get(null);
+  data = await chrome.storage.local.get(null); delete data.nts_apikey;   // the Player API key stays out of pages
   cfg = mergeCfg(data[KEYS.cfg]); NT.setMarketOpts(cfg, data[KEYS.boons] || null);
   NT.THEME.applyLookToDocument(data[KEYS.ui]); drawThemes();
   NT.items.useCatalog(data[KEYS.shops]);

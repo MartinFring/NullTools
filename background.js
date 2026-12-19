@@ -3,7 +3,7 @@
  * - shows a number on the toolbar icon
  */
 // Chrome runs this as a service worker (importScripts); Firefox runs it as an event page with the same files listed in its manifest
-if (typeof importScripts === 'function') importScripts('shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js');
+if (typeof importScripts === 'function') importScripts('shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/api.js');
 // toolbar badge / title and window focus are desktop-only extras: never let a missing API (Android) break the rest
 const ACTION = chrome.action || chrome.browserAction;
 const act = (fn, arg) => { try { const r = ACTION?.[fn]?.(arg); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not available here */ } };
@@ -356,6 +356,44 @@ async function showBig(page, view, sender) {
   else chrome.tabs.create({ url: chrome.runtime.getURL('tierlist/tierlist.html' + (view ? '#view=' + view : '')) });
 }
 
+/* ---------------- Player API (supporters, wiki: player-api) ----------------
+ * The key is read here and nowhere else, and goes only to https://www.nullvald.com/api.php in the Authorization header
+ * (never in the address, no cookies, no redirects). Answers are cached (the game rebuilds them once a minute), and
+ * NullTools keeps itself well under the game's 20 calls a minute. The key is never logged or sent back to a page. */
+let apiCalls = [];
+async function apiCall({ section, from, to, force }) {
+  const A = self.NT.api;
+  if (!A.SECTIONS.includes(section)) return { ok: false, error: 'no_such_section' };
+  const D = /^\d{4}-\d{2}-\d{2}$/;
+  if ((from && !D.test(from)) || (to && !D.test(to))) return { ok: false, error: 'bad_range' };
+  const key = (await get(A.KEY))[A.KEY];
+  if (!A.validKey(key)) return { ok: false, error: 'no_key' };
+  const ck = [section, from || '', to || ''].join('|');
+  const cache = (await get(A.CACHE))[A.CACHE] || {};
+  const hit = cache[ck];
+  if (hit && Date.now() - hit.at < (force ? 60e3 : 15 * 60e3)) return { ok: true, data: hit.data, at: hit.at, cached: true };
+  apiCalls = apiCalls.filter((t) => Date.now() - t < 60e3);
+  if (apiCalls.length >= 10) return hit ? { ok: true, data: hit.data, at: hit.at, cached: true } : { ok: false, error: 'too_many_calls' };
+  apiCalls.push(Date.now());
+  const q = new URLSearchParams({ section });
+  if (from) q.set('from', from);
+  if (to) q.set('to', to);
+  let r, data;
+  try {
+    r = await fetch(A.URL + '?' + q, { headers: { Authorization: 'Bearer ' + key, Accept: 'application/json' },
+      credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+  } catch (e) { return { ok: false, error: 'offline' }; }
+  try { data = await r.json(); } catch (e) { return { ok: false, error: r.ok ? 'bad_answer' : 'http_' + r.status }; }
+  const err = data && typeof data === 'object' && typeof data.error === 'string' ? data.error : (!r.ok ? 'http_' + r.status : null);
+  if (err) return { ok: false, error: err, message: typeof data?.message === 'string' ? data.message.slice(0, 300) : '' };
+  const at = Date.now();
+  cache[ck] = { at, data };
+  const keys = Object.keys(cache).sort((a, b) => cache[b].at - cache[a].at);
+  for (const k of keys.slice(24)) delete cache[k];   // a small cache: the last 24 answers
+  await set({ [A.CACHE]: cache });
+  return { ok: true, data, at };
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.type === 'devcheck') { devCheck(); reply({ ok: true }); return false; }
   (async () => {
@@ -369,6 +407,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     else if (msg.type === 'syncDeeds') { await syncDeeds(true); reply({ ok: true }); }
     else if (msg.type === 'storeDeeds') { await storeDeeds(msg.list); reply({ ok: true }); }
     else if (msg.type === 'syncPrices') { await syncPrices(true); reply({ ok: true }); }
+    else if (msg.type === 'api') { reply(sender.id === chrome.runtime.id ? await apiCall(msg) : { ok: false }); }
+    else if (msg.type === 'apiForget') { await set({ [self.NT.api.CACHE]: {} }); reply({ ok: true }); }
     else reply({ ok: false });
   })();
   return true;

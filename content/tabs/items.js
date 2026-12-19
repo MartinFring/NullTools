@@ -16,15 +16,18 @@
       return { it, a, each, where };
     });
     const sell = rows.filter((r) => r.a.sell).sort((x, y) => y.each * y.a.sell - x.each * x.a.sell);
-    const keep = rows.filter((r) => !r.a.sell);
+    const keep = rows.filter((r) => !r.a.sell && !r.a.unknown);
+    const unknown = rows.filter((r) => r.a.unknown);
     const total = sell.reduce((s, r) => s + r.each * r.a.sell, 0);
     const line = (r, right) => `<div class="kv"><span>${link(itemHref(r.it.name), `<span${self.NT.itemTip.attr(r.it.name, r.it.id)}>` + ic('item', r.it.name, FALLBACK.item) + esc(r.it.name) + '</span>', '')}
       <span class="sub"> ${r.a.tier}</span></span><b>${right}</b></div>`;
     const kBtn = (r, on) => ` <button type="button" class="kab" data-keepall="${esc(r.it.name)}" data-on="${on ? 1 : 0}" title="${on ? 'Keep all of these: NullTools stops suggesting to sell them' : 'You keep all of these. Press to follow NullTools advice again'}">${on ? '✋ Keep all' : '✋ Follow advice'}</button>`;
     let h = `<h6>Safe to sell ≈ ${fmtNum(total)}g</h6>` + (sell.length ? sell.map((r) => line(r, `${r.a.sell}× ${r.each ? '~' + fmtNum(r.each * r.a.sell) + 'g' + (C.ui.tags === false ? '' : ' ' + r.where) : ''}${kBtn(r, true)}`)).join('') : '<div class="empty">Nothing spare right now.</div>');
     h += `<h6>Keep</h6>` + (keep.length ? keep.map((r) => line(r, r.a.mine ? `${r.it.qty} · yours${kBtn(r, false)}` : `${r.it.qty} / ${r.a.reserve}`)).join('') : '<div class="empty">–</div>');
+    if (unknown.length) h += `<h6 title="NullTools knows no use for these yet. The game may give them one later, so there is no sell or keep advice.">No known use – your call</h6>`
+      + unknown.map((r) => line(r, `${r.it.qty}${r.each ? ' · worth ~' + fmtNum(r.each) + 'g each' : ''}${kBtn(r, true)}`)).join('');
     return h + `<div class="row-btns" style="margin-top:8px"><button data-act="tierlist">Open the full tier list</button></div>
-      <div class="note">S always keep · A recipes · B Guild missions · C safe to sell. Change how much to keep in Settings.</div>`;
+      <div class="note">S always keep · A recipes and meals · B Guild missions · C boss trophies, sell · ? no known use yet, no advice. Change how much to keep in Settings.</div>`;
   }
 
   // ✋ Keep all: the player's own "don't sell this" (nt_keepall), with Undo

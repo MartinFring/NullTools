@@ -65,8 +65,8 @@ A full-page companion (opened from the Library button in the window's rail): pla
   - four sections, one per question, in a side rail with badges (along the bottom on a phone):
     - **Now** (what should I do now?): a Next-up card, Shortcuts (your most used pages and one-tap travel to the hunting grounds), status chips and the training line. The four bar tiles are off by default (the game's top bar shows them); turn them on in ✎ Customise
     - **Goals** (what am I working toward?): Plan (the planner), My goals (one main goal with its plan, where gold buys the most training, what you never do, and suggestions you ignored), Tracked (your shopping / tracking list), Guild missions, Deeds
-    - **Items** (what do I do with my stuff?): Bag (inventory & travel pack: pack, unpack, keep packed, named loadouts you can load or pack in one press, foldable categories, a clear warning when you're outside the city), Train Planner (three steps: pick a kit – Starter (from what you own and the gold you carry), Mid (best value, a step up) or Late game (biggest), each showing the gold still to spend, a saved kit or your own – edit it in one list, and see your energy, courage and focus after it, the sessions it gives and when to start; Start jump opens the step-by-step happy jump helper with a quarter-hour timer; set things aside for later or for sale), Sell or keep (press ✋ Keep all on an item you don't want to farm again and no sell advice touches it; the list is in Goals › My goals), Market (what is worth listing, buy orders that beat merchants, and real deals)
-    - **Log** (how am I doing?): Fights (loot log) and Stats (gold, XP and loot per hour, gold per day, best monsters)
+    - **Items** (what do I do with my stuff?): Bag (inventory & travel pack: pack, unpack, keep packed, named loadouts you can load or pack in one press, foldable categories, a clear warning when you're outside the city), Train Planner (three steps: pick a kit – Starter (from what you own and the gold you carry), Mid (best value, a step up) or Late game (biggest), each showing the gold still to spend, a saved kit or your own – edit it in one list, and see your energy, courage and focus after it, the sessions it gives and when to start; Start jump opens the step-by-step happy jump helper with a quarter-hour timer; set things aside for later or for sale), Sell or keep (items NullTools knows no use for get no advice – your call; press ✋ Keep all on an item you don't want to farm again and no sell advice touches it; the list is in Goals › My goals), Market (what is worth listing, buy orders that beat merchants, and real deals)
+    - **Log** (how am I doing?): Fights (loot log) and Stats (gold, XP and loot per hour, gold per day, best monsters, and for supporters the game's own numbers from the Player API)
   - **⋯ on every suggestion:** ignore it (with Undo) or change your goals; the planner, popup and hub all follow your main goal
   - **✎ Customise** (title bar), in four tabs: **Layout** (starter layouts, rename sections and views, section icons, move views between sections, pick the view the window opens on, ↑ ↓ and hide), **Now** (per card options: how many suggestions, which shortcuts, chips on one line, training line or card), **Window** (rail icons/names, badge style, item tags everywhere / only in NullTools / off) and **Share** (layout code). Every change has Undo; the buttons only show while ✎ is on.
   - **⚙ Settings** (bottom of the rail, next to the Library): one settings page for everything – look, window size and position, features, market numbers, backup – opened over the game, with a live preview of what each setting changes
@@ -84,6 +84,16 @@ A full-page companion (opened from the Library button in the window's rail): pla
 - **Quick undercut (Marketplace › My market):** when someone else asks less than you, a ↓ button under the listing fills in a price just under theirs (1g by default, change it in Settings › Market values). **Undercut all** does every listing at once. It only fills in the price field: you still press the game's own **Save all changes**. It never goes below what merchants pay after tax (✋), and warns (⚠) when the other offer is far under what the item really sells for.
 - **Look settings:** eight themes (Nullvald, Midnight, Parchment, Modern dark, Modern light, Forest, Crimson, High contrast), accent colours, five Icons8 icon styles (iOS outline, iOS filled, Colour, Glossy, Pixel), heading and body fonts, density, corners, opacity and an Alt+N hotkey.
 - **Toolbar badge** with the bar of your choice (courage by default).
+
+## Privacy and the Player API key
+
+NullTools keeps everything it reads in your browser's own extension storage. Nothing is sent anywhere except to nullvald.com.
+
+If you're a supporter and add a Player API key (Settings › Player API):
+- the key is stored only on that device, in `chrome.storage.local` (never synced);
+- only the background script reads it, and sends it only to `https://www.nullvald.com/api.php` in the `Authorization` header, never in the address, without cookies;
+- it's left out of backups, CSV exports and layout codes, and game pages can't read it;
+- **Remove key** deletes it. If you think someone has seen it, delete it in the game too and make a new one. Never paste it in a chat or an issue.
 
 ## Install (Chrome / Edge / Brave)
 1. Download this repository (green **Code** button → **Download ZIP**, or `git clone https://github.com/MartinFring/NullTools.git`) and keep the folder somewhere permanent – Chrome loads it from there.

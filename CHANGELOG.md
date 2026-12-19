@@ -2,6 +2,15 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.51.0
+- **Sell or keep: no more guessing on items with no known use.** If NullTools knows no recipe, meal, gear, tool or Guild mission that uses an item, it no longer says *Safe to sell*. The item goes in a new group, **No known use – your call**, with grade **?**. The game may give it a use later, so you decide. ✋ Keep all still works on them.
+  - **Boss trophies** (Grimtusk's Tusk, Heart of Vulcanor and the rest) are still *Safe to sell*: they're made to be sold.
+- **Copper Kettle meals count as a use.** Fish, game and the other meal materials (Pond Perch, Ice Char, Wild Garlic, Saffron…) are now kept for meals, with the meal named in the reason.
+- **Player API for supporters (new).** Supporters can paste their Player API key in **Settings › Player API**. Log › Stats then shows the game's own numbers for the chosen days (experience, gold, hunting, training, gathering) under *From the game*.
+  - **Your key stays safe.** It's kept only on this device, in the browser's extension storage (not synced), and shown as ••••••••1234. It's sent only to www.nullvald.com over HTTPS, in a header. It's never put in backups, CSV exports or layout codes, and game pages can't read it. **Remove key** deletes it from NullTools.
+  - NullTools asks the game at most a few times a minute and remembers answers for 15 minutes (↻ Refresh asks again).
+  - Not a supporter? Nothing changes; one line in Stats tells you about it, and **Hide** removes it.
+
 ## 0.50.0
 - **One Settings, easy to find.** The ⚙ **Settings** button now sits at the bottom of the window's left menu, right above **Library** (in the bottom bar on phones). It opens the one settings page with everything in it: look, window, features, market numbers and backup. The Library's *Settings* opens the same page.
   - The window's size, height, text size, opacity, position and Alt+N are now on that page too, under **Window**, so nothing lives in two places any more. The ⚙ in the title bar is gone.

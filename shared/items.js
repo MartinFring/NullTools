@@ -74,6 +74,28 @@
   const shopFor = (kind, name) => kind === 'weapon' ? 'shops/blacksmith' : kind === 'armour' ? 'shops/armorer'
     : /focus/i.test(EFFECTS[name] || '') ? 'shops/confectioner' : 'shops/apothecary';
 
+  // wiki: meals – The Copper Kettle (11 Dec 2026). Not on the synced shop pages yet, so always added from this table.
+  const MEALS = [
+    ['Perch and Venison Pie', '+6% Strength', 'Pond Perch:2,Venison Haunch:1', 2000], ['Roast Duck and Pike', '+12% Strength', 'Tarn Pike:2,Wild Duck:1', 8000], ['Drake-Bone Stew', '+18% Strength', 'Falls Salmon:2,Drake Bone:1', 15000],
+    ['Crayfish Broth', '+6% Defense', 'Quarry Carp:2,Crayfish:1', 2000], ['Oyster Chowder', '+12% Defense', 'Sea Bass:2,Rock Oyster:1', 8000], ['Caldera Crab Bake', '+18% Defense', 'Steamfin:2,Caldera Crab:1', 15000],
+    ['Trout Skewers', '+6% Accuracy', 'Brook Trout:2,Wild Garlic:1', 2000], ['Saffron Carp', '+12% Accuracy', 'Oasis Carp:2,Saffron:1', 8000], ['Eagle Egg Kedgeree', '+18% Accuracy', 'Falls Salmon:2,Eagle Egg:1', 15000],
+    ['Smoked Carp Strips', '+6% Evasion', 'Quarry Carp:2,Birch Bark Roll:1', 2000], ['Samphire Sea Bass', '+12% Evasion', 'Sea Bass:2,Samphire:1', 8000], ['Char Roe Platter', '+18% Evasion', 'Ice Char:2,Char Roe:1', 15000],
+    ['Oak Gall Paste', '−3% monster Str/Def', 'Oak Gall:2,Pond Perch:1', 2000], ['Leech-Blood Paste', '−6% monster Str/Def', 'Medicinal Leech:2,Mire Eel:1', 8000], ['Frostcap Paste', '−9% monster Str/Def', 'Frostcap Lichen:2,Ice Char:1', 15000],
+    ['Ochre Pepper Pot', '−3% monster Acc/Eva', "Red Ochre:2,Potter's Clay:1", 2000], ['Acacia Smoke Pot', '−6% monster Acc/Eva', 'Acacia Gum:2,Sea Salt:1', 8000], ['Firepepper Flash Pot', '−9% monster Acc/Eva', 'Firepepper:2,Lightning-Struck Wood:1', 15000],
+    ['Honeyed Perch Broth', '+0.5% health each turn', 'Pond Perch:2,Wild Honeycomb:1', 2000], ['Clam and Eel Broth', '+1% health each turn', 'Mire Eel:2,Oasis Clam:1', 8000], ['Silver Eel Consommé', '+1.5% health each turn', 'Silver Eel:2,Falls Salmon:1', 15000],
+    ['Toadstool Venom', 'poison 3% of each hit', 'Forest Mushrooms:2,Flint Nodule:1', 2000], ['Nightcap Venom', 'poison 6% of each hit', 'Nightcap Mushroom:2,Tarn Pike:1', 8000], ['Ember Tusk Venom', 'poison 9% of each hit', 'Ember Resin:2,Cinder Boar Tusk:1', 15000],
+  ];
+  function addMeals(add) {
+    for (const [use, effect, mats, price] of MEALS) for (const pair of mats.split(',')) {
+      const [n, q] = pair.split(':');
+      add(n, { use, kind: 'consumable', qty: +q, effect: effect + ' · 15 min', meal: true, booster: false, healing: false, shopPath: 'shops', shopName: 'The Copper Kettle', price: price.toLocaleString('en-US') + 'g', productId: null, icon: null });
+    }
+  }
+  // wiki: bosses – trophies exist only to be sold
+  const TROPHIES = new Set(["Grimtusk's Tusk", "Thornmother's Crown", "Saltbones' Cursed Compass", "Greymire's Elixir", "Sand Pharaoh's Death Mask",
+    'Crown of the Grave King', "Frostbeard's Rune Axe", "Skyrend's Storm Feather", 'Heart of Vulcanor'].map((n) => n.toLowerCase()));
+  const isTrophy = (name) => TROPHIES.has(String(name || '').toLowerCase());
+
   // uses from the static wiki tables (fallback before the first shop sync)
   function staticUses() {
     const U = {};
@@ -92,6 +114,7 @@
         for (const pair of mats.split(',')) { const [n, q] = pair.split(':'); add(n, { use: `Tier ${tier} ${w} armour set`, kind: 'armour', qty: +q * ARMOUR_GATHER_MULT, effect: `${q} per piece, chest ×2`, shopPath: `shops/armorer?weight=${w}` }); }
       }
     }
+    addMeals(add);
     return U;
   }
 
@@ -131,6 +154,7 @@
                    shopPath: set.path, shopName: first.shopName, productId: first.id, icon: first.icon, price: first.price });
       }
     }
+    if (!items.some((it) => /kettle/i.test(it.shopName || ''))) addMeals(add);
     return U;
   }
 
@@ -162,9 +186,10 @@
 
   const TIERS = [
     ['S', 'Always keep', 'Booster ingredients (sweets, ales, tonics – save them for a training burst) and gear materials', '#f0c060'],
-    ['A', 'Keep for recipes', 'Needed for healing items you buy at the shops', '#8fd16f'],
+    ['A', 'Keep for recipes', 'Needed for healing items or Copper Kettle meals you buy at the shops', '#8fd16f'],
     ['B', 'Keep a few for missions', 'No recipe – but Guild gathering orders (×10) and collections ask for these', '#7fb0ff'],
-    ['C', 'Safe to sell', 'No known use – sell on the Marketplace or to merchants', '#e07560'],
+    ['C', 'Safe to sell', 'Boss trophies – made to be sold', '#e07560'],
+    ['?', 'No known use', 'NullTools knows no use for it yet. It may get one in a later update, so no advice – your call', '#9c8b6c'],
   ];
 
   // General tier of an item (independent of what you own)
@@ -175,8 +200,9 @@
       const important = uses.some((x) => x.booster || x.kind !== 'consumable') || new Set(uses.map((x) => x.use)).size >= 2;
       return { tier: important ? 'S' : 'A', uses, src };
     }
+    if (isTrophy(name)) return { tier: 'C', uses, src, trophy: true };
     if (src.type === 'gathered' || src.type === 'loot') return { tier: 'B', uses, src };
-    return { tier: 'C', uses, src };
+    return { tier: '?', uses, src, unknown: true };
   }
 
   // How many to keep
@@ -196,7 +222,7 @@
     } else if (boosters.length) {
       keep = Math.max(keep, Math.max(...boosters.map((x) => x.qty)) * crafts); why.push(`${crafts} × ${boosters[0].use}`);
     }
-    const healing = uses.filter((x) => x.healing);
+    const healing = uses.filter((x) => x.healing || x.meal);
     if (healing.length) { keep = Math.max(keep, Math.max(...healing.map((x) => x.qty)) * crafts); why.push(`${crafts} × ${healing[0].use}`); }
     const gear = uses.filter((x) => x.kind !== 'consumable');
     if (gear.length) {
@@ -237,8 +263,9 @@
     const qty = invItem.qty || 0, banked = bankReserved(invItem.name);
     if (banked) r.why = [`${banked} set aside in your Bank`, ...r.why];
     if (keptAll(invItem.name)) return { ...t, keep: qty, sell: 0, reserve: qty, all: true, mine: true, why: ['you chose to keep all of these', ...r.why], label: 'Keep all (your choice)' };
+    if (t.tier === '?') return { ...t, keep: 0, sell: 0, reserve: 0, all: false, unknown: true, why: r.why, label: 'No known use – your call' };
     const sell = Math.max(0, (t.tier === 'C' ? qty : qty - r.keep) - banked);
-    const label = t.tier === 'C' ? 'Safe to sell' : r.all ? 'Keep all (booster)' : !sell ? `Keep all (${r.keep} useful)` : `Keep ${r.keep}, sell ${sell}`;
+    const label = t.tier === 'C' ? 'Safe to sell (boss trophy)' : r.all ? 'Keep all (booster)' : !sell ? `Keep all (${r.keep} useful)` : `Keep ${r.keep}, sell ${sell}`;
     return { ...t, keep: qty - sell, sell, reserve: r.all ? qty : r.keep, all: r.all, why: r.why, label };
   }
 
@@ -483,12 +510,13 @@
     if (t.tier === 'S') out.gradeWhy = boost.length ? `Goes into boosters (${names(boost)}) – worth saving for a training jump.`
       : gear.length ? `Needed for ${gear.some((u) => u.kind === 'tool') ? 'tool upgrades' : 'gear'} (${names(gear)}).`
       : `Used in ${seen.size} different recipes.`;
-    else if (t.tier === 'A') out.gradeWhy = `Used for healing items (${names(uses)}).`;
+    else if (t.tier === 'A') out.gradeWhy = uses.some((u) => u.meal) ? `Used for Copper Kettle meals (${names(uses)}).` : `Used for healing items (${names(uses)}).`;
     else if (t.tier === 'B') out.gradeWhy = `No shop recipe uses it, but Guild ${src.type === 'loot' ? 'collections ask for 3' : 'gathering orders ask for 10'}.`;
-    else out.gradeWhy = 'No known use – fine to sell.';
+    else if (t.tier === 'C') out.gradeWhy = 'Boss trophy – made to be sold.';
+    else out.gradeWhy = 'No known use yet. It may get one in a later game update, so NullTools gives no sell or keep advice.';
     if (invItem) { const a = advise(invItem, cfg); out.keep = a.label + (a.why.length ? ` – ${a.why.join('; ')}` : ''); }
     return out;
   }
 
-  NT.items = { setKeepAll, keptAll, toggleKeepAll, setBank, bankReserved, bankJump, explain, setHave, ownedOf, trackLeft, isObtained, openTracked, trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, setTracked, trackedNeeds, farmList, get TRACKED() { return TRACKED; }, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, TIERS, useCatalog, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial, get USES() { return USES; } };
+  NT.items = { setKeepAll, keptAll, toggleKeepAll, setBank, bankReserved, bankJump, explain, setHave, ownedOf, trackLeft, isObtained, openTracked, trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, setTracked, trackedNeeds, farmList, get TRACKED() { return TRACKED; }, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, MEALS, isTrophy, TIERS, useCatalog, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial, get USES() { return USES; } };
 })(typeof self !== 'undefined' ? self : this);

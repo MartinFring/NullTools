@@ -14,7 +14,7 @@
           mergeFightsFromPage } = C;
 
   /* ---------------- storage (sync cache over chrome.storage.local) ---------------- */
-  Object.assign(cache, await chrome.storage.local.get(null));
+  Object.assign(cache, NT.api.strip(await chrome.storage.local.get(null)));   // never keep the Player API key here
   C.cfg = mergeCfg(cache[KEYS.cfg]);
   self.NT.items.setTracked(cache[KEYS.tracked], cache[KEYS.inventory]);   // so badges know what you already own from the first paint
   self.NT.items.setKeepAll(cache[KEYS.keepAll]);   // items the player chose to keep all of
@@ -22,7 +22,8 @@
   self.NT.setMarketOpts(C.cfg, cache[KEYS.boons] || null);
   chrome.storage.onChanged.addListener((ch, area) => {
     if (area !== 'local' || C.dead) return;
-    for (const [k, v] of Object.entries(ch)) cache[k] = v.newValue;
+    for (const [k, v] of Object.entries(ch)) if (k !== NT.api.KEY) cache[k] = v.newValue;
+    if (ch[NT.api.KEY]) { C.apiReset?.(); C.redraw?.(true); }
     if (ch[KEYS.cfg]) {
       const before = JSON.stringify({ m: C.cfg.mods, w: C.cfg.showWindow });
       C.cfg = mergeCfg(cache[KEYS.cfg]);
