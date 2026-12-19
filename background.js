@@ -112,10 +112,11 @@ async function syncPrices(force) {
   if (priceSyncing || (!force && (!cfg.market || !cfg.priceSync))) return;
   priceSyncing = true;
   try {
-    const data = await get([KEYS.prices, KEYS.inventory, KEYS.marketAt, KEYS.boons]);
-    NT.setMarketOpts(cfg, data[KEYS.boons] || null);
-    let prices = data[KEYS.prices] || {};
-    let inv = data[KEYS.inventory];
+    // the Player context from storage: market settings, Haggler tax, Bank and keep-all for the deal scan below
+    const data = await get([...NT.playerContext.KEYS, KEYS.marketAt]);
+    const pc = NT.playerContext.build(data);
+    let prices = pc.prices;
+    let inv = pc.inv;
     // 1) Marketplace list – cheapest ask, shop value and buy orders for every listed item (every 30 min)
     let listRead = false;
     if (force || Date.now() - (data[KEYS.marketAt] || 0) > 30 * 60000) {
@@ -137,23 +138,9 @@ async function syncPrices(force) {
       prices = await priceBook.apply(reading);
     }
     // 4) deals on items you don't own: right after each Marketplace read, check a few item pages so the fair price
-    //    behind a deal is real – new cheaper offers first, then items never checked, then the oldest
-    const scanN = Math.max(0, Math.min(20, +(cfg.dealScan ?? 6)));
-    if (listRead && scanN) {
-      const ownIds = new Set(owned.map((i) => i.id)), t = Date.now();
-      const rank = (p) => {
-        const age = t - (p.viewAt || 0);
-        if (age < 30 * 60000 || NT.PriceBook.retrying(p, t)) return null;                // just checked, or backed off
-        const mer = NT.merchantPrice(p); if (mer && p.cheapest < mer) return null;        // certain profit: no sales needed
-        const fair = p.viewAt ? NT.assessMarket(p)?.fair : null;
-        if (fair && p.cheapest <= fair * (1 - (cfg.dealPct || 20) / 100)) return 0;        // looks like a deal: confirm it
-        if (p.viewCheapest && p.cheapest < p.viewCheapest) return 1;                       // a cheaper offer since we last looked
-        if (!p.viewAt) return 2;
-        return age > 24 * 3600000 ? 3 : null;
-      };
-      const cand = Object.entries(prices).filter(([id, p]) => p?.cheapest && p.name && !ownIds.has(id))
-        .map(([id, p]) => ({ id, p, r: rank(p) })).filter((x) => x.r != null)
-        .sort((x, y) => x.r - y.r || (x.p.viewAt || 0) - (y.p.viewAt || 0)).slice(0, scanN);
+    //    behind a deal is real (never an item in the Bank or on keep-all: those are not for sale)
+    if (listRead) {
+      const cand = NT.PriceBook.dealScan(prices, pc, owned.map((i) => i.id));
       let k = 0;
       for (const { id, p } of cand) {
         await setStatus('prices', `Looking for deals… ${++k}/${cand.length} (${p.name})`);

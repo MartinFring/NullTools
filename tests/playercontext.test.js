@@ -50,6 +50,29 @@ test('an item in the Bank or on keep-all gets no sell advice and no deal', () =>
   assert.deepStrictEqual(plain(S.NT.findDeals(pc.prices, pc).map((d) => d.p.name)), ['Oak Log']);
 });
 
+// The background's deal scan: which item pages it reads after a Marketplace read, so a deal it suggests rests on real sales
+const SCAN = () => {
+  const price = (id, name, extra) => [id, { id, name, shop: 100, cheapest: 50, ...extra }];
+  return {
+    nt_cfg: { dealScan: 6 },
+    nt_inventory: { items: [{ id: '4', name: 'Iron Ore', qty: 3, tradable: true }] },
+    nt_keepall: ['Fieldstone'],
+    nt_bank: { jump: [{ name: 'Rabbit Pelt', qty: 2 }], later: [] },
+    nt_prices: Object.fromEntries([
+      price('1', 'Fieldstone'), price('2', 'Rabbit Pelt'), price('3', 'Oak Log'), price('4', 'Iron Ore'),
+      price('5', 'Copper Ore', { viewAt: 1, viewCheapest: 60 }),   // a cheaper offer since it was last read
+      price('6', 'Ash Log', { cheapest: 10 }),                     // under what merchants pay: certain profit, no need to read
+    ]),
+  };
+};
+
+test('the deal scan never reads an item in the Bank or on keep-all, nor one you own', () => {
+  const S = load([...FILES, 'shared/pricebook.js']);
+  const pc = S.NT.playerContext.build(SCAN());
+  const own = pc.inv.items.map((it) => it.id);
+  assert.deepStrictEqual(plain(S.NT.PriceBook.dealScan(pc.prices, pc, own).map((x) => x.p.name)), ['Copper Ore', 'Oak Log']);
+});
+
 test('a key outside the key list leaves the Player context as it was; every key in it changes it', () => {
   const S = fresh(), PC = S.NT.playerContext;
   const record = { ...RECORD(), ...STOCK(), nt_ui: { look: 'dark' }, nt_missions: { a: 1 }, nt_icons: {}, nt_lastsync: 1 };
