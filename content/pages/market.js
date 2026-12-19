@@ -2,13 +2,10 @@
 (function () {
   'use strict';
   const NT = self.NT, C = NT.content;
-  const { KEYS, abs, esc, marketValue, merchantPrice, parseInventory, parseMarketList, parseMarketView, taxRate } = NT;
+  const { KEYS, abs, esc, marketValue, merchantPrice, parseInventory, taxRate } = NT;
   const { $, $$, G, load, msg, path, save } = C;
 
   const prices = () => load(KEYS.prices, {});
-  function savePrice(id, obj) {
-    const p = prices(); p[id] = Object.assign(p[id] || { id }, obj); save(KEYS.prices, p);
-  }
   // learn from the page we are on (free – no extra requests)
   function learnMarket() {
     const html = document.documentElement.outerHTML;
@@ -17,15 +14,10 @@
       const items = parseInventory(html);
       if (items.length) save(KEYS.inventory, { at: Date.now(), items });
     }
+    // the background is the only writer of the Price book: send it what this page shows; the helpers redraw when it lands
     if (/^\/market/.test(path)) {
-      const view = new URLSearchParams(location.search).get('view');
-      if (view) { const p = prices(); const m = self.NT.mergeMarketView(p[view] || { id: view }, parseMarketView(html)); p[view] = Object.assign(m, { viewAt: Date.now(), viewCheapest: m.cheapest ?? null }); save(KEYS.prices, p); }
-      else if (!location.search || /^\?(cat|q|type)=/.test(location.search)) {
-        const list = parseMarketList(html);
-        const p = prices();
-        for (const [id, v] of Object.entries(list)) p[id] = Object.assign(p[id] || {}, v, { listAt: Date.now() });
-        save(KEYS.prices, p);
-      }
+      const reading = NT.PriceBook.pageReading(location.search, html);
+      if (reading) msg({ type: 'priceReading', reading });
     }
   }
   function priceInfo(id, inv) {

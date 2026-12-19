@@ -400,6 +400,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     else if (msg.type === 'syncDeeds') { await syncDeeds(true); reply({ ok: true }); }
     else if (msg.type === 'storeDeeds') { await storeDeeds(msg.list); reply({ ok: true }); }
     else if (msg.type === 'syncPrices') { await syncPrices(true); reply({ ok: true }); }
+    // what the Marketplace page the player is on shows (PriceBook.pageReading): a List read or a View read, queued with the sync's own
+    else if (msg.type === 'priceReading') { const t = msg.reading?.type; if (sender.id === chrome.runtime.id && (t === 'list' || t === 'view')) await priceBook.apply(msg.reading); reply({ ok: true }); }
     else if (msg.type === 'api') { reply(sender.id === chrome.runtime.id ? await apiCall(msg) : { ok: false }); }
     else if (msg.type === 'apiForget') { await set({ [self.NT.api.CACHE]: {} }); reply({ ok: true }); }
     else reply({ ok: false });

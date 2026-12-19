@@ -2,6 +2,13 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.53.1
+Fixes for prices that went missing or stayed when they shouldn't.
+- **Fix: prices you just saw on the Marketplace could be lost.** When a background price check finished at the same time as you opened a Marketplace page, one of them could overwrite the other, so NullTools showed an older price or none at all. Every price NullTools learns, from your page or from the background, is now saved one after the other, so none is lost and deals are built on the latest prices.
+- **Fix: items no longer for sale kept their old cheapest price.** Opening the Marketplace list with no filter now counts as a full check, like the background's: items not listed any more lose their cheapest offer, and NullTools doesn't fetch the list again right away. A category, search or type filter only updates the items it shows and leaves the rest alone.
+- **An item page that can't be read is tried again an hour later**, instead of on every price check, so one broken page doesn't slow down the rest.
+- Your own Marketplace visits still fill in prices when background price sync is off. The market value, merchant price and tax hints on the page update with what it shows a moment after it loads.
+
 ## 0.53.0
 Fixes for wrong numbers.
 - **Fix: Player API numbers in Log › Stats were added up when they shouldn't be.** *Level reached* showed 74 for a level 20 player, and *Strength › end of day* showed 34.9k for 8k strength, because NullTools added each day's value together. Levels and end-of-day stats now show the latest day. Gains, gold, XP and fights are still totals for the chosen days.

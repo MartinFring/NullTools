@@ -110,3 +110,33 @@ test('a reading that fails does not stop the ones after it', async () => {
   await good;
   assert.equal(store.data[PRICES]['42'].viewAt, NOW);
 });
+
+// what the Marketplace page the player is on sends to the background (PriceBook.pageReading(location.search, html))
+test('the unfiltered Marketplace page is a full List read', () => {
+  const r = NT.PriceBook.pageReading('', page('market'));
+  assert.equal(r.type, 'list');
+  assert.equal(r.full, true);
+  assert.equal(r.list['271'].cheapest, 179);
+});
+
+test('a category, search or type filter makes a filtered List read', () => {
+  for (const search of ['?cat=materials', '?q=wasp', '?type=sell', '?cat=materials&page=2', '?q=']) {
+    const r = NT.PriceBook.pageReading(search, page('market'));
+    assert.equal(r.type, 'list', search);
+    assert.equal(r.full, false, search);
+    assert.equal(r.list['271'].cheapest, 179, search);
+  }
+});
+
+test("an item's Marketplace page is a View read of that item", () => {
+  const r = NT.PriceBook.pageReading('?view=271', page('market-view'));
+  assert.equal(r.type, 'view');
+  assert.equal(r.id, '271');
+  assert.equal(r.name, 'Wasp Stinger');
+  assert.equal(r.view.cheapest, 179);
+  assert.equal(r.view.avg7, 152);
+});
+
+test('another Marketplace page (a later page, a tab) gives no reading', () => {
+  for (const search of ['?page=2', '?tab=mine']) assert.equal(NT.PriceBook.pageReading(search, page('market')), null, search);
+});

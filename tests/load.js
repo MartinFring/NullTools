@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, '..');
 const NOW = 1796479200000;
 
 function load(files = ['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js']) {
-  const sandbox = { URL, console };
+  const sandbox = { URL, URLSearchParams, console };
   sandbox.self = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(`Date.now = () => ${NOW};`, sandbox);

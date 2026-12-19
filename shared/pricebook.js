@@ -5,7 +5,9 @@
  *   { type: 'list', full, list }      list = parseMarketList(); full = an unfiltered page (only then are unlisted items cleared)
  *   { type: 'view', id, name, view }  view = parseMarketView() of market?view=id
  *   { type: 'viewFailed', id, name }  the item page could not be read: back off (PriceBook.retrying)
- * Storage is passed in (chrome.storage.local in the background, an in-memory store in tests). Needs core.js. */
+ * Storage is passed in (chrome.storage.local in the background, an in-memory store in tests). Needs core.js.
+ * Content scripts load this file only for PriceBook.pageReading(); they send the reading to the background
+ * ({ type: 'priceReading', reading }) and never write the Price book themselves. */
 (function (g) {
   'use strict';
   const RETRY = 3600e3;   // back-off after a failed View read
@@ -49,5 +51,14 @@
   g.NT = g.NT || {};
   // is this item backed off after a failed View read? (the background skips it until then)
   PriceBook.retrying = (p, t = Date.now()) => !!(p?.retryAt && p.retryAt > t);
+  // the reading a Marketplace page gives, from its location.search and HTML (the page sends it to the background)
+  PriceBook.pageReading = (search, html) => {
+    const q = new URLSearchParams(search || '');
+    const id = q.get('view');
+    if (id) { const view = g.NT.parseMarketView(html); return { type: 'view', id, name: view.name, view }; }
+    const filtered = ['cat', 'q', 'type'].some((k) => q.has(k));
+    if (!filtered && [...q.keys()].length) return null;   // not the list as the background reads it (a later page, a tab): learn nothing
+    return { type: 'list', full: !filtered, list: g.NT.parseMarketList(html) };
+  };
   g.NT.PriceBook = PriceBook;
 })(typeof self !== 'undefined' ? self : this);
