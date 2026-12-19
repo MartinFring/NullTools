@@ -1,9 +1,10 @@
 document.head.insertAdjacentHTML('beforeend', `<style id="nt-cats">${NT.planner.CAT_CSS}</style>`);
 /* NullTools – Items & recipes page: tier list of materials and a recipe overview, everything clickable */
-const { KEYS, mergeCfg, esc, abs, fmtNum, taxRate, marketValue, merchantPrice } = NT;
+const { KEYS, esc, abs, fmtNum, taxRate, merchantPrice } = NT;
 const $ = (s) => document.querySelector(s);
-let data = {}, cfg = mergeCfg(null);
-NT.itemTip.attach(document, { vars: () => NT.THEME.themeVars(data[KEYS.ui]), items: () => data[KEYS.inventory]?.items || [], cfg: () => cfg, catalog: () => data[KEYS.shops] });
+let data = {};
+let pc = NT.playerContext.build({});   // the Player context, built from storage on open and on every change
+NT.itemTip.attach(document, { vars: () => NT.THEME.themeVars(data[KEYS.ui]), items: () => data[KEYS.inventory]?.items || [], cfg: () => pc, catalog: () => data[KEYS.shops] });
 let view = (location.hash.match(/view=(\w+)/) || [])[1] || 'materials';
 const tierOn = new Set(['S', 'A', 'B', 'C', '?']);
 let shopOn = 'all';
@@ -98,10 +99,8 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && view ===
 
 async function load() {
   data = await chrome.storage.local.get(null); delete data.nts_apikey;   // the Player API key stays out of pages
-  cfg = mergeCfg(data[KEYS.cfg]); NT.setMarketOpts(cfg, data[KEYS.boons] || null);
+  pc = NT.playerContext.build(data);
   NT.THEME.applyLookToDocument(data[KEYS.ui]); drawThemes();
-  NT.items.useCatalog(data[KEYS.shops]);
-  NT.items.setTracked(data[KEYS.tracked], data[KEYS.inventory]); NT.items.setBank(data.nt_bank); NT.items.setKeepAll(data[KEYS.keepAll]);
   render();
 }
 chrome.storage.onChanged.addListener(load);
@@ -125,15 +124,11 @@ function stageChips() {
   return NT.items.STAGES.map(([k, l, , d, c]) => `<button data-stage="${k}" class="${stageOn.has(k) ? 'on' : ''}" title="${esc(d)}" style="${stageOn.has(k) ? `border-color:${c};color:${c}` : ''}">${esc(l)}</button>`).join('');
 }
 const stagePill = (st) => `<span class="stg" style="color:${st.color};border-color:${st.color}" title="${esc(st.desc)}${st.level ? ` (needs level ${st.level} sources)` : ''}">${esc(st.label)}</span>`;
-const goldNow = () => data[KEYS.gold]?.g ?? data[KEYS.snap]?.gold ?? null;
+const goldNow = () => pc.gold;
 function haveMap() { const h = {}; for (const it of data[KEYS.inventory]?.items || []) h[it.name] = (h[it.name] || 0) + it.qty; return h; }
 // what a material is worth to you if sold (best of market after tax and merchants)
-function sellValueFn() {
-  const prices = priceByName(), tax = taxRate(cfg), invBy = {};
-  for (const it of data[KEYS.inventory]?.items || []) invBy[it.name] = it;
-  return (name) => NT.sellNow(prices[name], invBy[name], cfg);   // merchants, buy orders, or a market price backed by real trades
-}
-function priceByName() { const m = {}; for (const p of Object.values(data[KEYS.prices] || {})) if (p?.name) m[p.name] = p; return m; }
+const sellValueFn = () => pc.valueOf;   // merchants, buy orders, or a market price backed by real trades
+const priceByName = () => pc.priceBy;
 
 /* ---------- materials view (v0.42: one line per item, details on the side) ---------- */
 let selItem = null, popOpen = null;
@@ -142,19 +137,19 @@ let matRows = [];
 function renderMaterials() {
   const inv = data[KEYS.inventory];
   const prices = priceByName();
-  const tax = taxRate(cfg);
+  const tax = taxRate(pc);
   const q = $('#q').value.trim().toLowerCase();
   const onlyOwn = $('#own').checked;
-  const items = NT.items.allItems(inv).map((x) => {
+  const items = NT.items.allItems(inv, pc).map((x) => {
     const p = prices[x.name];
-    const mv = marketValue(p);
-    return { ...x, p, net: mv != null ? Math.floor(mv * (1 - tax)) : null, mer: merchantPrice(p, x.inv), adv: x.inv ? NT.items.advise(x.inv, cfg) : null };
+    const mv = NT.marketValue(p, pc);
+    return { ...x, p, net: mv != null ? Math.floor(mv * (1 - tax)) : null, mer: merchantPrice(p, x.inv), adv: x.inv ? NT.items.advise(x.inv, pc) : null };
   });
 
   let sellCount = 0, sellBest = 0, kinds = 0, keepKinds = 0, listKinds = 0;
   for (const x of items) {
     if (!x.adv) continue;
-    if (x.adv.sell && x.inv.tradable !== false) { kinds++; sellCount += x.adv.sell; const pl = NT.sellPlan(x.p, x.inv, cfg, x.adv.sell); x.plan = pl; sellBest += pl.total; if (pl.listQty) listKinds++; }
+    if (x.adv.sell && x.inv.tradable !== false) { kinds++; sellCount += x.adv.sell; const pl = NT.sellPlan(x.p, x.inv, pc, x.adv.sell); x.plan = pl; sellBest += pl.total; if (pl.listQty) listKinds++; }
     else if (x.adv.keep) keepKinds++;
   }
   $('#sum').className = 'sum slim';
@@ -171,8 +166,8 @@ function renderMaterials() {
     + pop('tier', `Tier: ${esc(tierLbl)}`, NT.items.TIERS.map(([t, l, , c]) => `<label><input type="checkbox" data-tier="${t}" ${tierOn.has(t) ? 'checked' : ''}><span class="tl" style="background:${c}">${t}</span>${esc(l)}</label>`).join(''))
     + pop('stage', `Stage: ${esc(stLbl)}`, NT.items.STAGES.map(([k, l, , d, c]) => `<label title="${esc(d)}"><input type="checkbox" data-stage="${k}" ${stageOn.has(k) ? 'checked' : ''}><span class="stg" style="color:${c};border-color:${c}">${esc(l)}</span></label>`).join(''))
     + `<button class="pill${trackedOnly ? ' on' : ''}" data-tonly aria-pressed="${trackedOnly}">🎯 Tracked</button>`;
-  const tn = NT.items.trackedNeeds();
-  const val = (x) => (x.p || x.mer != null) ? NT.sellNow(x.p, x.inv, cfg) : 0;
+  const tn = NT.items.trackedNeeds(pc);
+  const val = (x) => (x.p || x.mer != null) ? NT.sellNow(x.p, x.inv, pc) : 0;
   const srt = sortBy.materials;
   let h = '', rows = [];
   for (const [tier, label, desc, color] of NT.items.TIERS) {
@@ -227,7 +222,7 @@ function materialDetail(x, tq) {
     return `<a class="dmk" href="#" data-open="${esc(shopLink(u))}" title="${esc(`${u.desc || ''}${u.shopName ? '\nSold at ' + u.shopName : ''}\nClick to open the shop`)}">${img(pic)}<span class="u">${esc(u.use)}</span>${u.effect ? `<span class="eff">${esc(u.effect)}</span>` : ''}<span class="q">×${u.qty}</span></a>`;
   }).join('');
   const mission = !x.uses.length && x.tier === 'B' ? `<a class="dmk" href="#" data-open="adventurers-guild">${img(abs('assets/icons/adventurers_guild.png'))}<span class="u">${x.src.type === 'loot' ? 'Guild collections' : 'Guild gathering orders'}</span><span class="q">×${x.src.type === 'loot' ? 3 : 10}</span></a>` : '';
-  const pa = x.p ? NT.assessMarket(x.p) : null;
+  const pa = x.p ? NT.assessMarket(x.p, undefined, pc) : null;
   const plan = x.plan;
   return `<button type="button" class="idet-x" data-iclose aria-label="Close">×</button>
     <div class="dh"><a class="ico big" href="#" data-open="${esc(link)}"${NT.itemTip.attr(x.name, x.inv?.id)}>${ic ? img(ic, x.name) : (x.src.type === 'loot' ? '💀' : '⛏')}</a>
@@ -256,22 +251,22 @@ document.addEventListener('click', (e) => {
 
 // market price only when it is backed by real sales; a lone ask is shown as such, never as a price
 function priceLine(x) {
-  const a = x.p ? NT.assessMarket(x.p) : null; if (!a) return '';
+  const a = x.p ? NT.assessMarket(x.p, undefined, pc) : null; if (!a) return '';
   if (a.phantom) return `<span class="bad" title="${esc(fairTip(x.p))}">⚠ ask ${fmtNum(a.ask)}g not real</span>`;
   if (!a.fair) return a.ask ? `<span class="muted" title="No real trades yet">ask ${fmtNum(a.ask)}g · unproven</span>` : '';
   const net = x.net != null ? fmtNum(x.net) + 'g after tax' : '';
   return `<span title="${esc(fairTip(x.p))}">Market <b>${net}</b> · ${a.sold7}/wk${a.flags.includes('slow') ? ' <span class="muted">(slow)</span>' : ''}</span>`;
 }
 function verdictChip(p) {
-  const a = p ? NT.assessMarket(p) : null; if (!a) return '';
+  const a = p ? NT.assessMarket(p, undefined, pc) : null; if (!a) return '';
   const V = NT.VERDICTS[a.verdict];
   return `<span class="vchip" style="color:${V[1]};border-color:${V[1]}" title="${esc(V[2] + '\n' + fairTip(p))}">${V[0]}</span>`;
 }
 function fairTip(p) {
-  const a = p ? NT.assessMarket(p) : null; if (!a) return '';
+  const a = p ? NT.assessMarket(p, undefined, pc) : null; if (!a) return '';
   return [a.fair != null ? `Fair price ${fmtNum(a.fair)}g (median of ${a.trades} real trades, ${a.units} sold)` : 'No reliable trades',
     a.trend != null ? `trend ${a.trend > 0 ? '+' : ''}${Math.round(a.trend * 100)}%` : '', a.ratio != null ? `${a.ratio.toFixed(1)}× shop value` : '',
-    a.outliers ? `${a.outliers} odd trades ignored` : '', a.capped ? `capped at ${NT.MKT.cap}× shop value` : '', a.avg7 ? `game's 7-day avg ${fmtNum(a.avg7)}g` : ''].filter(Boolean).join(' · ');
+    a.outliers ? `${a.outliers} odd trades ignored` : '', a.capped ? `capped at ${pc.market.cap}× shop value` : '', a.avg7 ? `game's 7-day avg ${fmtNum(a.avg7)}g` : ''].filter(Boolean).join(' · ');
 }
 function matStage(x) {
   const lv = x.src?.level;
@@ -280,21 +275,8 @@ function matStage(x) {
   return { key: st[0], label: st[1], color: st[4], desc: st[3], level: lv };
 }
 /* ---------- recipes view ---------- */
-function recipeList() {
-  const cat = data[KEYS.shops];
-  if (cat?.items && Object.keys(cat.items).length) {
-    return Object.values(cat.items).map((it) => ({
-      ...it, effect: NT.items.shortEffect(it),
-    }));
-  }
-  // fallback: wiki recipes
-  return NT.items.RECIPES.map(([use, kind, mats, note]) => ({
-    id: null, name: use, shopName: kind === 'weapon' ? "Brannoc's Forge" : /focus/.test(NT.items.EFFECTS[use] || '') ? 'The Honeycomb' : 'Willowmere Apothecary',
-    path: kind === 'weapon' ? 'shops/blacksmith' : /focus/.test(NT.items.EFFECTS[use] || '') ? 'shops/confectioner' : 'shops/apothecary',
-    icon: null, desc: '', stats: [], effect: NT.items.EFFECTS[use] || '', price: note.split(' · ')[0],
-    needs: mats.split(',').map((p) => { const [n, q] = p.split(':'); return { name: n, qty: +q }; }),
-  }));
-}
+// the shop catalogue's recipes, else the wiki recipes (a copy: views sort it)
+const recipeList = () => pc.recipes.slice();
 function renderRecipes() {
   const have = haveMap();
   const q = $('#q').value.trim().toLowerCase();
@@ -409,10 +391,10 @@ document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.gui
 /* ---------- tracked recipes → farming list ---------- */
 function renderTracked() {
   const T = tracked();
-  const have = haveMap(), prices = priceByName();
+  const have = haveMap();
   $('#filters').innerHTML = ''; $('#stages').innerHTML = '';
   const keys = Object.keys(T);
-  const farm = NT.items.farmList({ have, skills: mySkills(), level: playerLevel(), priceOf: (n) => marketValue(prices[n]) });
+  const farm = NT.items.farmList({ have, skills: mySkills(), level: playerLevel(), priceOf: pc.priceOf, pc });
   const goldNeed = keys.reduce((a, k) => a + (NT.items.goldOf(T[k].price) || 0) * (T[k].qty || 1), 0);
   const gold = goldNow();
   const missing = farm.filter((f) => f.miss);
@@ -479,9 +461,9 @@ let mSort = 'value', mOnlyOwn = true;
 function renderMarket() {
   $('#filters').innerHTML = ''; $('#stages').innerHTML = '';
   const inv = data[KEYS.inventory]; const own = {}; for (const it of inv?.items || []) own[it.id] = (own[it.id] || 0) + it.qty;
-  const tax = taxRate(cfg);
+  const tax = taxRate(pc);
   const q = $('#q').value.trim().toLowerCase();
-  let rows = Object.entries(data[KEYS.prices] || {}).filter(([, p]) => p?.name).map(([id, p]) => ({ id, p, a: NT.assessMarket(p), own: own[id] || 0 }));
+  let rows = Object.entries(data[KEYS.prices] || {}).filter(([, p]) => p?.name).map(([id, p]) => ({ id, p, a: NT.assessMarket(p, undefined, pc), own: own[id] || 0 }));
   if (mOnlyOwn) rows = rows.filter((r) => r.own);
   if (q) rows = rows.filter((r) => r.p.name.toLowerCase().includes(q));
   const cnt = (v) => rows.filter((r) => r.a?.verdict === v).length;
@@ -494,7 +476,7 @@ function renderMarket() {
   rows.sort((x, y) => { const a = key[mSort](x), b = key[mSort](y); return typeof a === 'string' ? a.localeCompare(b) : a - b; });
   const sp = (k, l) => `<a href="#" data-msort="${k}" class="${mSort === k ? 'on' : ''}">${l}</a>`;
   let h = `<section class="shop"><h3>📈 Is the price legit? <span class="muted small">sort: ${sp('value', 'your value')} · ${sp('ratio', '× shop value')} · ${sp('trend', 'falling first')} · ${sp('volume', 'most traded')} · ${sp('name', 'name')} · <a href="#" data-mown>${mOnlyOwn ? 'show all items' : 'only my items'}</a></span></h3>
-    <div class="mexpl">Fair price = median of real trades (latest sales + daily history), ignoring trades below the merchant price or above ${NT.MKT.outlier}× the shop value. The value NullTools uses is the lower of the fair price and the cheapest offer${NT.MKT.cap ? `, never above ${NT.MKT.cap}× shop value` : ''}. Prices refresh every 6 h for items you own; open an item on the Marketplace to refresh it now.</div>
+    <div class="mexpl">Fair price = median of real trades (latest sales + daily history), ignoring trades below the merchant price or above ${pc.market.outlier}× the shop value. The value NullTools uses is the lower of the fair price and the cheapest offer${pc.market.cap ? `, never above ${pc.market.cap}× shop value` : ''}. Prices refresh every 6 h for items you own; open an item on the Marketplace to refresh it now.</div>
     <table class="pt"><tr><th>Item</th><th>Own</th><th>Shop value</th><th>Game 7-day avg</th><th>Fair price</th><th>Cheapest</th><th>× shop</th><th>Trend</th><th>Sold / 7d</th><th>Verdict</th><th>You'd get</th></tr>`;
   for (const r of rows) {
     const a = r.a || {}; const V = NT.VERDICTS[a.verdict || 'thin'];
@@ -518,19 +500,9 @@ function sparkline(hist) {
 /* ---------- planner ---------- */
 const CATS = { now: ['⚡ Do now', 'Things that are ready or would waste regen'], hunt: ['⚔ Hunting', 'Where your courage earns the most'], gather: ['⛏ Gathering', 'Spots you can reach, value per courage'],
   missions: ['📜 Guild missions', "Today's Adventurers' Guild"], upgrade: ['🛠 Upgrades', 'Tools, tracked recipes, best buys'], money: ['🪙 Money', 'Selling and keeping your gold safe'] };
-function plannerCtx() {
-  NT.planner.setFocusPoints(data[KEYS.focusPts]);
-  const prices = priceByName();
-  return {
-    snap: data[KEYS.snap] || {}, fights: data[KEYS.fights] || {}, monsters: data[KEYS.mons] || {}, inv: data[KEYS.inventory],
-    valueOf: sellValueFn(), priceOf: (n) => marketValue(prices[n]), gold: goldNow(), skills: mySkills() || {}, catalog: data[KEYS.shops],
-    deeds: data[NT.KEYS.deeds]?.list || null, deedHist: data[NT.KEYS.deedHist] || {}, guild: data[KEYS.guild], train: data[KEYS.train], cal: data[KEYS.cal], boons: data[KEYS.boons],
-    recipes: recipeList(), cfg, goals: data[KEYS.goals],
-  };
-}
 function renderPlanner() {
   $('#filters').innerHTML = ''; $('#stages').innerHTML = '';
-  const P = NT.planner.plan(plannerCtx());
+  const P = NT.planner.plan(pc);
   const snap = data[KEYS.snap] || {};
   const b = (k) => snap.bars?.[k] ? `${NT.projectBar(snap.bars[k]).cur}/${snap.bars[k].max}` : '?';
   $('#sum').innerHTML = `<div><i>Level</i><b>${P.level ?? '?'}</b> <span class="muted">${esc(P.region?.name || '')}</span></div>
@@ -585,8 +557,7 @@ function renderTools() {
   const cat = data[KEYS.shops];
   const sk = data[KEYS.skills];
   const gold = goldNow();
-  const prices = priceByName();
-  const plans = NT.items.toolPlan({ catalog: cat, skills: sk?.skills, inv: data[KEYS.inventory], gold, priceOf: (n) => marketValue(prices[n]) });
+  const plans = NT.items.toolPlan({ catalog: cat, skills: sk?.skills, inv: data[KEYS.inventory], gold, priceOf: pc.priceOf });
   $('#filters').innerHTML = '';
   const ready = plans.filter((p) => p.ready).length;
   $('#sum').innerHTML = `<div><i>Gold on hand</i><b style="color:var(--gold2)">${gold != null ? fmtNum(gold) + 'g' : '?'}</b></div>
@@ -648,7 +619,7 @@ function calcState() {
 const calcSave = () => {
   try { localStorage.setItem('nt_calc', JSON.stringify(calc)); } catch (e) {}
   // share the calibration with the planner (window, popup, hub) so it can show real stats
-  const b = calc.calGain ? NT.planner.calibrate(+calc.calGain, +calc.calFocus || 0, +calc.prog, +calc.disc) : null;
+  const b = calc.calGain ? NT.planner.calibrate(+calc.calGain, +calc.calFocus || 0, +calc.prog, +calc.disc, pc.focusPts) : null;
   // planner units already include programme × Boon, so store the per-unit stat
   chrome.storage.local.set({ [KEYS.cal]: b ? { base: b, at: Date.now(), gain: +calc.calGain, focus: +calc.calFocus, prog: +calc.prog } : null });
 };
@@ -678,8 +649,8 @@ function calcOut() {
   const C = calcState(), sw = sweetList(), P = NT.planner;
   let add = 0, gold = 0, cd = 0;
   for (const x of sw) { const n = +C.sweets[x.r.name] || 0; add += n * x.focus; gold += n * x.gold; cd += n * x.cd; }
-  const base = C.calGain ? P.calibrate(+C.calGain, +C.calFocus || 0, +C.prog, +C.disc) : null;
-  const args = { energy: +C.energy, perSession: +C.per, prog: +C.prog, discipline: +C.disc, base };
+  const base = C.calGain ? P.calibrate(+C.calGain, +C.calFocus || 0, +C.prog, +C.disc, pc.focusPts) : null;
+  const args = { energy: +C.energy, perSession: +C.per, prog: +C.prog, discipline: +C.disc, base, pts: pc.focusPts };
   const A = P.calcTraining({ ...args, focus: +C.focus }), B = P.calcTraining({ ...args, focus: +C.focus + add });
   const val = (R) => (base ? R.stats : R.units), unit = base ? 'stats' : 'sessions at ×1';
   const extra = val(B) - val(A), pct = val(A) ? extra / val(A) : 0;
@@ -687,7 +658,7 @@ function calcOut() {
   // benchmark: plain energy from the cheapest tonic
   const ton = recipeList().map((r) => ({ r, e: +((String(r.effect || NT.items.shortEffect(r)).match(/\+\s*(\d+)\s*energy/i) || [])[1] || 0), g: NT.items.goldOf(r.price) })).filter((x) => x.e && x.g && !(x.r.needs || []).length).sort((a, b) => a.g / a.e - b.g / b.e)[0];
   const perExtraUnits = add && extra ? gold / (B.units - A.units) : null;
-  const bench = ton ? ton.g / (ton.e / 5) / (P.focusMult(+C.focus) * B.k) : null;
+  const bench = ton ? ton.g / (ton.e / 5) / (P.focusMult(+C.focus, pc.focusPts) * B.k) : null;
   const tile = (l, a, b) => `<tr><td>${l}</td><td>${a}</td><td>${b}</td></tr>`;
   let h = `<div class="cres"><div class="cbig"><i>${add ? 'With sweets' : 'Total'}</i><b>${r1(val(B))}</b><span>${unit}</span></div>`;
   if (add) h += `<div class="cbig g"><i>Extra from the sweets</i><b>+${r1(extra)}</b><span>+${Math.round(pct * 100)}% · ${fmtNum(gold)}g</span></div>

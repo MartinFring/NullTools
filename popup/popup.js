@@ -1,14 +1,15 @@
 document.head.insertAdjacentHTML('beforeend', `<style id="nt-cats">${NT.planner.CAT_CSS}</style>`);
 /* NullTools – popup dashboard */
-const { KEYS, mergeCfg, projectBar, fmtDur, clock, esc, fmtNum, abs, now, taxRate, marketValue, merchantPrice } = NT;
+const { KEYS, mergeCfg, projectBar, fmtDur, clock, esc, fmtNum, abs, now } = NT;
 const $ = (s) => document.querySelector(s);
 
 let data = {};
 let cfg = mergeCfg(null);
+let pc = NT.playerContext.build({});   // the Player context, built from storage on open and on every change
 
 async function load() {
   data = await chrome.storage.local.get(null); delete data.nts_apikey;   // the Player API key stays out of pages
-  cfg = mergeCfg(data[KEYS.cfg]); NT.setMarketOpts(cfg, data[KEYS.boons] || null);
+  pc = NT.playerContext.build(data); cfg = pc.cfg;
   NT.THEME.applyLookToDocument(data[KEYS.ui]);
   render();
 }
@@ -86,15 +87,7 @@ function render() {
   // ---- planner: best next things ----
   if (cfg.mods.planner !== false) {
     try {
-      NT.items.useCatalog(data[KEYS.shops]); NT.items.setTracked(data[KEYS.tracked], data[KEYS.inventory]); NT.items.setBank(data.nt_bank); NT.items.setKeepAll(data[KEYS.keepAll]); NT.planner.setFocusPoints(data[KEYS.focusPts]);
-      const byName = {}; for (const p of Object.values(data[KEYS.prices] || {})) if (p?.name) byName[p.name] = p;
-      const taxR = taxRate(cfg);
-      const invBy = {}; for (const it of data[KEYS.inventory]?.items || []) invBy[it.name] = it;
-      const valueOf = (n) => NT.sellNow(byName[n], invBy[n], cfg);
-      const recipes = Object.values(data[KEYS.shops]?.items || {}).map((it) => ({ ...it, effect: NT.items.shortEffect(it) }));
-      const P = NT.planner.plan({ snap, fights: data[KEYS.fights] || {}, monsters: data[KEYS.mons] || {}, inv: data[KEYS.inventory], valueOf,
-        priceOf: (n) => marketValue(byName[n]), gold: data[KEYS.gold]?.g ?? null, skills: data[KEYS.skills]?.skills || {}, catalog: data[KEYS.shops],
-        deeds: data[NT.KEYS.deeds]?.list || null, deedHist: data[NT.KEYS.deedHist] || {}, guild: data[KEYS.guild], train: data[KEYS.train], cal: data[KEYS.cal], boons: data[KEYS.boons], recipes, cfg, goals: data[KEYS.goals] });
+      const P = NT.planner.plan(pc);
       if (P.recs.length) {
         const r = P.recs[0];
         const link = r.link === 'tool' || r.link === 'tierlist' ? null : r.link;
