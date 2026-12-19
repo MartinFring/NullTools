@@ -44,7 +44,7 @@
         "shared/core.js",
         "shared/bestiary.js",
         "shared/deeds.js",
-        "shared/missions.js",
+        "shared/missions.js", "shared/deednudges.js",
         "shared/items.js",
         "shared/planner.js",
         "shared/goals.js",
