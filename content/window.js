@@ -236,7 +236,7 @@
   .nextup .pm>small.nt-why{font-size:12.5px;line-height:1.35}
   .nextup .go{align-self:flex-start;margin-top:6px;background:#3a2c1c;border:1px solid #6b5432;color:#e3c17a;border-radius:6px;padding:3px 10px;font-size:12.5px;text-decoration:none}
   .nextup .go:hover{border-color:var(--cc);color:#f0d08a}
-  .nextup{position:relative;overflow:hidden} .nextup::before{content:'';position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,#e3632c,#f0c66e)}
+  .nextup{position:relative} .nextup::before{content:'';position:absolute;inset:0 0 auto 0;height:2px;border-radius:9px 9px 0 0;background:linear-gradient(90deg,#e3632c,#f0c66e)}
   .nextup .go{background:linear-gradient(#c8963e,#a77a2c);border-color:#e0b45a;color:#1d1712;font-weight:600} .nextup .go:hover{background:linear-gradient(#e0b45a,#c8963e);color:#1d1712}
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
   .tile{display:flex;flex-direction:column;gap:3px;padding:8px 9px;border:1px solid #4a3a25;border-radius:9px;background:rgba(0,0,0,.22);text-decoration:none;color:#e9dcc4;transition:border-color .15s}
@@ -932,6 +932,7 @@
     updateChrome();
     C.win.querySelector('.ebar').style.display = C.edit ? '' : 'none';
     if (C.edit) { const html = customiseHtml(); if (html !== lastHtml) { C.body.innerHTML = html; lastHtml = html; self.NT.ICONS?.iconize(C.body); } return; }
+    if (!force && C.body.querySelector('.rxm')) return;   // a ⋯ menu is open: the 1-second redraw would wipe it
     if (!force && (ui.tab === 'loot' || ui.tab === 'bag' || ui.tab === 'bank' || ui.tab === 'mygoals') && C.root.activeElement) return; // don't interrupt the dropdown / typing
     const render = { mygoals: C.renderGoalsTab, planner: C.renderPlannerTab, track: C.renderTrackTab, bag: C.renderBagTab, bank: C.renderBankTab, meters: C.renderMeters, missions: C.renderMissionsTab, items: C.renderItemsTab,
       deeds: C.renderDeedsTab, loot: C.renderLoot, market: C.renderMarketTab, stats: C.renderStatsTab }[ui.tab];

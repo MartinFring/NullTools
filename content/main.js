@@ -16,6 +16,7 @@
   /* ---------------- storage (sync cache over chrome.storage.local) ---------------- */
   Object.assign(cache, NT.api.strip(await chrome.storage.local.get(null)));   // never keep the Player API key here
   C.cfg = mergeCfg(cache[KEYS.cfg]);
+  self.NT_BESTIARY.setTravel(cache.nt_travel, cache[KEYS.boons]);   // travel minutes with your horse and Wayfarer Boon
   self.NT.items.setTracked(cache[KEYS.tracked], cache[KEYS.inventory]);   // so badges know what you already own from the first paint
   self.NT.items.setKeepAll(cache[KEYS.keepAll]);   // items the player chose to keep all of
   self.NT.items.setBank(cache.nt_bank);   // items set aside in Items › Bank are kept out of sell advice
@@ -71,6 +72,17 @@
     if (k && C.PAGES?.[k]) { const v = load('nt_visits', {}); v[k] = (v[k] || 0) + 1; save('nt_visits', v); }
     const hereNode = document.querySelector('.map-node.here[data-node]')?.dataset.node;   // where you are (map on Hunting Grounds / Gathering)
     if (hereNode) save('nt_here', { node: hereNode, at: Date.now() });
+    // standing in the city, the map shows your real journey times (horse + Wayfarer): learn how much quicker than on foot
+    if (hereNode === 'city') {
+      const B = self.NT_BESTIARY, shown = {};
+      for (const node of Object.values(B.NODE)) {
+        for (const el of document.querySelectorAll(`[data-open-node="${node}"], .map-node[data-node="${node}"]`)) {
+          const m = (el.textContent || '').match(/(\d+)\s*min/i); if (m) { shown[node] = +m[1]; break; }
+        }
+      }
+      const f = B.travelFactor(shown);
+      if (f) { save('nt_travel', { f, at: Date.now() }); B.setTravel({ f }, load(KEYS.boons)); }
+    }
   });
   // a Travel shortcut opens Hunting Grounds with #nt-go=<place>: mark that place so it's easy to find (you press Travel yourself)
   const goMark = () => { if (/^\/hunting-grounds/.test(path) && /nt-go=/.test(location.hash)) safe(() => {
@@ -100,6 +112,7 @@
   });
   if (C.cfg.mods.items !== false) { safe(shopPage); safe(gatheringPage); }
   safe(lodgingsPage);
+  safe(() => C.catsPage?.());
   if (C.cfg.mods.compare !== false) C.profilePage?.().catch?.((e) => console.warn('[NullTools] profile', e));
   if (/^\/(inventory|market)/.test(path)) safe(() => markTracked());
   every(10000, () => msg({ type: 'devcheck' }));   // wakes the worker so a new unpacked version is picked up

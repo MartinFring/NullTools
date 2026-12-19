@@ -2,6 +2,11 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.52.0
+- **Fix: the ⋯ menu on Next up vanished.** It opened half hidden behind the card and disappeared within a second, because the window refreshes its timers every second. It now opens on top and stays until you pick something, click elsewhere or press Esc.
+- **Travel times count your horse and Wayfarer Boon.** Open the Hunting Grounds once while you're in Nullvald: NullTools reads your real journey times from the map and shows those everywhere (Now › Travel, Next up, Goals). With a horse that makes Whispering Wildwood 6 min instead of 8. Until then it uses your Wayfarer rank from the Boons page.
+- **Pet the cats reminder (new).** On the home page the napping cat (Archie or Daisy) gets a soft glow and a tag like *Pet Daisy · 3/14 today*. Only 14 pets a day count for each cat's deed (the wiki says 14), so the glow goes away after 14 and comes back the next game day (UTC). NullTools only counts your own pets – it never pets for you. Turn it off under **Settings › Features**.
+
 ## 0.51.0
 - **Sell or keep: no more guessing on items with no known use.** If NullTools knows no recipe, meal, gear, tool or Guild mission that uses an item, it no longer says *Safe to sell*. The item goes in a new group, **No known use – your call**, with grade **?**. The game may give it a use later, so you decide. ✋ Keep all still works on them.
   - **Boss trophies** (Grimtusk's Tusk, Heart of Vulcanor and the rest) are still *Safe to sell*: they're made to be sold.

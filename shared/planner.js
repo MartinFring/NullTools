@@ -711,8 +711,8 @@
     const recs = [];
     const add = (r) => recs.push(r);
     // where a monster lives: the hunting ground, its walk time, and a link that opens the map with that place marked
-    const at = (region, mon) => { const node = B.NODE?.[region]; if (!node) return {}; const m = B.TRAVEL_MIN?.[region];
-      return { link: 'hunting-grounds#nt-go=' + node + (mon ? '&nt-m=' + encodeURIComponent(mon) : ''), where: region, walk: m ? `${m} min walk from the city` : 'no travel time' }; };
+    const at = (region, mon) => { const node = B.NODE?.[region]; if (!node) return {}; const m = B.travelMin ? B.travelMin(region) : B.TRAVEL_MIN?.[region];
+      return { link: 'hunting-grounds#nt-go=' + node + (mon ? '&nt-m=' + encodeURIComponent(mon) : ''), where: region, walk: m ? `${m} min from the city` : 'no travel time' }; };
     const { snap = {}, gold, inv, cfg = {}, now = Date.now() } = ctx;
     const level = snap.level ?? null;
     const bars = snap.bars || {};

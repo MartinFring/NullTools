@@ -81,7 +81,7 @@
       if (!nx) { out.facts.push('You are in the last hunting ground.'); return out; }
       if (!here.length) out.unknown.push(`NullTools has no win chances for ${reg?.name || 'your hunting ground'} yet. Open Hunting Grounds there once.`);
       else if (hard.length) out.facts.push(`Still hard here: ${hard.slice(0, 4).map((h) => `${h.name} ~${Math.round(h.win * 100)}%`).join(', ')}. Move on when you win 80%+ against all of them.`);
-      else out.facts.push(`You win 80%+ against every ${reg.name} monster NullTools has seen. You're ready for ${nx.name} (${NT_B()?.TRAVEL_MIN?.[nx.name] ?? '?'} min walk).`);
+      else out.facts.push(`You win 80%+ against every ${reg.name} monster NullTools has seen. You're ready for ${nx.name} (${NT_B()?.travelMin?.(nx.name) ?? '?'} min from the city).`);
       out.steps.push({ k: 'train', t: 'Train all your energy every day', s: 'Stats are the only thing that wins fights. Levels don\'t make you stronger.' });
       if (ctx.stat?.best) out.steps.push({ k: 'gold', t: `Best use of gold for stats: ${ctx.stat.best.name}`, s: statLine(ctx.stat.best) });
       if (bestG) out.steps.push({ k: 'hunt', t: `Spend courage on ${bestG.name}`, s: `≈ ${bestG.gpc.toFixed(1)}g per courage to pay for training, ${Math.round(bestG.win * 100)}% win` });

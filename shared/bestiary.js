@@ -67,5 +67,25 @@
   }
   const findMaterial = (name) => GATHER[norm(name)] || null;
 
-  g.NT_BESTIARY = { REGIONS, TRAVEL_MIN, NODE, MONSTERS, GATHER, regionByName, findMonster, findMaterial, norm };
+  /* Your own travel time: a horse (6–70% quicker, by kind and quality, wiki/stables) and the Wayfarer Boon (2% per rank)
+   * shorten every journey. NullTools learns the factor from the Hunting Grounds map while you stand in the city (the map
+   * shows the real minutes), else uses the Wayfarer rank alone. */
+  let SPEED = 1;
+  // shown: { node: minutes on the map } read while in the city -> factor (null if nothing usable)
+  function travelFactor(shown) {
+    let walk = 0, real = 0;
+    for (const [name, node] of Object.entries(NODE)) {
+      const w = TRAVEL_MIN[name], s = shown?.[node];
+      if (w >= 8 && s > 0 && s <= w) { walk += w; real += s; }
+    }
+    return walk ? Math.round((real / walk) * 1000) / 1000 : null;
+  }
+  function setTravel(travel, boons) {
+    const f = travel?.f, wf = boons?.ranks?.wayfarer;
+    SPEED = f > 0.2 && f <= 1 ? f : wf > 0 ? 1 - 0.02 * Math.min(10, wf) : 1;
+    return SPEED;
+  }
+  const travelMin = (region) => { const w = TRAVEL_MIN[region]; return w ? Math.max(1, Math.round(w * SPEED)) : w; };
+  const travelSpeed = () => SPEED;
+  g.NT_BESTIARY = { REGIONS, TRAVEL_MIN, travelFactor, setTravel, travelMin, travelSpeed, NODE, MONSTERS, GATHER, regionByName, findMonster, findMaterial, norm };
 })(typeof self !== 'undefined' ? self : this);
