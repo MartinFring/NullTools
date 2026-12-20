@@ -27,7 +27,7 @@
     const tax = taxRate(pc);
     const net = mv != null ? Math.floor(mv * (1 - tax)) : null;
     const mer = merchantPrice(p, inv);
-    return { p, mv, net, mer, tax, a: self.NT.assessMarket(p, Date.now(), pc), src: 'NullTools fair price', plan: (qty) => self.NT.sellPlan(p, inv, pc, qty) };
+    return { p, mv, net, mer, tax, a: self.NT.assessMarket(p, pc), src: 'NullTools fair price', plan: (qty) => self.NT.sellPlan(p, inv, pc, qty) };
   }
   // one line per item: what to do with it and why – the reasons are what makes a suggestion trustworthy
   function routePills(pi, q, equipped) {
@@ -145,7 +145,7 @@
         dl.kind === 'rare' ? `Rare item: cheaper than every real sale in the last 30 days (about ${G(dl.ref)})` : `Cheapest offer is ${Math.round(dl.off * 100)}% under what it really sells for (${G(dl.ref)})${dl.profit > 0 ? `; reselling pays about ${G(dl.profit)} each after tax` : ''}`));
       // false / hopeful listings: the cheapest ask has to be backed by real sales
       {
-        const am = p.shop || p.avg7 || p.sales || p.hist ? self.NT.assessMarket(p, Date.now(), pc) : null;
+        const am = p.shop || p.avg7 || p.sales || p.hist ? self.NT.assessMarket(p, pc) : null;
         if (am && am.phantom) bits.push(pill('⚠ ask not backed by sales', '#e07560', `Cheapest ask ${G(am.ask)} is ${am.askGap ? am.askGap.toFixed(1) + '× what it sells for' : 'far above shop value with no sales'} – likely a false or hopeful listing`));
         else if (am && am.flags.includes('slow') && p.sold7 != null) bits.push(pill(`${p.sold7 || 0} sold/wk · slow`, '#e0a03a', 'Very few sales – a listing here may sit for a long time. Merchants are the safer sale.'));
         else if (am && am.flags.includes('glut')) bits.push(pill(`${am.forSale} listed · ${am.sold7}/wk`, '#e0a03a', 'Far more listed than sells in a week'));

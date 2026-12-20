@@ -280,7 +280,7 @@
     let acc = 0; for (const x of a) { acc += x.qty; if (acc >= tot * q) return x.price; } return a[a.length - 1].price;
   }
   // pc: a Player context – its market settings
-  function assessMarket(p, nowMs = Date.now(), pc) {
+  function assessMarket(p, pc, nowMs = Date.now()) {
     if (!p) return null;
     const M = pc.market;
     const shop = p.shop || null;
@@ -487,7 +487,7 @@
     const mer = merchantPrice(p, inv) || 0;
     const q = Math.max(1, qty | 0);
     const bo = p && p.buyOrder ? Math.floor(p.buyOrder * (1 - tax)) : 0;
-    const a = p && (p.sales || p.hist || p.shop || p.avg7) ? assessMarket(p, undefined, pc) : null;
+    const a = p && (p.sales || p.hist || p.shop || p.avg7) ? assessMarket(p, pc) : null;
     const why = [], plan = { route: 'merchants', mer, boNet: bo, net: null, listQty: 0, orderQty: 0, merchQty: q, eta: null, a, why, perDay: a?.perDay ?? null };
     let left = q, total = 0;
     if (bo > mer && bo > 0) {                     // a buy order is real money held for you
@@ -540,7 +540,7 @@
     const ask = p.cheapest, tax = taxRate(pc), pct = Math.max(1, +(cfg.dealPct ?? 20)) / 100;
     const mer = merchantPrice(p);
     if (mer && ask < mer) return { kind: 'flip', ask, ref: mer, off: (mer - ask) / mer, profit: mer - ask, a: null };
-    const a = p.sales || p.hist || p.avg7 ? assessMarket(p, undefined, pc) : null;
+    const a = p.sales || p.hist || p.avg7 ? assessMarket(p, pc) : null;
     if (!a || !a.fair || a.phantom) return null;
     const proven = a.conf !== 'low' && !a.flags.includes('slow');
     let ref = proven ? Math.min(a.fair, a.recentMed ?? Infinity) : a.fair30;
@@ -673,7 +673,7 @@
   // Best estimate of what an item sells for on the market (before tax)
   function marketValue(p, pc) {
     if (!p) return null;
-    if (p.sales || p.hist || p.shop) { const a = assessMarket(p, undefined, pc); if (a && a.value != null) return a.value; }
+    if (p.sales || p.hist || p.shop) { const a = assessMarket(p, pc); if (a && a.value != null) return a.value; }
     if (p.avg7 && (p.sold7 || 0) >= 3) return p.avg7;
     if (p.cheapest && p.avg7) return Math.min(p.cheapest, p.avg7);
     return p.cheapest || p.avg7 || p.buyOrder || null;
@@ -697,7 +697,7 @@
     let floor = 1;
     if (mer) { floor = Math.max(1, Math.ceil(mer / (1 - tax))); while (Math.floor(floor * (1 - tax)) < mer) floor++; }
     const net = Math.floor(price * (1 - tax));
-    const a = p && (p.sales || p.hist) ? assessMarket(p, undefined, pc) : null;
+    const a = p && (p.sales || p.hist) ? assessMarket(p, pc) : null;
     const ref = a && a.fair && a.conf !== 'low' ? a.fair : null;
     const pct = Math.max(1, +(cfg.dealPct ?? 20)) / 100;
     const low = ref != null && price < ref * (1 - pct);

@@ -64,7 +64,7 @@
       const age = t - (p.viewAt || 0);
       if (age < 30 * 60000 || PriceBook.retrying(p, t)) return null;                  // just read, or backed off
       const mer = NT.merchantPrice(p); if (mer && p.cheapest < mer) return null;        // certain profit: no sales needed
-      const fair = p.viewAt ? NT.assessMarket(p, t, pc)?.fair : null;
+      const fair = p.viewAt ? NT.assessMarket(p, pc, t)?.fair : null;
       if (fair && p.cheapest <= fair * (1 - (cfg.dealPct || 20) / 100)) return 0;        // looks like a deal: confirm it
       if (p.viewCheapest && p.cheapest < p.viewCheapest) return 1;                       // a cheaper offer since we last looked
       if (!p.viewAt) return 2;

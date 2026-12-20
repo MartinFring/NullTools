@@ -222,7 +222,7 @@ function materialDetail(x, tq) {
     return `<a class="dmk" href="#" data-open="${esc(shopLink(u))}" title="${esc(`${u.desc || ''}${u.shopName ? '\nSold at ' + u.shopName : ''}\nClick to open the shop`)}">${img(pic)}<span class="u">${esc(u.use)}</span>${u.effect ? `<span class="eff">${esc(u.effect)}</span>` : ''}<span class="q">×${u.qty}</span></a>`;
   }).join('');
   const mission = !x.uses.length && x.tier === 'B' ? `<a class="dmk" href="#" data-open="adventurers-guild">${img(abs('assets/icons/adventurers_guild.png'))}<span class="u">${x.src.type === 'loot' ? 'Guild collections' : 'Guild gathering orders'}</span><span class="q">×${x.src.type === 'loot' ? 3 : 10}</span></a>` : '';
-  const pa = x.p ? NT.assessMarket(x.p, undefined, pc) : null;
+  const pa = x.p ? NT.assessMarket(x.p, pc) : null;
   const plan = x.plan;
   return `<button type="button" class="idet-x" data-iclose aria-label="Close">×</button>
     <div class="dh"><a class="ico big" href="#" data-open="${esc(link)}"${NT.itemTip.attr(x.name, x.inv?.id)}>${ic ? img(ic, x.name) : (x.src.type === 'loot' ? '💀' : '⛏')}</a>
@@ -251,19 +251,19 @@ document.addEventListener('click', (e) => {
 
 // market price only when it is backed by real sales; a lone ask is shown as such, never as a price
 function priceLine(x) {
-  const a = x.p ? NT.assessMarket(x.p, undefined, pc) : null; if (!a) return '';
+  const a = x.p ? NT.assessMarket(x.p, pc) : null; if (!a) return '';
   if (a.phantom) return `<span class="bad" title="${esc(fairTip(x.p))}">⚠ ask ${fmtNum(a.ask)}g not real</span>`;
   if (!a.fair) return a.ask ? `<span class="muted" title="No real trades yet">ask ${fmtNum(a.ask)}g · unproven</span>` : '';
   const net = x.net != null ? fmtNum(x.net) + 'g after tax' : '';
   return `<span title="${esc(fairTip(x.p))}">Market <b>${net}</b> · ${a.sold7}/wk${a.flags.includes('slow') ? ' <span class="muted">(slow)</span>' : ''}</span>`;
 }
 function verdictChip(p) {
-  const a = p ? NT.assessMarket(p, undefined, pc) : null; if (!a) return '';
+  const a = p ? NT.assessMarket(p, pc) : null; if (!a) return '';
   const V = NT.VERDICTS[a.verdict];
   return `<span class="vchip" style="color:${V[1]};border-color:${V[1]}" title="${esc(V[2] + '\n' + fairTip(p))}">${V[0]}</span>`;
 }
 function fairTip(p) {
-  const a = p ? NT.assessMarket(p, undefined, pc) : null; if (!a) return '';
+  const a = p ? NT.assessMarket(p, pc) : null; if (!a) return '';
   return [a.fair != null ? `Fair price ${fmtNum(a.fair)}g (median of ${a.trades} real trades, ${a.units} sold)` : 'No reliable trades',
     a.trend != null ? `trend ${a.trend > 0 ? '+' : ''}${Math.round(a.trend * 100)}%` : '', a.ratio != null ? `${a.ratio.toFixed(1)}× shop value` : '',
     a.outliers ? `${a.outliers} odd trades ignored` : '', a.capped ? `capped at ${pc.market.cap}× shop value` : '', a.avg7 ? `game's 7-day avg ${fmtNum(a.avg7)}g` : ''].filter(Boolean).join(' · ');
@@ -463,7 +463,7 @@ function renderMarket() {
   const inv = data[KEYS.inventory]; const own = {}; for (const it of inv?.items || []) own[it.id] = (own[it.id] || 0) + it.qty;
   const tax = taxRate(pc);
   const q = $('#q').value.trim().toLowerCase();
-  let rows = Object.entries(data[KEYS.prices] || {}).filter(([, p]) => p?.name).map(([id, p]) => ({ id, p, a: NT.assessMarket(p, undefined, pc), own: own[id] || 0 }));
+  let rows = Object.entries(data[KEYS.prices] || {}).filter(([, p]) => p?.name).map(([id, p]) => ({ id, p, a: NT.assessMarket(p, pc), own: own[id] || 0 }));
   if (mOnlyOwn) rows = rows.filter((r) => r.own);
   if (q) rows = rows.filter((r) => r.p.name.toLowerCase().includes(q));
   const cnt = (v) => rows.filter((r) => r.a?.verdict === v).length;
