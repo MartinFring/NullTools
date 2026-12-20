@@ -42,7 +42,7 @@ A full-page companion (opened from the Library button in the window's rail): pla
 <table>
   <tr>
     <td align="center" width="50%"><img src="docs/images/library-items.webp" alt="Items list"><br><b>Items</b><br><sub>S/A/B/C tiers: what to keep, what to sell, and what it makes</sub></td>
-    <td align="center" width="50%"><img src="docs/images/library-market.webp" alt="Market prices"><br><b>Market prices</b><br><sub>Fair prices from real trades, how fast items sell, false listings flagged</sub></td>
+    <td align="center" width="50%"><img src="docs/images/library-market.webp" alt="Market prices"><br><b>Market prices</b><br><sub>What your items sell for and how fast, grouped by kind, plus a list of items with no known use yet</sub></td>
   </tr>
   <tr>
     <td align="center" width="50%"><img src="docs/images/library-calc.webp" alt="Training calculator"><br><b>Training calculator</b><br><sub>Check a focus jump session by session, calibrated to your own gains</sub></td>
@@ -72,17 +72,17 @@ A full-page companion (opened from the Library button in the window's rail): pla
   - **⚙ Settings** (bottom of the rail, next to the Library): one settings page for everything – look, window size and position, features, market numbers, backup – opened over the game, with a live preview of what each setting changes
   - item tooltips: hover any material or consumable for what it's used for, its S–C grade and why
 - **Toolbar popup:** a launcher: Next up, what needs you, quick links, the Library and Open NullTools.
-- **Library** (the old Items hub, opened from the Library button at the bottom of the window's rail): look-up views first (Items: one line per item with a details panel, filter buttons and foldable tiers; Recipes, Tools, Market prices), then the wider versions of window views (Plan, Training calc, Hunting stats, Tracked):
+- **Library** (the old Items hub, opened from the Library button at the bottom of the window's rail): look-up views first (Items: one line per item with a details panel, filter buttons and foldable tiers; Recipes, Tools, Market prices with its own Scan button and an Unknown use list), then the wider versions of window views (Plan, Training calc, Hunting stats, Tracked):
   - **Planner:** what to do now, a happy-jump planner (the best tonic + sweet kit for one full booster cooldown, Torn-style), the best monsters for gold and XP, a shopping list with where every material comes from, gathering and upgrades.
   - **Materials tier list:** what to keep and what to sell.
   - **Recipes:** sorting, progression stages, best value for your gold.
-  - **Training calc:** focus-jump calculator – energy, focus, programme, sweets, session by session.
+  - **Training calc:** focus-jump calculator – your natural max energy plus the tonics and sweets you pick, programme, session by session. The sidebar has quick buttons to scan the market and inventory or sync the fight log now.
   - **Tools:** gathering tool upgrade tracker.
   - **Market:** fair prices, trends, and flags for odd trades.
   - **Tracked:** recipes you're farming for.
 - **Compare profiles:** on another adventurer's profile, every stat (duels, monsters, bosses, missions, days, level, gathering skills, deed categories and ranks done) shows how many more (green +N) or fewer (red −N) you have. School and Adventurers' Guild ranks are compared too, school only when you're in the same school. Your own numbers come from your own profile page. Turn it off under Settings › Features.
 - **Pet the cats reminder (home page):** the napping cat (Archie or Daisy) glows with *Pet Daisy · 3/14 today* until the 14 pets a day that count for its deed are done. It counts your own pets only.
-- **Don't miss (Goals › Deeds):** deed progress you'd lose or miss (weekly mission day, cats, upkeep, lost keep-up deeds, events, new grounds/bosses/supplies), plus hints on the map and Marketplace (1,000g rule, Jack of All Wares).
+- **Don't miss (Goals › Deeds):** deed progress you'd lose or miss (weekly mission day, cats, upkeep, lost keep-up deeds, events); progress with no hurry (new grounds, bosses, supplies) is under Tips for open deeds, plus hints on the map and Marketplace (1,000g rule, Jack of All Wares).
 - **Travel times with your horse:** read from the Hunting Grounds map while you're in the city (falls back to the Wayfarer Boon), so every travel time matches the game.
 - **Quick undercut (Marketplace › My market):** when someone else asks less than you, a ↓ button under the listing fills in a price just under theirs (1g by default, change it in Settings › Market values). **Undercut all** does every listing at once. It only fills in the price field: you still press the game's own **Save all changes**. It never goes below what merchants pay after tax (✋), and warns (⚠) when the other offer is far under what the item really sells for.
 - **Look settings:** eight themes (Nullvald, Midnight, Parchment, Modern dark, Modern light, Forest, Crimson, High contrast), accent colours, five Icons8 icon styles (iOS outline, iOS filled, Colour, Glossy, Pixel), heading and body fonts, density, corners, opacity and an Alt+N hotkey.

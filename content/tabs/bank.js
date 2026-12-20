@@ -204,7 +204,7 @@
     if (pin) {
       const name = pin.dataset.bkpin, b = getBank(), on = b.jump.find((x) => x.name === name);
       if (on) b.jump = b.jump.filter((x) => x !== on), saveBank(b);
-      else { let n = 1; try { n = C.plannerNow().jump?.best?.items?.find((p) => p.name === name)?.n || 1; } catch (er) { /* */ } addTo('jump', name, n); }
+      else { let n = 1; try { n = (C.plannerNow().jump?.cur || C.plannerNow().jump?.best)?.items?.find((p) => p.name === name)?.n || 1; } catch (er) { /* */ } addTo('jump', name, n); }
       redraw(true); return true;
     }
     const ab = e.target.closest('[data-bkaddb]');

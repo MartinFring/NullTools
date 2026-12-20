@@ -120,16 +120,23 @@
     seen.apiAt = Date.now(); save(KEYS.deedSeen, seen);
     const b = profile?.ok ? DN.bankFromProfile(profile.data) : null; if (b != null) save('nt_bankgold', { g: b, at: Date.now(), src: 'api' });
   }
-  function renderDontMiss() {
+  const dnRow = (n) => `<div class="dn-row${n.urgency >= 3 ? ' hot' : ''}"><span class="dn-t">${esc(n.text)}</span>` +
+    (n.link ? `<a class="dn-go" href="${esc(abs(n.link))}">${esc(n.action)}</a>` : '') +
+    `<button type="button" class="dn-x" data-dn-ignore="${esc(n.id)}" title="Ignore" aria-label="Ignore">✕</button></div>`;
+  // Don't miss: only what has a deadline or would be lost (tips go below the deeds)
+  function renderDontMiss(all) {
     if (C.cfg.mods.deeds === false) return '';
-    const all = DN.list(deedState());
+    all = (all || DN.list(deedState())).filter((n) => !n.tip);
     if (!all.length) return '';
     const open = C.dnOpen, shown = open ? all : all.slice(0, 3);
-    const row = (n) => `<div class="dn-row${n.urgency >= 3 ? ' hot' : ''}"><span class="dn-t">${esc(n.text)}</span>` +
-      (n.link ? `<a class="dn-go" href="${esc(abs(n.link))}">${esc(n.action)}</a>` : '') +
-      `<button type="button" class="dn-x" data-dn-ignore="${esc(n.id)}" title="Ignore" aria-label="Ignore">✕</button></div>`;
-    return `<div class="dn"><div class="dn-h">Don't miss</div>${shown.map(row).join('')}` +
+    return `<div class="dn"><div class="dn-h">Don't miss</div>${shown.map(dnRow).join('')}` +
       (all.length > 3 ? `<button type="button" class="dn-more" data-dn-more>${open ? 'Less' : `${all.length - 3} more`}</button>` : '') + '</div>';
+  }
+  // tips: deed progress with no hurry (a new ground for Wanderer, a boss for Every Crown, a supply kind to try)
+  function renderDeedTips(all) {
+    if (C.cfg.mods.deeds === false) return '';
+    const tips = all.filter((n) => n.tip);
+    return tips.length ? `<div class="dn dn-tips"><div class="dn-h">Tips for open deeds</div>${tips.map(dnRow).join('')}</div>` : '';
   }
   onBody.click.push((e) => {
     const x = e.target.closest('[data-dn-ignore]');
@@ -138,10 +145,10 @@
   });
 
   function renderDeedsTab() {
-    const groups = deedGroups();
-    if (!groups) return renderDontMiss() || '<div class="empty">Open the Deeds page once (or wait for the hourly check) so NullTools can read your deeds.</div>';
-    return renderDontMiss() + self.NT.deeds.renderGroups(groups, { only: ['close', 'quick', 'suited', 'stretch'], limit: { close: 6, quick: 5, suited: 6, stretch: 3 },
-      link: (id) => abs('deeds#deed-' + id), icon: abs, compact: true }) +
+    const groups = deedGroups(), all = C.cfg.mods.deeds === false ? [] : DN.list(deedState());
+    if (!groups) return renderDontMiss(all) || '<div class="empty">Open the Deeds page once (or wait for the hourly check) so NullTools can read your deeds.</div>';
+    return renderDontMiss(all) + self.NT.deeds.renderGroups(groups, { only: ['close', 'quick', 'suited', 'stretch'], limit: { close: 6, quick: 5, suited: 6, stretch: 3 },
+      link: (id) => abs('deeds#deed-' + id), icon: abs, compact: true }) + renderDeedTips(all) +
       `<div class="note">Full planner with every deed on the <a class="lnk" href="${abs('deeds')}">Deeds page</a>.</div>`;
   }
 

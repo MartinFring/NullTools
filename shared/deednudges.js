@@ -75,10 +75,13 @@
     return { deed: d, left, sure: Object.keys(seen.bosses).length >= (d.cur || 0) };
   }
 
+  /* Each nudge is either timed (Don't miss: a deadline – day reset, upkeep, event end – or progress you'd lose) or a
+   * tip (tip: true: progress with no hurry, like a new ground for Wanderer). ansjo, 20 Dec 2026: only what you can
+   * really miss belongs under Don't miss; tips are listed below the deeds. */
   function list(state, now = Date.now()) {
     const st = state || {}, seen = fill(st.seen), out = [];
     if (!st.deeds) return [{ id: 'open-deeds', deed: '', text: 'Open the Deeds page once so NullTools knows what is left', action: 'Deeds', link: 'deeds', urgency: 1, until: null }];
-    const add = (n) => out.push(Object.assign({ action: 'Go', link: '', urgency: 0, until: null }, n));
+    const add = (n) => out.push(Object.assign({ action: 'Go', link: '', urgency: 0, until: null, tip: false }, n));
     const today = new Date(now).toISOString().slice(0, 10), reset = (Math.floor(now / DAY) + 1) * DAY;
 
     // 1. weekly mission day (all of the day's missions; 5 of 7 days, Monday–Sunday UTC)
@@ -122,7 +125,7 @@
     for (const [id, c, verb] of [['wanderer', wandererCandidates(st), 'Hunt once in'], ['crown', crownCandidates(st), 'Slay']]) {
       if (!c || !c.left.length) continue;
       const p = progress(c.deed, '');
-      add({ id, deed: c.deed.name, link: 'hunting-grounds', action: 'Map',
+      add({ id, deed: c.deed.name, link: 'hunting-grounds', action: 'Map', tip: true,
         text: c.sure ? `${verb} ${c.left.slice(0, 3).join(' or ')}${c.left.length > 3 ? ' …' : ''} · ${c.deed.name} ${p}`
           : `${c.deed.name} ${p} · one of these is new to you: ${names(c.left)}` });
     }
@@ -131,7 +134,7 @@
     if (open(ws)) {
       const left = Object.keys(KINDS).filter((k) => !seen.kinds[k]);
       const a = { draught: 'a healing draught', salve: 'a salve', ale: 'an ale', tonic: 'a tonic', sweet: 'a sweet' };
-      if (left.length) add({ id: 'supplied', deed: ws.name, text: `Still to try: ${left.map((k) => a[k]).join(', ')} · Well Supplied`, action: 'Shop', link: 'shops/apothecary' });
+      if (left.length) add({ id: 'supplied', deed: ws.name, text: `Still to try: ${left.map((k) => a[k]).join(', ')} · Well Supplied`, action: 'Shop', link: 'shops/apothecary', tip: true });
     }
     return out.filter((n) => !seen.ignored[n.id]).sort((a, b) => b.urgency - a.urgency);
   }

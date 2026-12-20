@@ -171,3 +171,15 @@ test('bank balance from the API profile needs a bank gold key', () => {
   assert.equal(D.bankFromProfile({ data: { bank_slots: 12, gold_bank: 700 } }), 700);
   assert.equal(D.bankFromProfile({ data: { bank_slots: 12 } }), null);
 });
+
+/* ---------- Don't miss is only for what you can miss (ansjo, 20 Dec 2026) ---------- */
+test('progress hints with no hurry are tips, not Don\'t miss', () => {
+  const seen = D.emptySeen(); seen.grounds = { 'Nullvald Outskirts': 1, 'Whispering Wildwood': 1 };
+  const deeds = deedsOf(deed('grounds', 'Wanderer', { cur: 2, goal: 5 }), deed('boss_kinds', 'Every Crown', { cur: 0, goal: 3 }), deed('supplies', 'Well Supplied'),
+    deed('pd', "Daisy's Friend"));
+  const l = plain(D.list({ deeds, seen, level: 60, pets: { day: '2026-12-24', daisy: 3 } }, Date.parse('2026-12-24T10:00:00Z')));
+  const tips = l.filter((n) => n.tip).map((n) => n.id).sort(), timed = l.filter((n) => !n.tip).map((n) => n.id).sort();
+  assert.deepEqual(tips, ['crown', 'supplied', 'wanderer']);
+  assert.deepEqual(timed, ['event-stolen-presents', 'pet-daisy']);
+  for (const n of l.filter((x) => !x.tip)) assert.ok(n.until || n.urgency >= 2, `${n.id} has a deadline`);
+});
