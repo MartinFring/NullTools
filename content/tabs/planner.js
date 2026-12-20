@@ -41,16 +41,27 @@
     h += sec('now', 'Do now', '', P.recs.filter((r) => r.cat === 'now' || r.cat === 'missions').slice(0, 4).map(row).join(''));
 
     // 1b. training – when a focus jump pays off (sweets push focus over max, then train a big pile of energy)
-    // one Training section: what to do with today's energy, then the happy jump you're working towards
+    // one Training section: what to do with today's energy, the happy jump you're working towards, and what to buy for it
     const T = P.train;
+    const craftCard = (c) => {
+      const href = abs((c.r.path || 'shops') + (c.r.id ? '#nt-item-' + c.r.id : ''));
+      const head = `<a class="ct-h" href="${esc(href)}">${ic('item', c.r.name, c.r.icon) || `<span class="nt-ci">${c.icon}</span>`}<span class="pm"><b class="nt-tt">${c.qty > 1 ? c.qty + '× ' : ''}${esc(c.r.name)}${wTrk(c.r.name)}</b>
+        <small class="nt-why"><span class="nt-cat">${esc(c.famLabel || 'Recipe')}</span>${esc(c.why || c.effect)}${c.gold ? ` · ${PL.fmtG(NT.fmtNum, c.gold)}` : ''}</small></span>
+        <span class="ct-st">${c.ready ? ((c.r.needs || []).length ? '<span class="pill ok">Ready</span>' : '<span class="pill buy">Buy</span>') : `<span class="pill">${c.pct}%</span>`}</span></a>`;
+      const bar = c.ready ? '' : `<span class="nt-pb"><i style="width:${c.pct}%"></i></span>`;
+      const mats = c.missing.slice(0, 3).map((m) => `<li class="${m.open === false ? 'blk' : ''}"><a href="${esc(abs(m.link))}"><b>${m.miss}× ${esc(m.name)}</b> <span>${esc(m.where)}${m.courage ? ` · ~${m.courage} courage` : ''}</span></a></li>`).join('');
+      return `<div class="ct" data-cat="craft">${head}${bar}${mats ? `<ul>${mats}</ul>` : ''}</div>`;
+    };
+    const trainBuys = (P.crafts || []).filter((c) => c.planned), otherBuys = (P.crafts || []).filter((c) => !c.planned);
     if (T || P.jump) {
       const tx = T ? PL.trainHtml(T, { esc, fmt: NT.fmtNum, href: abs('training-hall') }) : { html: '', info: '' };
-      const jx = P.jump ? PL.jumpHtml(P.jump, { esc, fmt: NT.fmtNum }) : { html: '', info: '' }, B = P.jump?.best;
+      const jx = P.jump ? PL.jumpHtml(P.jump, { esc, fmt: NT.fmtNum }) : { html: '', info: '' }, B = P.jump?.cur || P.jump?.best;
       const kit = B ? B.items.map((p) => `${p.n}× ${p.name}`).join(' + ') : '';
       const onList = B && B.items.every((p) => self.NT.items.trackedQty(load(KEYS.tracked, {}), p.name) >= p.n);
       // once the kit is on your list it shrinks to one line; open it for the details
       const jump = jx.html ? `<details class="hj-det" ${onList && !P.jump.ready ? '' : 'open'}><summary><span class="hj-lbl">Happy jump</span>${onList ? `<span class="hj-s">${esc(kit)} · on your tracking list</span>` : ''}</summary>${jx.html}</details>` : '';
-      h += sec('craft', 'Training', '', tx.html + jump, tx.info + (jx.info ? '<hr>' + jx.info : ''),
+      const buys = trainBuys.length ? `<div class="hj-sub">Shopping for training</div>${trainBuys.slice(0, 6).map(craftCard).join('')}` : '';
+      h += sec('craft', 'Training', '', tx.html + jump + buys, tx.info + (jx.info ? '<hr>' + jx.info : ''),
         `${T ? `${T.E}/${T.Emax} energy · ${Math.round(T.F)}/${T.Fmax} focus` : ''}${B ? ` · jump: ${esc(kit)}${P.jump.ready ? ' – <b>ready</b>' : ''}` : ''}`);
     }
 
@@ -72,20 +83,10 @@
       h += sec('hunt', 'Best monsters', '', t, typeof monInfo !== 'undefined' ? monInfo : '');
     }
 
-    // 3. shopping & crafting – only what the training plan or your tracked recipes call for
-    if (P.crafts?.length) {
-      let t = '';
-      for (const c of P.crafts.slice(0, 6)) {
-        const href = abs((c.r.path || 'shops') + (c.r.id ? '#nt-item-' + c.r.id : ''));
-        const head = `<a class="ct-h" href="${esc(href)}">${ic('item', c.r.name, c.r.icon) || `<span class="nt-ci">${c.icon}</span>`}<span class="pm"><b class="nt-tt">${c.qty > 1 ? c.qty + '× ' : ''}${esc(c.r.name)}${wTrk(c.r.name)}</b>
-          <small class="nt-why"><span class="nt-cat">${esc(c.famLabel || 'Recipe')}</span>${esc(c.why || c.effect)}${c.gold ? ` · ${NT.fmtNum(c.gold)}g` : ''}</small></span>
-          <span class="ct-st">${c.ready ? ((c.r.needs || []).length ? '<span class="pill ok">Ready</span>' : '<span class="pill buy">Buy</span>') : `<span class="pill">${c.pct}%</span>`}</span></a>`;
-        const bar = c.ready ? '' : `<span class="nt-pb"><i style="width:${c.pct}%"></i></span>`;
-        const mats = c.missing.slice(0, 3).map((m) => `<li class="${m.open === false ? 'blk' : ''}"><a href="${esc(abs(m.link))}"><b>${m.miss}× ${esc(m.name)}</b> <span>${esc(m.where)}${m.courage ? ` · ~${m.courage} courage` : ''}</span></a></li>`).join('');
-        t += `<div class="ct" data-cat="craft">${head}${bar}${mats ? `<ul>${mats}</ul>` : ''}</div>`;
-      }
-      h += sec('craft', 'Shopping &amp; crafting', '', t);
-    }
+    // 3. shopping & crafting – your tracked recipes (what the training plan needs is in Training); without a Training
+    // section everything lands here
+    const shopList = T || P.jump ? otherBuys : (P.crafts || []);
+    if (shopList.length) h += sec('craft', 'Shopping &amp; crafting', '', shopList.slice(0, 6).map(craftCard).join(''));
 
     // 4. gathering and 5. upgrades & gold
     const gR = P.recs.filter((r) => r.cat === 'gather').slice(0, 3), uR = P.recs.filter((r) => r.cat === 'upgrade' || r.cat === 'money').slice(0, 3);

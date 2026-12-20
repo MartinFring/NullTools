@@ -2,6 +2,27 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.56.0
+One Training section, two happy jumps to pick from, a calculator that counts your tonics, and a clearer Market prices page.
+- **Plan: everything about training in one place.** In the Items hub, "Training with the energy you have now", the Happy jump and the shopping for them are now one Training section. Shopping & crafting below only lists your tracked recipes.
+- **Both happy jumps can be tracked.** Best value (most training per gold) and Biggest (most training one booster cooldown holds) each have a Track this kit button. The kit on your tracking list becomes your plan: the steps, the shopping list and "ready" follow it.
+- **Fix: the kit counted sweets you already own as bought.** With 1 Honey Cake in your bag, a kit with 4 cakes said to buy all 4. It now uses yours first, in the happy jump and in today's training.
+- **Clearer numbers.** "+99 extra sessions" really meant 99 sessions' worth at ×1 focus, so it now says *sessions at ×1* and how much more that is than a normal day. Big gold reads "21.8k g", not "21.8kg".
+- **Tolerance fades.** The happy jump guide now counts the 10% a day that tolerance fades by itself: it says how many days in a row you can do the jump, or that it never reaches the limit.
+- **Stamina Tonic and Honey Cake before the shops are read.** The planner and calculator knew only the crafted boosters until you opened the shops, so the first happy jump could pick Heartwood Tonics.
+- **Training calculator: tonics count.** "Energy to train" is now your *Natural max energy*. Pick tonics and sweets together; the energy you train is your max plus the tonics (up to 1,000). The verdict compares what the sweets cost per extra session with what more energy would cost, counting how focus drains over a long Train max.
+- **Sync fight log in the hub sidebar** for a quick update. Over the game the sidebar no longer repeats the Settings button from the top bar.
+- **Don't miss is only for what you can miss.** Deadlines (day reset, upkeep, events) and lost deeds stay there. Progress with no hurry, like a new ground for Wanderer, moved to *Tips for open deeds* at the bottom of the Deeds tab.
+
+**Market prices (Library)**
+- **Grouped and foldable.** Items are grouped into Materials, Food & potions, Gear & tools, Boss trophies and Other. Click a group's heading to fold it; NullTools remembers which ones you folded.
+- **Market trends up front.** Each item shows how many sold in the last 7 and 30 days, the price trend with a small chart, the fair price, how many are for sale and from what price, and what you'd get per item after tax.
+- **Click an item for the details:** a 30-day chart of price and units sold per day, shop value and what a merchant pays, the buy order, the cheapest offer and why the price check says what it says.
+- **Real buttons instead of small links.** *Show:* My items, All items or Unknown use. *Sort:* Most gold for me, Most sold, Dropping, Rising or A–Z.
+- **New: Unknown use.** Lists every item NullTools knows no use for yet (the "No known use" items in Sell or keep), with what the market says about them and a Copy list button, so they are easy to follow up when the game reveals what they are for.
+- **Scan market & inventory is on the Market prices page**, next to what it updates.
+- The long explanation moved into *How prices are checked* at the bottom.
+
 ## 0.55.0
 The same advice wherever you look.
 - **Same "Next up" in the popup, the Items hub and the in-game window.** Each one used to gather what it knows about you in its own way, so they could suggest different things. They now all start from the same picture of you, so for the same data they show the same Next up, sell advice, deals and travel times.

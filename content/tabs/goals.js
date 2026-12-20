@@ -14,7 +14,7 @@
   // everything the goal maths needs, from what NullTools has already read
   function goalCtx() {
     const pc = C.pc(), P = C.plannerNow(), snap = C.snap || load(KEYS.snap) || {}, bars = snap.bars || {}, G = self.NT.goals;
-    const home = load(KEYS.home), train = load(KEYS.train), jb = P.jump?.best;
+    const home = load(KEYS.home), train = load(KEYS.train), jb = P.jump?.cur || P.jump?.best;
     const stat = G.statOptions({ maxFocus: home?.maxFocus || bars.focus?.max, home: home?.name, prog: train?.prog || 1, energyMax: bars.energy?.max,
       energyDay: G.perDay(bars.energy), jump: jb ? { extra: jb.extra, cost: jb.cost } : null, gold: load(KEYS.gold)?.g ?? null, pts: pc.focusPts });
     return { level: snap.level, xp: snap.xp, bars, gold: load(KEYS.gold)?.g ?? null, hunts: P.hunts, region: P.region, nextRegion: P.nextRegion, stat, home, train, pc };
