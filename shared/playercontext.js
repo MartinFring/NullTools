@@ -14,7 +14,7 @@
  * NT.undercutFor(ask, mine, p, pc), NT_BESTIARY.travelLabel / travelMin (region, pc).
  *
  * pc.notForSale(name) is the one place that says an item is on keep-all or set aside in the Bank: never suggested for
- * sale, flip or deal. pc.kept[name] (keep-all) and pc.bankReserved[name] (quantity set aside) are the parts. */
+ * sale or as a flip (a buy deal on it still counts). pc.kept[name] (keep-all) and pc.bankReserved[name] (quantity set aside) are the parts. */
 (function (g) {
   'use strict';
   const NT = g.NT, B = g.NT_BESTIARY;
@@ -66,7 +66,7 @@
     // what selling really brings (no inflated asks), and the best market estimate – the planner's two lookups
     pc.valueOf = (n) => NT.sellNow(priceBy[n], invBy[n], pc);
     pc.priceOf = (n) => NT.marketValue(priceBy[n], pc);
-    // an item on keep-all or set aside in the Bank is never suggested for sale, flip or deal
+    // an item on keep-all or set aside in the Bank is never suggested for sale or as a flip (a buy deal still counts)
     pc.notForSale = (n) => !!kept[n] || (bankReserved[n] || 0) > 0;
     return pc;
   }

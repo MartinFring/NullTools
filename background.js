@@ -141,7 +141,8 @@ async function syncPrices(force) {
       prices = await priceBook.apply(await readView(it.id, it.name));
     }
     // 4) deals on items you don't own: right after each Marketplace read, check a few item pages so the fair price
-    //    behind a deal is real (never an item in the Bank or on keep-all: those are not for sale)
+    //    behind a deal is real (items in the Bank or on keep-all too: never a flip,
+    //    but a cheap offer on them is still a buy deal)
     if (listRead) {
       const cand = NT.PriceBook.dealScan(prices, pc, owned.map((i) => i.id));
       let k = 0;

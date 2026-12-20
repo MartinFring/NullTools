@@ -54,7 +54,8 @@
   /* The deal scan: after a Marketplace read, the item pages worth reading so the fair price behind a deal is real –
    * new cheaper offers first, then items never read, then the oldest. pc: a Player context (its cfg.dealScan, cfg.dealPct
    * and market settings); own: ids of items you own (their pages are read anyway). An item in the Bank or on keep-all is
-   * never read here, so it is never suggested as a deal or flip. Returns [{ id, p }], at most cfg.dealScan (0–20). */
+   * never a flip, so it is read even under the merchant price: only real sales make it a (buy) deal.
+   * Returns [{ id, p }], at most cfg.dealScan (0–20). */
   PriceBook.dealScan = (prices, pc, own = [], t = Date.now()) => {
     const NT = g.NT, cfg = pc.cfg;
     const n = Math.max(0, Math.min(20, +(cfg.dealScan ?? 6)));
@@ -63,7 +64,8 @@
     const rank = (p) => {
       const age = t - (p.viewAt || 0);
       if (age < 30 * 60000 || PriceBook.retrying(p, t)) return null;                  // just read, or backed off
-      const mer = NT.merchantPrice(p); if (mer && p.cheapest < mer) return null;        // certain profit: no sales needed
+      const mer = NT.merchantPrice(p);
+      if (mer && p.cheapest < mer && !pc.notForSale(p.name)) return null;                // certain profit: no sales needed
       const fair = p.viewAt ? NT.assessMarket(p, pc, t)?.fair : null;
       if (fair && p.cheapest <= fair * (1 - (cfg.dealPct || 20) / 100)) return 0;        // looks like a deal: confirm it
       if (p.viewCheapest && p.cheapest < p.viewCheapest) return 1;                       // a cheaper offer since we last looked
@@ -71,7 +73,7 @@
       return age > 24 * 3600000 ? 3 : null;
     };
     return Object.entries(prices || {})
-      .filter(([id, p]) => p?.cheapest && p.name && !ownIds.has(id) && !pc.notForSale(p.name))
+      .filter(([id, p]) => p?.cheapest && p.name && !ownIds.has(id))
       .map(([id, p]) => ({ id, p, r: rank(p) })).filter((x) => x.r != null)
       .sort((x, y) => x.r - y.r || (x.p.viewAt || 0) - (y.p.viewAt || 0)).slice(0, n)
       .map(({ id, p }) => ({ id, p }));

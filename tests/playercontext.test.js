@@ -31,6 +31,7 @@ test('here, horse travel and gold only in the snapshot all reach "Next up"', () 
 });
 
 // Fieldstone is on keep-all, Rabbit Pelt is set aside in the Bank, Oak Log is neither; all three are cheap enough to flip
+// (no sales yet, so only a flip could be a deal)
 const STOCK = () => {
   const row = (name) => ({ name, qty: 22, category: 'Materials', tradable: true });
   const price = (id, name) => [id, { id, name, shop: 100, cheapest: 5 }];
@@ -42,7 +43,7 @@ const STOCK = () => {
   };
 };
 
-test('an item in the Bank or on keep-all gets no sell advice and no deal', () => {
+test('an item in the Bank or on keep-all gets no sell advice and is never a flip', () => {
   const S = fresh();
   const pc = S.NT.playerContext.build(STOCK());
   const sell = Object.fromEntries(pc.inv.items.map((it) => [it.name, S.NT.items.advise(it, pc).sell]));
@@ -63,21 +64,22 @@ const SCAN = () => {
   return {
     nt_cfg: { dealScan: 6 },
     nt_inventory: { items: [{ id: '4', name: 'Iron Ore', qty: 3, tradable: true }] },
-    nt_keepall: ['Fieldstone'],
+    nt_keepall: ['Fieldstone', 'Moss'],
     nt_bank: { jump: [{ name: 'Rabbit Pelt', qty: 2 }], later: [] },
     nt_prices: Object.fromEntries([
       price('1', 'Fieldstone'), price('2', 'Rabbit Pelt'), price('3', 'Oak Log'), price('4', 'Iron Ore'),
       price('5', 'Copper Ore', { viewAt: 1, viewCheapest: 60 }),   // a cheaper offer since it was last read
       price('6', 'Ash Log', { cheapest: 10 }),                     // under what merchants pay: certain profit, no need to read
+      price('7', 'Moss', { cheapest: 10, viewAt: 1 }),             // the same, but on keep-all: never a flip, so read it
     ]),
   };
 };
 
-test('the deal scan never reads an item in the Bank or on keep-all, nor one you own', () => {
+test('the deal scan reads items you keep in the Bank or on keep-all (a buy deal still counts), never one you own', () => {
   const S = load([...FILES, 'shared/pricebook.js']);
   const pc = S.NT.playerContext.build(SCAN());
   const own = pc.inv.items.map((it) => it.id);
-  assert.deepStrictEqual(plain(S.NT.PriceBook.dealScan(pc.prices, pc, own).map((x) => x.p.name)), ['Copper Ore', 'Oak Log']);
+  assert.deepStrictEqual(plain(S.NT.PriceBook.dealScan(pc.prices, pc, own).map((x) => x.p.name)), ['Copper Ore', 'Fieldstone', 'Rabbit Pelt', 'Oak Log', 'Moss']);
 });
 
 test('a key outside the key list leaves the Player context as it was; every key in it changes it', () => {

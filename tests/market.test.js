@@ -82,6 +82,19 @@ test('no deal from a 7-day average polluted by a gold-moving trade', () => {
   assert.equal(NT.dealFor(p, pc()), null);
 });
 
+test('an item you keep (Bank or keep-all) with a cheap offer is still a buy deal, never a flip or resale', () => {
+  // under what merchants pay (80g) and 30% under its fair price: a flip for anyone else
+  const hide = { name: 'Hide', shop: 400, cheapest: 70, sales: sales(every(20, 6, 10, 100)) };
+  assert.equal(NT.dealFor(hide, pc()).kind, 'flip');
+  for (const rec of [{ nt_keepall: ['Hide'] }, { nt_bank: { jump: [{ name: 'Hide', qty: 3 }], later: [] } }]) {
+    const d = NT.dealFor(hide, pc(rec));
+    assert.equal(d.kind, 'market');
+    assert.equal(Math.round(d.off * 100), 30);
+    assert.equal(d.profit, null);   // no resale figure: you are keeping it
+    assert.deepEqual([...NT.findDeals({ 1: hide }, pc(rec)).map((x) => x.kind)], ['market']);
+  }
+});
+
 test('findDeals lists certain profit first', () => {
   const list = NT.findDeals({
     1: { name: 'Hide', shop: 100, cheapest: 50, sales: sales(every(20, 6, 10, 100)) },

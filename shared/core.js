@@ -531,15 +531,16 @@
    *   flip    cheaper than merchants pay: certain profit, no sales needed
    *   market  well under what it really sells for: the fair price (or the recent median when it is falling),
    *           backed by real trades – a steady seller, or a rare item priced under every trade of the last 30 days
-   * A false or hopeful listing never counts, and neither does an item without real sales. */
-  // pc: a Player context – an item in its Bank or on its keep-all list is never a deal
+   * A false or hopeful listing never counts, and neither does an item without real sales.
+   * pc: a Player context – an item in its Bank or on its keep-all list (pc.notForSale) is never a flip and gets no
+   * resale profit (profit: null, kept: true): it can still be a buy deal (market / rare), as you keep what you buy. */
   function dealFor(p, pc) {
     if (!p || !p.cheapest) return null;
-    if (p.name && pc.notForSale(p.name)) return null;
+    const kept = !!(p.name && pc.notForSale(p.name));
     const cfg = pc.cfg;
     const ask = p.cheapest, tax = taxRate(pc), pct = Math.max(1, +(cfg.dealPct ?? 20)) / 100;
     const mer = merchantPrice(p);
-    if (mer && ask < mer) return { kind: 'flip', ask, ref: mer, off: (mer - ask) / mer, profit: mer - ask, a: null };
+    if (mer && ask < mer && !kept) return { kind: 'flip', ask, ref: mer, off: (mer - ask) / mer, profit: mer - ask, a: null };
     const a = p.sales || p.hist || p.avg7 ? assessMarket(p, pc) : null;
     if (!a || !a.fair || a.phantom) return null;
     const proven = a.conf !== 'low' && !a.flags.includes('slow');
@@ -548,6 +549,7 @@
     if (!proven && !(a.rareOk && a.low30 != null && ask < a.low30)) return null;
     const off = (ref - ask) / ref;
     if (off < pct) return null;
+    if (kept) return { kind: proven ? 'market' : 'rare', ask, ref, off, profit: null, kept: true, a };
     return { kind: proven ? 'market' : 'rare', ask, ref, off, profit: Math.floor(ref * (1 - tax)) - ask, a };
   }
   function findDeals(prices, pc) {
