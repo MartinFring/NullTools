@@ -186,7 +186,7 @@
    * above max energy, so no regen is lost. Searches every tonic count × sweet mix for the lowest gold per extra stat
    * against a normal day's training (full energy bar at full focus). Re-runs whenever your bars, programme, prices or
    * the shops change – so it grows with you. */
-  const SLOT = 30, SLOTS = 48;
+  const SLOT = 30, SLOTS = 48, OWN_EPS = 0.01;
   // Iron stomach: each booster adds 3% less cooldown per rank, so more fit under the 24 h cap. In half-hour slots of
   // a plain sweet: you can keep using items while the timer is at or under 24 h (seen in game on 5 Dec 2026: 49
   // Honey Cakes from an empty cooldown), and the last one may push past.
@@ -256,7 +256,9 @@
     // (sunk: owned copies are free; shopOnly: a booster that needs materials is only used as far as you own it)
     const withOwned = (list) => list.flatMap((x) => {
       const buy = shopOnly && mats(x.r).length ? [] : [x];
-      return x.own ? [{ ...x, gold: 0, cost: sunk ? 0 : x.cost, max: x.own, owned: true }, ...buy] : buy;
+      // a hair cheaper than buying, so the planner takes the ones you own first on a tie (until 0.56 it could pick
+      // 4 bought Honey Cakes over 1 owned + 3 bought, and "Kit costs" then counted the one you have)
+      return x.own ? [{ ...x, gold: 0, cost: sunk ? 0 : Math.max(0, x.cost - OWN_EPS), max: x.own, owned: true }, ...buy] : buy;
     });
     // focus you could add (25-steps, up to 5,000 over your max) and energy (25-steps, up to the 1,000 cap)
     const STEP = 25, NS = Math.ceil(Math.max(3000, Fmax + 5000) / STEP) - Math.floor(Fmax / STEP) + 1, NE = Math.max(0, Math.floor((1000 - Emax) / STEP));
@@ -316,7 +318,12 @@
                matNeeds: all.flatMap((p) => mats(p.r).map((m) => ({ name: m.name, qty: m.qty * (p.n - p.ownN), have: have[m.name] || 0 }))).filter((m) => m.qty > 0) };
     };
     const chosen = budget && gold != null ? (pickBest(cands.filter((c) => c.cost <= gold)) || cheapest) : cheapest;
-    const best = spell(chosen);
+    const best = spell(chosen), big = spell(biggest);
+    // two kits to choose from: best value and biggest. The one whose every item is on your tracking list is the one
+    // the plan follows (steps, shopping, "ready"); best value when neither or both are (ansjo, 20 Dec 2026)
+    const onList = (c) => !!c && c.items.every((p) => NT.items.trackedQty(input.tracked || {}, p.name) >= p.n);
+    const follow = big && kitKey(big) !== kitKey(best) && onList(big) && !onList(best) ? 'biggest' : 'best';
+    const cur = follow === 'biggest' ? big : best;
     // ---- why this kit: the numbers behind the choice, for the (i) guide ----
     const why = { sweets: [], kits: [] };
     for (const x of sweets) why.sweets.push({ name: x.name, focus: x.focus, gold: x.gold, matV: x.cost - x.gold, mats: mats(x.r), perFocus: x.cost / x.focus, slots: x.units, own: x.own });
@@ -357,16 +364,16 @@
     for (const k of why.kits.slice(1)) { k.dExtra = k.extra - chosenK.extra; k.dCost = k.cost - chosenK.cost; k.marg = k.dExtra > 0 ? k.dCost / k.dExtra : null; }
     const now = Math.floor((input.now || Date.now()) / 1000);
     const cdLeftMin = Math.max(0, ((input.snap?.cds?.booster?.end || 0) - now) / 60);
-    // ready? everything in your inventory, booster cooldown has room for it all, bars full
-    const ownsAll = best && best.items.every((p) => (have[p.name] || 0) >= p.n);
-    const roomOk = best && cdLeftMin + (best.slotsUsed - 1) * SLOT * (1 - 0.03 * iron) <= 1440;
+    // ready? everything in your inventory, booster cooldown has room for it all, bars full (for the kit you follow)
+    const ownsAll = cur && cur.items.every((p) => (have[p.name] || 0) >= p.n);
+    const roomOk = cur && cdLeftMin + (cur.slotsUsed - 1) * SLOT * (1 - 0.03 * iron) <= 1440;
     const barsFull = en.cur >= Emax && (!fo || fo.cur >= Fmax);
     const statPer = input.cal?.base ? input.cal.base * (input.train?.prog || input.cal.prog || 1) * (1 + 0.005 * disc) : null;
     // Dawnbreak Elixir (Guild reward for a full day of missions): energy back to max, extra focus kept – counted above
     const elixir = { owned: have['Dawnbreak Elixir'] || 0, sessions: Math.floor(Emax / 5) };
     // the best-value kit that gives at least `minExtra` (used to step Mid up when it equals Starter)
     const stepUp = (minExtra) => spell(pickBest(cands.filter((c) => c.extra >= minExtra)));
-    return { why, Emax, Fmax, base, bench, best, elixir, stepUp, overBudget: !!(budget && gold != null && chosen.cost > gold), biggest: spell(biggest), affordable: affordable && affordable !== cheapest ? spell(affordable) : null,
+    return { why, Emax, Fmax, base, bench, best, cur, follow, elixir, stepUp, overBudget: !!(budget && gold != null && chosen.cost > gold), biggest: big, affordable: affordable && affordable !== cheapest ? spell(affordable) : null,
              gold, cdLeftMin, ownsAll, roomOk, barsFull, ready: !!(ownsAll && roomOk && barsFull), statPer, prog: input.train?.prog || null,
              slots: SL, iron, disc, boonsKnown: !!input.boons, tolLimit: 5760,
              // jumpHtml shows these: the tracked list and focus points it was planned with
@@ -459,37 +466,59 @@
     return `<span class="nfo"><button type="button" class="nfo-b" aria-label="${label}" title="${label}">${ic}</button><div class="nfo-pop" role="tooltip">${inner}</div></span>`;
   }
 
+  // gold the way the game writes it: 7,400g but "21.8k g" (fmtNum shortens to "21.8k", and "21.8kg" reads as kilograms)
+  const fmtG = (fmt, n) => { const t = String(fmt(n)); return /[km]$/.test(t) ? t + ' g' : t + 'g'; };
+  // tolerance fades by 10% of the bar a day (wiki/consumables, 10 Dec 2026): how many daily jumps of `tol` fit before
+  // boosters stop at the limit. Infinity when it fades at least as fast as one jump a day adds.
+  function jumpsBeforeLimit(tol, limit = 5760, fade = limit * 0.1) {
+    if (!(tol > 0)) return Infinity;
+    if (tol > limit) return 0;
+    if (tol <= fade) return Infinity;
+    let t = 0, n = 0;
+    while (t + tol <= limit && n < 1000) { t += tol; n++; t = Math.max(0, t - fade); }
+    return n;
+  }
+
   function jumpHtml(J, { esc, fmt, calcAttr = 'data-tl="calc"' }) {
     if (!J?.best) return { html: '<div class="tp-n">Open the Apothecary and The Honeycomb once so NullTools knows the tonics and sweets.</div>', info: '' };
-    const B = J.best, st = (u) => (J.statPer ? `${fmt(Math.round(u * J.statPer))} stats` : `${fmt(Math.round(u))} extra sessions`);
-    const per = (c) => (J.statPer ? `${fmt(Math.round(c.per / J.statPer))}g per stat` : `${fmt(Math.round(c.per))}g per extra session`);
+    const B = J.best, C = J.cur || B, G = (n) => fmtG(fmt, n);
+    const unit = J.statPer ? 'stats' : 'sessions at ×1';
+    const each = (c) => (J.statPer ? `${G(Math.round(c.per / J.statPer))} per stat` : `${G(Math.round(c.per))} each`);
     const kit = (c) => c.items.map((p) => `${p.n}× ${esc(p.name)}`).join(' + ') || '–';
-    const have = J.gold != null ? Math.min(100, Math.round((J.gold / Math.max(1, B.toBuyGold)) * 100)) : null;
-    // "Track kit": puts every item of the kit on your tracking list (Tracker tab / Items hub)
+    const have = J.gold != null ? Math.min(100, Math.round((J.gold / Math.max(1, C.toBuyGold)) * 100)) : null;
+    // "Track this kit": puts every item of the kit on your tracking list (Tracker tab / Items hub); the tracked kit is the plan
     const trackBtn = (c) => {
       const list = c.items.map((p) => ({ name: p.name, qty: p.n }));
       const done = list.every((x) => NT.items.trackedQty(J.tracked, x.name) >= x.qty);
       const star = NT.ICONS ? NT.ICONS.span('xp') : '';
-      return `<button type="button" class="hj-trk ${done ? 'on' : ''}" data-trkkit='${esc(JSON.stringify(list))}' aria-pressed="${done}" title="${done ? 'Every item of this kit is on your tracking list' : 'Add every item of this kit to your tracking list'}">${star}${done ? 'Kit is on your tracking list' : 'Add kit to tracking list'}</button>`;
+      return `<button type="button" class="hj-trk ${done ? 'on' : ''}" data-trkkit='${esc(JSON.stringify(list))}' aria-pressed="${done}" title="${done ? 'Every item of this kit is on your tracking list' : 'Add every item of this kit to your tracking list'}">${star}${done ? 'On your tracking list' : 'Track this kit'}</button>`;
     };
-    let h = `<div class="hj-kit"><b class="hj-k">${kit(B)}</b><div class="hj-gain"><b>+${fmt(Math.round(J.statPer ? B.extra * J.statPer : B.extra))}</b><span>${J.statPer ? 'stats' : "extra sessions"} · ${J.statPer ? fmt(Math.round(B.per / J.statPer)) : fmt(Math.round(B.per))}g each</span></div>
-      <small>${fmt(B.E)} energy and ${fmt(B.F)} focus, then Train max: ${B.sessions} sessions${B.elixirFocus != null ? ` + ${J.elixir.sessions} after the Elixir` : ''}${B.tol ? ` · adds ${fmt(B.tol)} tolerance` : ''}</small>${trackBtn(B)}</div>
-      <ol class="hj-steps">${B.items.map((p) => `<li>Use <b>${p.n}</b>× ${esc(p.name)}</li>`).join('')}<li><b>Train max</b></li>${B.elixirFocus != null ? `<li>Dawnbreak Elixir, then <b>Train max</b> again</li>` : ''}</ol>
+    // the kits to pick from: best value, the biggest one cooldown holds, and one within your gold when that differs
+    const opts = [['Best value', 'most training per gold', B]];
+    if (J.biggest && kitKey(J.biggest) !== kitKey(B)) opts.push(['Biggest', 'most training one cooldown holds', J.biggest]);
+    if (J.affordable && !opts.some((o) => kitKey(o[2]) === kitKey(J.affordable))) opts.push(['With your gold now', 'the best you can buy today', J.affordable]);
+    const card = ([label, sub, c]) => `<div class="hj-kit${c === C && opts.length > 1 ? ' cur' : ''}"><span class="hj-lbl2"><b>${label}</b> · ${sub}</span><b class="hj-k">${kit(c)}</b>
+      <div class="hj-gain"><b>+${fmt(Math.round(J.statPer ? c.extra * J.statPer : c.extra))}</b><span>${unit} · ${each(c)}${J.base ? ` · +${Math.round((c.extra / J.base) * 100)}% on a normal day` : ''}</span></div>
+      <small>${c.toBuyGold ? `${G(c.toBuyGold)} to buy` : 'All in your inventory'} · ${fmt(c.E)} energy, ${fmt(Math.round(c.F))} focus</small>${trackBtn(c)}</div>`;
+    let h = `<div class="hj-opts">${opts.map(card).join('')}</div>`;
+    if (opts.length > 1) h += `<div class="tp-n">Track a kit to make it your plan: the steps and shopping follow it.${J.follow === 'biggest' ? '' : ' Best value gets the most per gold; Biggest trains more, but each extra costs more.'}</div>`;
+    const lbl = (opts.find((o) => o[2] === C) || opts[0])[0];
+    h += `<div class="hj-plan"><div class="hj-ph">${opts.length > 1 ? `Steps · ${lbl}` : 'Steps'}</div>
+      <small>${fmt(C.E)} energy and ${fmt(Math.round(C.F))} focus, then Train max: ${C.sessions} sessions${C.elixirFocus != null ? ` + ${J.elixir.sessions} after the Elixir` : ''}${C.tol ? ` · adds ${fmt(C.tol)} tolerance` : ''}</small>
+      <ol class="hj-steps">${C.items.map((p) => `<li>Use <b>${p.n}</b>× ${esc(p.name)}</li>`).join('')}<li><b>Train max</b></li>${C.elixirFocus != null ? `<li>Dawnbreak Elixir, then <b>Train max</b> again</li>` : ''}</ol>
       <div class="tp-n hj-warn">Tonics and sweets share one booster cooldown. Type the exact number; <b>Max</b> fills the whole cooldown with one item.</div>`;
     if (J.ready) h += `<div class="tp-v">Ready. Start right after :00, :15, :30 or :45 and finish before the next one.</div>`;
-    else h += `<div class="hj-gold"><span>${B.toBuyGold ? `Kit costs <b>${fmt(B.toBuyGold)}g</b>` : 'Kit is in your inventory'}${B.matNeeds.length ? ` + ${B.matNeeds.map((m) => `${m.qty}× ${esc(m.name)}`).join(', ')}` : ''}</span>${have != null && B.toBuyGold ? `<span class="nt-pb"><i style="width:${have}%"></i></span><span>${fmt(J.gold)}g on hand</span>` : ''}</div>`;
+    else h += `<div class="hj-gold"><span>${C.toBuyGold ? `Kit costs <b>${G(C.toBuyGold)}</b>` : 'Kit is in your inventory'}${C.matNeeds.length ? ` + ${C.matNeeds.map((m) => `${m.qty}× ${esc(m.name)}`).join(', ')}` : ''}</span>${have != null && C.toBuyGold ? `<span class="nt-pb"><i style="width:${have}%"></i></span><span>${G(J.gold)} on hand</span>` : ''}</div>`;
     if (J.elixir && !J.elixir.owned) h += `<div class="tp-n hj-elixir">Hand in a full day of Guild missions first: the Dawnbreak Elixir gives a second <b>Train max</b> at jump focus.</div>`;
-    const alt = [];
-    if (J.affordable) alt.push(['With your gold now', J.affordable]);
-    if (J.biggest && J.biggest.cost > B.cost) alt.push(['Biggest jump', J.biggest]);
-    if (alt.length) h += `<ul class="hj-alt">${alt.map(([l, c]) => `<li><span>${l}</span><b>${kit(c)}</b><small>${fmt(c.toBuyGold)}g · +${st(c.extra)} · ${per(c)}</small></li>`).join('')}</ul>`;
+    h += '</div>';
+    const jumps = jumpsBeforeLimit(C.tol || 0, J.tolLimit);
     const whyHtml = () => {
       const W = J.why; if (!W?.kits?.length) return '';
-      const unit = J.statPer ? 'stat' : 'extra session', sp = J.statPer || 1;
+      const unit = J.statPer ? 'stat' : 'session at ×1', sp = J.statPer || 1;
       const n = (u) => fmt(Math.round(u * sp)), g = (c) => fmt(Math.round(c / sp));
-      const sw = W.sweets.slice(0, 4).map((x, i) => `<li><b>${esc(x.name)}</b>: ${fmt(x.gold)}g${x.mats.length ? ` + ${x.mats.map((m) => `${m.qty}× ${esc(m.name)}`).join(', ')}${x.matV ? ` (~${fmt(Math.round(x.matV))}g if sold)` : ''}` : ''} for +${x.focus} focus = <b>${x.perFocus.toFixed(1)}g per focus</b>${i === 0 ? ' – the cheapest' : ''}${x.slots > 1 ? ` · ${x.slots} slots` : ''}</li>`).join('');
+      const sw = W.sweets.slice(0, 4).map((x, i) => `<li><b>${esc(x.name)}</b>: ${G(x.gold)}${x.mats.length ? ` + ${x.mats.map((m) => `${m.qty}× ${esc(m.name)}`).join(', ')}${x.matV ? ` (~${G(Math.round(x.matV))} if sold)` : ''}` : ''} for +${x.focus} focus = <b>${x.perFocus.toFixed(1)}g per focus</b>${i === 0 ? ' – the cheapest' : ''}${x.slots > 1 ? ` · ${x.slots} slots` : ''}</li>`).join('');
       const C = W.kits[0];
-      const rows = W.kits.map((k) => `<li class="${k.chosen ? 'chosen' : ''}"><span>${esc(k.label)}</span><b>${esc(k.kit)}</b><small>${fmt(Math.round(k.F))} focus · +${n(k.extra)} · ${fmt(k.gold)}g · ${g(k.per)}g per ${unit}${k.marg ? ` · the extra +${n(k.dExtra)} cost ${g(k.marg)}g each` : k.dExtra != null && k.dExtra <= 0 ? ` · ${k.dCost > 0 ? fmt(Math.round(k.dCost)) + 'g more' : fmt(Math.round(-k.dCost)) + 'g less'} for ${k.dExtra < 0 ? n(-k.dExtra) + ' fewer' : 'the same'}` : ''}</small></li>`).join('');
+      const rows = W.kits.map((k) => `<li class="${k.chosen ? 'chosen' : ''}"><span>${esc(k.label)}</span><b>${esc(k.kit)}</b><small>${fmt(Math.round(k.F))} focus · +${n(k.extra)} · ${G(k.gold)} · ${g(k.per)}g per ${unit}${k.marg ? ` · the extra +${n(k.dExtra)} cost ${g(k.marg)}g each` : k.dExtra != null && k.dExtra <= 0 ? ` · ${k.dCost > 0 ? G(Math.round(k.dCost)) + ' more' : G(Math.round(-k.dCost)) + ' less'} for ${k.dExtra < 0 ? n(-k.dExtra) + ' fewer' : 'the same'}` : ''}</small></li>`).join('');
       const plain = J.bench ? g(J.bench) : null;
       return `<p><b>Why this kit</b></p><ul class="why-s">${sw}</ul>
         ${!focusMultKnown(C.F, J.pts) ? `<p>Above ${fmt(lastKnown(J.pts))} focus the multiplier is an estimate (the wiki table stops there); it firms up as the Training Hall shows NullTools real values.</p>` : ''}
@@ -498,16 +527,16 @@
     };
     const info = `<b>A happy jump, Nullvald style</b>
       <ol>
-        <li>Buy the kit: ${[B.tonics.length ? 'tonics at Willowmere Apothecary' : '', B.picks.length ? 'sweets at The Honeycomb' : ''].filter(Boolean).join(', ')}. It keeps until you use it.</li>
-        <li>Wait for an empty booster cooldown: no ales, tonics or sweets for a day${J.cdLeftMin > 1 ? ` (yours has ${Math.floor(J.cdLeftMin / 60)}h ${Math.round(J.cdLeftMin % 60)}m left)` : ''}. The kit uses ${B.slotsUsed} of the ${J.slots} half-hour slots it has${J.iron ? ` (${J.slots} thanks to Iron stomach rank ${J.iron})` : ''}.</li>
+        <li>Buy the kit: ${[C.tonics.length ? 'tonics at Willowmere Apothecary' : '', C.picks.length ? 'sweets at The Honeycomb' : ''].filter(Boolean).join(', ')}. It keeps until you use it.</li>
+        <li>Wait for an empty booster cooldown: no ales, tonics or sweets for a day${J.cdLeftMin > 1 ? ` (yours has ${Math.floor(J.cdLeftMin / 60)}h ${Math.round(J.cdLeftMin % 60)}m left)` : ''}. The kit uses ${C.slotsUsed} of the ${J.slots} half-hour slots it has${J.iron ? ` (${J.slots} thanks to Iron stomach rank ${J.iron})` : ''}.</li>
         <li>Let energy reach ${fmt(J.Emax)} and focus ${fmt(J.Fmax)}. Don't train in between.</li>
-        <li>Just after :00, :15, :30 or :45, use the kit from your Inventory: ${B.tonics.length ? 'tonics first, then the sweets' : 'the sweets'}, typing the exact number of each. Tonics and sweets share one booster cooldown, and Max would fill all of it with one item. Not in the Temple.</li>
+        <li>Just after :00, :15, :30 or :45, use the kit from your Inventory: ${C.tonics.length ? 'tonics first, then the sweets' : 'the sweets'}, typing the exact number of each. Tonics and sweets share one booster cooldown, and Max would fill all of it with one item. Not in the Temple.</li>
         <li>Train max straight away, before the next quarter hour fades the extra focus.</li>
         <li>Then, still before the quarter hour, drink a Dawnbreak Elixir if you have one (the Guild's reward for a full day of missions). It refills energy to ${fmt(J.Emax)} and keeps your extra focus, so Train max again: ${fmt(J.elixir.sessions)} more boosted sessions. When you have one, the kit is chosen with it counted.</li>
       </ol>
       ${whyHtml()}
-      <p><b>Extra</b> is on top of a normal day: ${fmt(J.Emax)} energy at ${fmt(J.Fmax)} focus. It's worked out again whenever your bars, programme, prices or the shops change.</p>
-      <p><b>Boons:</b> ${J.boonsKnown ? `Iron stomach rank ${J.iron}${J.iron ? ` (${J.slots} slots instead of 49)` : ''}, Discipline rank ${J.disc} (+${(J.disc * 0.5).toFixed(1)}% gains) are counted.` : 'open your Boons page once so Iron stomach and Discipline are counted.'} Tolerance: this kit adds ${fmt(B.tol || 0)}; boosters stop working at ${fmt(J.tolLimit)} (more with Constitution) until you cleanse at the Temple – about ${B.tol ? fmt(Math.max(1, Math.floor(J.tolLimit / B.tol))) : '–'} jumps from zero.</p>
+      <p><b>Extra</b> is counted in sessions at ×1 (one session at ×1.00 focus), on top of a normal day: ${fmt(J.Emax)} energy at ${fmt(J.Fmax)} focus. It's worked out again whenever your bars, programme, prices or the shops change.</p>
+      <p><b>Boons:</b> ${J.boonsKnown ? `Iron stomach rank ${J.iron}${J.iron ? ` (${J.slots} slots instead of 49)` : ''}, Discipline rank ${J.disc} (+${(J.disc * 0.5).toFixed(1)}% gains) are counted.` : 'open your Boons page once so Iron stomach and Discipline are counted.'} Tolerance: this kit adds ${fmt(C.tol || 0)}; boosters stop working at ${fmt(J.tolLimit)} (more with Constitution) until you cleanse at the Temple. Tolerance fades by ${fmt(Math.round(J.tolLimit * 0.1))} a day, so ${jumps === Infinity ? 'a jump every day never reaches the limit' : `you can do this jump every day about ${fmt(jumps)} times in a row from zero`}.</p>
       <p>${J.statPer ? 'Stats come from your calibration in the training calculator.' : `<a href="#" ${calcAttr}>Calibrate in the training calculator</a> to see stats instead of extra sessions.`} Cleansing is free below level 10.</p>`;
     return { html: h, info };
   }
@@ -534,7 +563,7 @@
       const own = Math.max(0, (have[r.name] || 0) - reserved);
       const needs = (r.needs || []);
       const matV = needs.reduce((a, n) => a + (input.valueOf?.(n.name) || 0) * n.qty, 0);
-      if (own && g != null) sweets.push({ name: r.name, r, focus, units: u, cost: g + matV, gold: 0, max: own, own: true });
+      if (own && g != null) sweets.push({ name: r.name, r, focus, units: u, cost: Math.max(0, g + matV - OWN_EPS), gold: 0, max: own, own: true });   // yours first on a tie
       if (g == null || r.locked === 'never') continue;
       const byMats = needs.length ? Math.min(...needs.map((n) => Math.floor((have[n.name] || 0) / n.qty))) : 48;
       if (byMats > 0) sweets.push({ name: r.name, r, focus, units: u, cost: g + matV, gold: g, max: Math.min(48, byMats), needs });
@@ -592,23 +621,23 @@
   }
 
   function trainHtml(T, { esc, fmt, href, calcAttr = 'data-tl="calc"' }) {
-    const r2 = (x) => x.toFixed(2), qh = () => { const m = new Date().getMinutes(); return ':' + String((Math.floor(m / 15) + 1) * 15 % 60).padStart(2, '0'); };
+    const G = (n) => fmtG(fmt, n), r2 = (x) => x.toFixed(2), qh = () => { const m = new Date().getMinutes(); return ':' + String((Math.floor(m / 15) + 1) * 15 % 60).padStart(2, '0'); };
     const sw = (o) => o.picks.map((p) => `${p.n}× ${esc(p.name)}${p.own ? ' (yours)' : ''}`).join(', ');
     let h = `<div class="tp-st"><span><b>${fmt(T.E)}</b>/${T.Emax} energy</span><span><b>${Math.round(T.F)}</b>/${T.Fmax} focus ×${r2(T.mult)}</span>${T.progMult ? `<span>Programme <b>×${T.progMult}</b></span>` : ''}${T.cdLeftMin > 1 ? `<span>Boosters <b>${Math.floor(T.cdLeftMin / 60)}h ${Math.round(T.cdLeftMin % 60)}m</b></span>` : ''}</div>`;
     if (T.verdict === 'jump') {
       const o = T.now.best;
-      h += `<div class="tp-v">Eat <b>${sw(o)}</b>, then train all ${T.now.sessions} sessions before ${qh()}: about <b>+${Math.round(o.pct * 100)}% stats</b>${o.gold ? ` for ${fmt(o.gold)}g` : ''}.</div>`;
+      h += `<div class="tp-v">Eat <b>${sw(o)}</b>, then train all ${T.now.sessions} sessions before ${qh()}: about <b>+${Math.round(o.pct * 100)}% stats</b>${o.gold ? ` for ${G(o.gold)}` : ''}.</div>`;
     } else if (!T.units) {
       h += `<div class="tp-v no">Booster cooldown is full, so no sweets for now. Train at your natural focus.</div>`;
     } else {
       h += `<div class="tp-v no">Train at your natural focus. Sweets don't pay off for ${T.now.sessions} session${T.now.sessions === 1 ? '' : 's'}${T.verdict === 'save' ? ' – save them for a happy jump' : ''}.</div>`;
     }
-    if (T.prog) h += `<div class="tp-p"><span>Next programme</span><b>${esc(T.prog.name)}</b><small>+${Math.round(T.prog.gain * 100)}% on every session · ${fmt(T.prog.price)}g${T.prog.canBuy ? ' · you can afford it' : ''}</small></div>`;
+    if (T.prog) h += `<div class="tp-p"><span>Next programme</span><b>${esc(T.prog.name)}</b><small>+${Math.round(T.prog.gain * 100)}% on every session · ${G(T.prog.price)}${T.prog.canBuy ? ' · you can afford it' : ''}</small></div>`;
     const rows = T.now.opts.slice(0, 6);
-    if (rows.length) h += `<details class="tpd"><summary>Sweets for the energy you have now</summary><ul class="tpl">${rows.map((o) => `<li class="${o === T.now.best ? 'best' : ''}"><b>${fmt(o.T)} focus</b> <span>×${r2(o.mult)}</span><small>${sw(o)} · ${fmt(o.gold)}g · +${Math.round(o.pct * 100)}% · ${fmt(Math.round(o.perExtra))}g per extra session</small></li>`).join('')}</ul></details>`;
+    if (rows.length) h += `<details class="tpd"><summary>Sweets for the energy you have now</summary><ul class="tpl">${rows.map((o) => `<li class="${o === T.now.best ? 'best' : ''}"><b>${fmt(o.T)} focus</b> <span>×${r2(o.mult)}</span><small>${sw(o)} · ${G(o.gold)} · +${Math.round(o.pct * 100)}% · ${G(Math.round(o.perExtra))} per session at ×1</small></li>`).join('')}</ul></details>`;
     const info = `<b>Training with focus</b>
       <p>Each session costs 5 energy and 2–3 focus, and your focus multiplies the gain (wiki: 100 focus ×1.35, 1,000 ×2.20, 3,000 ×2.72). Sweets push focus over your max, but the extra fades at the next quarter hour, so eat them right before you train.</p>
-      <p>Sweets are only suggested when the extra stats cost less than plain energy: ${T.tonic ? esc(T.tonic.r.name) + 's work out at' : 'tonics work out at'} about ${fmt(Math.round(T.bench))}g per extra session.${T.now.cheapest && T.verdict !== 'jump' ? ` Right now sweets would cost ${fmt(Math.round(T.now.cheapest.perExtra))}g.` : ''}</p>
+      <p>Sweets are only suggested when the extra stats cost less than plain energy: ${T.tonic ? esc(T.tonic.r.name) + 's work out at' : 'tonics work out at'} about ${G(Math.round(T.bench))} per session at ×1.${T.now.cheapest && T.verdict !== 'jump' ? ` Right now sweets would cost ${G(Math.round(T.now.cheapest.perExtra))}.` : ''}</p>
       <p>${T.prog ? `A new programme multiplies every session for good, so it beats any one jump.` : `Open the <a href="${esc(href)}">Training Hall</a> once so NullTools knows your programme and stats.`} <a href="#" ${calcAttr}>Check the numbers in the training calculator</a>.</p>`;
     return { html: h, info };
   }
@@ -656,8 +685,8 @@
       if (p.own) continue;
       out.push(build(p.r, { qty: p.n, icon: '🎯', label: 'Focus jump', why: `+${p.focus * p.n} focus before you train`, planned: true }));
     }
-    // 2. the happy jump kit you're saving for (minus what you already have)
-    const B = hj?.best;
+    // 2. the happy jump kit you're saving for (the one on your tracking list, else best value; minus what you have)
+    const B = hj?.cur || hj?.best;
     if (B && !opt) {
       for (const p of B.items) { const need = Math.max(0, p.n - (have[p.name] || 0)); if (need) out.push(build(p.r, { qty: need, icon: p.kind === 'tonic' ? '⚡' : '🎯', label: 'Happy jump', why: `${p.n} for the jump, you have ${have[p.name] || 0}`, planned: true })); }
     }
@@ -743,8 +772,8 @@
     const tp = trainingPlan(input, { have, gold, en, fo });
     const hj = jumpPlanner(input, { have, gold, en, fo });
     if (hj) hj.presets = kitPresets(input, { have, gold, en, fo }, hj);
-    if (hj?.ready) add({ cat: 'now', icon: '🎯', title: `Happy jump ready: ${hj.best.items.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then Train max`,
-      why: `Everything's in your inventory, bars are full and the booster cooldown has room. Right after a quarter hour, use exactly these counts (tonics and sweets share one cooldown, so don't press Max), then Train max – ${hj.best.sessions} sessions.${hj.elixir?.owned ? ` Then drink your Dawnbreak Elixir before the quarter hour (it keeps your extra focus) and Train max again: ${hj.elixir.sessions} more sessions.` : ''}`, link: 'inventory', score: 97 });
+    if (hj?.ready) add({ cat: 'now', icon: '🎯', title: `Happy jump ready: ${hj.cur.items.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then Train max`,
+      why: `Everything's in your inventory, bars are full and the booster cooldown has room. Right after a quarter hour, use exactly these counts (tonics and sweets share one cooldown, so don't press Max), then Train max – ${hj.cur.sessions} sessions.${hj.elixir?.owned ? ` Then drink your Dawnbreak Elixir before the quarter hour (it keeps your extra focus) and Train max again: ${hj.elixir.sessions} more sessions.` : ''}`, link: 'inventory', score: 97 });
     if (tp?.verdict === 'jump') {
       const o = tp.now.best;
       add({ cat: 'now', icon: '🎯', title: `Focus jump: ${o.picks.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then train ${tp.now.sessions} sessions`,
@@ -929,5 +958,5 @@
 .nt-where{display:block;color:var(--soft);font-weight:600;font-size:.92em;margin:1px 0}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
-  NT.planner = { kitPresets, kitAfter, boosterOf, jumpReadyAt, PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, focusPointsOf, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  NT.planner = { kitKey, fmtG, jumpsBeforeLimit, kitPresets, kitAfter, boosterOf, jumpReadyAt, PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, focusPointsOf, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);

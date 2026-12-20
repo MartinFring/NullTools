@@ -2,6 +2,18 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.56.0
+One Training section, two happy jumps to pick from, and a calculator that counts your tonics.
+- **Plan: everything about training in one place.** In the Items hub, "Training with the energy you have now", the Happy jump and the shopping for them are now one Training section. Shopping & crafting below only lists your tracked recipes.
+- **Both happy jumps can be tracked.** Best value (most training per gold) and Biggest (most training one booster cooldown holds) each have a Track this kit button. The kit on your tracking list becomes your plan: the steps, the shopping list and "ready" follow it.
+- **Fix: the kit counted sweets you already own as bought.** With 1 Honey Cake in your bag, a kit with 4 cakes said to buy all 4. It now uses yours first, in the happy jump and in today's training.
+- **Clearer numbers.** "+99 extra sessions" really meant 99 sessions' worth at ×1 focus, so it now says *sessions at ×1* and how much more that is than a normal day. Big gold reads "21.8k g", not "21.8kg".
+- **Tolerance fades.** The happy jump guide now counts the 10% a day that tolerance fades by itself: it says how many days in a row you can do the jump, or that it never reaches the limit.
+- **Stamina Tonic and Honey Cake before the shops are read.** The planner and calculator knew only the crafted boosters until you opened the shops, so the first happy jump could pick Heartwood Tonics.
+- **Training calculator: tonics count.** "Energy to train" is now your *Natural max energy*. Pick tonics and sweets together; the energy you train is your max plus the tonics (up to 1,000). The verdict compares what the sweets cost per extra session with what more energy would cost, counting how focus drains over a long Train max.
+- **Quick updates in the hub sidebar:** *Scan market & inventory* and *Sync fight log*. Over the game the sidebar no longer repeats the Settings button from the top bar.
+- **Don't miss is only for what you can miss.** Deadlines (day reset, upkeep, events) and lost deeds stay there. Progress with no hurry, like a new ground for Wanderer, moved to *Tips for open deeds* at the bottom of the Deeds tab.
+
 ## 0.55.0
 The same advice wherever you look.
 - **Same "Next up" in the popup, the Items hub and the in-game window.** Each one used to gather what it knows about you in its own way, so they could suggest different things. They now all start from the same picture of you, so for the same data they show the same Next up, sell advice, deals and travel times.

@@ -64,6 +64,17 @@ document.addEventListener('click', (e) => {
   const s = e.target.closest('[data-shop]'); if (s) { shopOn = s.dataset.shop; render(); }
 });
 $('#opts').addEventListener('click', (e) => { e.preventDefault(); chrome.runtime.sendMessage({ type: 'options' }); });
+// quick updates in the sidebar: the same reads the background does on its own, started now (read-only page fetches)
+const SYNC = { prices: ['syncPrices', 'Scanning market and inventory…'], fights: ['syncFights', 'Syncing the fight log…'] };
+const syncNote = () => { const st = data[KEYS.syncStatus] || {}, last = ['prices', 'fights'].map((k) => st[k]).filter(Boolean).sort((a, b) => b.at - a.at)[0]; $('#syncst').textContent = last ? last.msg : ''; };
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-sync]'); if (!b) return;
+  e.preventDefault(); if (b.getAttribute('aria-busy') === 'true') return;
+  const [type, busy] = SYNC[b.dataset.sync];
+  b.setAttribute('aria-busy', 'true'); $('#syncst').textContent = busy;
+  try { await chrome.runtime.sendMessage({ type }); } catch (er) { $('#syncst').textContent = 'Could not reach NullTools – reload the page.'; }
+  b.removeAttribute('aria-busy'); syncNote();
+});
 $('#q').addEventListener('input', () => render());
 // training calculator inputs: only the results re-render, so typing keeps focus
 document.addEventListener('input', (e) => {
@@ -82,7 +93,7 @@ document.addEventListener('click', (e) => {
   if (view !== 'calc') return;
   const q = e.target.closest('[data-cset]'); if (q) { calcState()[q.dataset.cset] = +q.dataset.v; calcSave(); render(); return; }
   if (e.target.closest('[data-cmine]')) { const sw = calcState().sweets; calc = null; calcState().sweets = sw; calcSave(); render(); return; }
-  if (e.target.closest('[data-creset]')) { calcState().sweets = {}; calcSave(); render(); }
+  if (e.target.closest('[data-creset]')) { calcState().sweets = {}; calcSave(); render(); }   // clears tonics and sweets
 });
 $('#own').addEventListener('change', () => render());
 // Items view: pick a line to open its details, fold tier headings, the filter pills
@@ -100,7 +111,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && view ===
 async function load() {
   data = await chrome.storage.local.get(null); delete data.nts_apikey;   // the Player API key stays out of pages
   pc = NT.playerContext.build(data);
-  NT.THEME.applyLookToDocument(data[KEYS.ui]); drawThemes();
+  NT.THEME.applyLookToDocument(data[KEYS.ui]); drawThemes(); syncNote();
   render();
 }
 chrome.storage.onChanged.addListener(load);
@@ -511,20 +522,25 @@ function renderPlanner() {
     <div><i>Based on</i><b class="small">${Object.keys(data[KEYS.fights] || {}).length} fights · ${Object.keys(data[KEYS.mons] || {}).length} monsters · ${data[KEYS.inventory]?.items?.length || 0} items</b></div>`;
   const card = (r, big) => { const rp = NT.planner.recParts(r, { noCat: !big }); return `<a class="pr ${big ? 'big' : ''}" href="#" data-open="${esc(r.link || '')}" data-cat="${esc(r.cat)}">${rp.icon}<span class="pm">${rp.title}${rp.why}</span><span class="go">→</span></a>`; };
   let h = `<section class="pnext"><h3>🧭 Best next things to do <span class="muted small">ranked from your level, bars, gold, inventory, fights, skills, missions and tracked recipes</span></h3><div class="plist">${P.recs.slice(0, 6).map((r) => card(r, true)).join('') || '<div class="empty">Play a little (open Hunting Grounds, Gathering, Inventory) and the planner fills up.</div>'}</div></section>`;
-  // training: focus jump calculator
-  if (P.train) { const x = NT.planner.trainHtml(P.train, { esc, fmt: fmtNum, href: abs('training-hall'), calcAttr: 'data-view="calc"' }); h += `<section class="shop ptrain" data-cat="now"><h3><span>🏋 Training <span class="muted small">with the energy you have now</span></span>${NT.planner.infoHtml(x.info)}</h3><div class="tpw">${x.html}</div></section>`; }
-  if (P.jump) { const x = NT.planner.jumpHtml(P.jump, { esc, fmt: fmtNum, calcAttr: 'data-view="calc"' }); h += `<section class="shop pjump" data-cat="craft"><h3><span>🎯 Happy jump <span class="muted small">one full booster cooldown, used all at once</span></span>${NT.planner.infoHtml(x.info)}</h3><div class="tpw">${x.html}</div></section>`; }
-  // shopping & crafting: only what the training plan or your tracked recipes call for
-  if (P.crafts?.length) {
-    h += `<section class="shop pcraft" data-cat="craft"><h3>🧪 Shopping &amp; crafting <span class="muted small">for your training plan and tracked recipes</span></h3><div class="crg">`;
-    for (const c of P.crafts) {
-      h += `<div class="crc" data-cat="craft"><a href="#" data-open="${esc((c.r.path || 'shops') + (c.r.id ? '#nt-item-' + c.r.id : ''))}" class="crh">${img(c.r.icon ? abs(c.r.icon) : iconUrl(c.r.name)) || c.icon}<span><b>${c.qty > 1 ? c.qty + '× ' : ''}${esc(c.r.name)}</b><br><span class="muted small"><b class="fam">${esc(c.famLabel || 'Recipe')}</b> · ${esc(c.why || c.effect)}${c.gold ? ` · ${fmtNum(c.gold)}g` : ''}</span></span>
+  // training: one section for today's energy, the happy jump and what to buy for them (ansjo, 20 Dec 2026)
+  const craftCard = (c) => `<div class="crc" data-cat="craft"><a href="#" data-open="${esc((c.r.path || 'shops') + (c.r.id ? '#nt-item-' + c.r.id : ''))}" class="crh">${img(c.r.icon ? abs(c.r.icon) : iconUrl(c.r.name)) || c.icon}<span><b>${c.qty > 1 ? c.qty + '× ' : ''}${esc(c.r.name)}</b><br><span class="muted small"><b class="fam">${esc(c.famLabel || 'Recipe')}</b> · ${esc(c.why || c.effect)}${c.gold ? ` · ${NT.planner.fmtG(fmtNum, c.gold)}` : ''}</span></span>
         <span class="crs">${c.ready ? `<b class="g">${(c.r.needs || []).length ? 'Ready' : 'Buy'}</b>` : `<b>${c.pct}%</b>`}</span></a>
         ${c.ready ? '' : `<div class="crb"><i style="width:${c.pct}%"></i></div>`}
         ${c.missing.length ? `<ul>${c.missing.map((m) => `<li class="${m.open === false ? 'blk' : ''}"><a href="#" data-open="${esc(m.link)}"><b>${m.miss}× ${esc(m.name)}</b> ${esc(m.where)}${m.courage ? ` · ~${m.courage} courage` : ''}</a></li>`).join('')}</ul>` : ''}</div>`;
-    }
+  const trainBuys = (P.crafts || []).filter((c) => c.planned), otherBuys = (P.crafts || []).filter((c) => !c.planned);
+  if (P.train || P.jump) {
+    const tx = P.train ? NT.planner.trainHtml(P.train, { esc, fmt: fmtNum, href: abs('training-hall'), calcAttr: 'data-view="calc"' }) : { html: '', info: '' };
+    const jx = P.jump ? NT.planner.jumpHtml(P.jump, { esc, fmt: fmtNum, calcAttr: 'data-view="calc"' }) : { html: '', info: '' };
+    const info = [tx.info, jx.info].filter(Boolean).join('<hr>');
+    h += `<section class="shop ptrain" data-cat="now"><h3><span>🏋 Training</span>${info ? NT.planner.infoHtml(info) : ''}</h3><div class="tpw">`;
+    if (tx.html) h += `<div class="tsub">With the energy you have now</div>${tx.html}`;
+    if (jx.html) h += `<div class="tsub">Happy jump <span class="muted small">one full booster cooldown, used all at once</span></div>${jx.html}`;
+    if (trainBuys.length) h += `<div class="tsub">Shopping for training</div><div class="crg">${trainBuys.map(craftCard).join('')}</div>`;
     h += '</div></section>';
   }
+  // shopping & crafting: your tracked recipes (everything, when there's no Training section)
+  const shopList = P.train || P.jump ? otherBuys : (P.crafts || []);
+  if (shopList.length) h += `<section class="shop pcraft" data-cat="craft"><h3>🧪 Shopping &amp; crafting <span class="muted small">for your tracked recipes</span></h3><div class="crg">${shopList.map(craftCard).join('')}</div></section>`;
   h += '<div class="pcols">';
   for (const [k, [title, sub]] of Object.entries(CATS)) {
     const top = new Set(P.recs.slice(0, 6));
@@ -613,7 +629,9 @@ function calcMine() {
   return { en: bar('energy'), fo: bar('focus'), prog: tr.prog || 1, disc: data[KEYS.boons]?.ranks?.discipline || 0 };
 }
 function calcState() {
-  if (!calc) { const m = calcMine(); calc = { energy: m.en?.cur || 100, focus: m.fo?.cur || 100, per: 2.5, prog: m.prog, disc: m.disc, sweets: {}, calGain: '', calFocus: m.fo?.max || 100 }; }
+  if (!calc) { const m = calcMine(); calc = { emax: m.en?.max || 100, focus: m.fo?.cur || 100, per: 2.5, prog: m.prog, disc: m.disc, sweets: {}, calGain: '', calFocus: m.fo?.max || 100 }; }
+  // 0.56: "Energy to train" became your natural max energy; tonics in the booster list add the rest
+  if (calc.emax == null) calc.emax = calcMine().en?.max || calc.energy || 100;
   return calc;
 }
 const calcSave = () => {
@@ -623,65 +641,77 @@ const calcSave = () => {
   // planner units already include programme × Boon, so store the per-unit stat
   chrome.storage.local.set({ [KEYS.cal]: b ? { base: b, at: Date.now(), gain: +calc.calGain, focus: +calc.calFocus, prog: +calc.prog } : null });
 };
-function sweetList() {
-  return recipeList().map((r) => ({ r, focus: +((String(r.effect || NT.items.shortEffect(r)).match(/\+\s*([\d,]+)\s*focus/i) || [])[1] || '0').replace(/,/g, ''),
-    gold: NT.items.goldOf(r.price) || 0, cd: NT.items.cooldownMin(r.stats) || 30 })).filter((x) => x.focus > 0).sort((a, b) => a.focus - b.focus);
+// boosters for a training session: tonics (+energy, up to 1,000) and sweets (+focus, no cap), from the shops or the wiki
+function boosterList() {
+  return recipeList().map((r) => { const b = NT.planner.boosterOf(r.effect || NT.items.shortEffect(r)); return b && (b.k === 'energy' || b.k === 'focus') ? { r, k: b.k, amt: b.n,
+    gold: NT.items.goldOf(r.price) || 0, cd: NT.items.cooldownMin(r.stats) || (b.k === 'energy' ? 120 : 30) } : null; })
+    .filter(Boolean).sort((a, b) => (a.k === b.k ? a.amt - b.amt : a.k === 'energy' ? -1 : 1));
 }
 function renderCalc() {
-  const C = calcState(), m = calcMine(), sw = sweetList();
+  const C = calcState(), m = calcMine(), bl = boosterList();
   const num = (k, v, extra = '') => `<input type="number" data-c="${k}" value="${esc(v)}" ${extra}>`;
   const quick = (k, list) => list.filter(([, v]) => v != null).map(([l, v]) => `<button data-cset="${k}" data-v="${v}">${l}</button>`).join('');
+  const row = (x) => `<div class="cs"><span><b>${esc(x.r.name)}</b> <small>+${x.amt} ${x.k} · ${NT.planner.fmtG(fmtNum, x.gold)}${(x.r.needs || []).length ? ' + ' + x.r.needs.map((n) => `${n.qty}× ${esc(n.name)}`).join(', ') : ''}</small></span>${num('sw:' + x.r.name, C.sweets[x.r.name] || 0, 'min="0" max="100"')}</div>`;
+  const grp = (k, label) => { const l = bl.filter((x) => x.k === k); return l.length ? `<div class="csg">${label}</div>${l.map(row).join('')}` : ''; };
   let h = `<div class="calc"><div class="cin">
-    <label>Energy to train</label><div class="cr">${num('energy', C.energy, 'min="0" step="5"')}<span class="cq">${quick('energy', [['Now', m.en?.cur], ['Full bar', m.en?.max], ['500', 500], ['1,000', 1000]])}</span></div>
+    <label>Natural max energy <small>(your energy bar)</small></label><div class="cr">${num('emax', C.emax, 'min="0" step="5"')}<span class="cq">${quick('emax', [['Mine', m.en?.max]])}</span></div>
     <label>Focus when you start <small>(before sweets)</small></label><div class="cr">${num('focus', C.focus, 'min="0"')}<span class="cq">${quick('focus', [['Now', m.fo?.cur], ['Max', m.fo?.max]])}</span></div>
     <label>Focus used per session <small>(wiki: 2–3)</small></label><div class="cr"><select data-c="per">${[2, 2.5, 3].map((v) => `<option value="${v}" ${+C.per === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
     <label>Programme</label><div class="cr"><select data-c="prog">${NT.planner.PROGRAMMES.map(([n, x]) => `<option value="${x}" ${+C.prog === x ? 'selected' : ''}>${esc(n)} · ${x}×${m.prog === x ? ' (yours)' : ''}</option>`).join('')}</select></div>
     <label>Discipline Boon rank <small>(+0.5% per rank)</small></label><div class="cr">${num('disc', C.disc, 'min="0" max="10"')}</div>
-    <label>Sweets right before training</label><div class="csw">${sw.length ? sw.map((x) => `<div class="cs"><span><b>${esc(x.r.name)}</b> <small>+${x.focus} focus · ${fmtNum(x.gold)}g${(x.r.needs || []).length ? ' + ' + x.r.needs.map((n) => `${n.qty}× ${esc(n.name)}`).join(', ') : ''}</small></span>${num('sw:' + x.r.name, C.sweets[x.r.name] || 0, 'min="0" max="48"')}</div>`).join('') : '<div class="muted small">Open The Honeycomb once so NullTools knows the sweets.</div>'}</div>
+    <label>Boosters right before training <small>(energy to train = max energy + tonics)</small></label><div class="csw">${bl.length ? grp('energy', 'Tonics · energy, up to 1,000') + grp('focus', 'Sweets · focus, fades at the next quarter hour') : '<div class="muted small">Open the Apothecary and The Honeycomb once so NullTools knows the tonics and sweets.</div>'}</div>
     <label>Calibrate with a real session <small>(optional – turns sessions into real stats)</small></label>
     <div class="cr cal">One session gave + ${num('calGain', C.calGain, 'min="0" step="1" placeholder="e.g. 3"')} at focus ${num('calFocus', C.calFocus, 'min="0"')}</div>
     <div class="muted small">Train 1 session at the Training Hall and note the gain and your focus. Uses the programme above.</div>
-    <div class="cr" style="margin-top:8px"><button data-cmine>Use my numbers</button><button data-creset>Clear sweets</button></div>
+    <div class="cr" style="margin-top:8px"><button data-cmine>Use my numbers</button><button data-creset>Clear boosters</button></div>
   </div><div class="cout" id="cout">${calcOut()}</div></div>`;
   return h;
 }
 function calcOut() {
-  const C = calcState(), sw = sweetList(), P = NT.planner;
-  let add = 0, gold = 0, cd = 0;
-  for (const x of sw) { const n = +C.sweets[x.r.name] || 0; add += n * x.focus; gold += n * x.gold; cd += n * x.cd; }
+  const C = calcState(), bl = boosterList(), P = NT.planner, G = (n) => P.fmtG(fmtNum, n);
+  let addF = 0, addE = 0, gold = 0, cd = 0;
+  for (const x of bl) { const n = +C.sweets[x.r.name] || 0; if (x.k === 'energy') addE += n * x.amt; else addF += n * x.amt; gold += n * x.gold; cd += n * x.cd; }
+  const emax = Math.max(0, +C.emax || 0), energy = Math.max(emax, Math.min(1000, emax + addE)), lostE = emax + addE - energy, add = addF;
+  const used = addE || addF;
   const base = C.calGain ? P.calibrate(+C.calGain, +C.calFocus || 0, +C.prog, +C.disc, pc.focusPts) : null;
-  const args = { energy: +C.energy, perSession: +C.per, prog: +C.prog, discipline: +C.disc, base, pts: pc.focusPts };
-  const A = P.calcTraining({ ...args, focus: +C.focus }), B = P.calcTraining({ ...args, focus: +C.focus + add });
+  const args = { perSession: +C.per, prog: +C.prog, discipline: +C.disc, base, pts: pc.focusPts };
+  const A = P.calcTraining({ ...args, energy: emax, focus: +C.focus }), B = P.calcTraining({ ...args, energy, focus: +C.focus + add });
   const val = (R) => (base ? R.stats : R.units), unit = base ? 'stats' : 'sessions at ×1';
   const extra = val(B) - val(A), pct = val(A) ? extra / val(A) : 0;
   const r1 = (x) => (Math.round(x * 10) / 10).toLocaleString(), r2 = (x) => x.toFixed(2);
-  // benchmark: plain energy from the cheapest tonic
-  const ton = recipeList().map((r) => ({ r, e: +((String(r.effect || NT.items.shortEffect(r)).match(/\+\s*(\d+)\s*energy/i) || [])[1] || 0), g: NT.items.goldOf(r.price) })).filter((x) => x.e && x.g && !(x.r.needs || []).length).sort((a, b) => a.g / a.e - b.g / b.e)[0];
-  const perExtraUnits = add && extra ? gold / (B.units - A.units) : null;
-  const bench = ton ? ton.g / (ton.e / 5) / (P.focusMult(+C.focus, pc.focusPts) * B.k) : null;
+  // do the sweets pay off? Their gold per extra session against what more energy costs. More energy = your tonics
+  // (focus drain counted: a long Train max ends at low focus), or the cheapest tonic when you picked none.
+  let sweetGold = 0, tonicGold = 0;
+  for (const x of bl) { const n = +C.sweets[x.r.name] || 0; if (x.k === 'focus') sweetGold += n * x.gold; else tonicGold += n * x.gold; }
+  const S = P.calcTraining({ ...args, energy, focus: +C.focus });              // the tonics without the sweets
+  const ton = bl.filter((x) => x.k === 'energy' && x.gold && !(x.r.needs || []).length).sort((a, b) => a.gold / a.amt - b.gold / b.amt)[0];
+  const bench = addE && S.units > A.units ? tonicGold / (S.units - A.units)
+    : ton ? (() => { const T = P.calcTraining({ ...args, energy: Math.min(1000, emax + ton.amt), focus: +C.focus }); return T.units > A.units ? ton.gold / (T.units - A.units) : null; })() : null;
+  const perExtraUnits = addF ? (B.units > S.units ? sweetGold / (B.units - S.units) : null) : (B.units > A.units ? gold / (B.units - A.units) : null);
   const tile = (l, a, b) => `<tr><td>${l}</td><td>${a}</td><td>${b}</td></tr>`;
-  let h = `<div class="cres"><div class="cbig"><i>${add ? 'With sweets' : 'Total'}</i><b>${r1(val(B))}</b><span>${unit}</span></div>`;
-  if (add) h += `<div class="cbig g"><i>Extra from the sweets</i><b>+${r1(extra)}</b><span>+${Math.round(pct * 100)}% · ${fmtNum(gold)}g</span></div>
-    <div class="cbig ${bench && perExtraUnits <= bench ? 'g' : 'b'}"><i>Gold per extra session</i><b>${perExtraUnits ? fmtNum(Math.round(perExtraUnits)) + 'g' : '–'}</b><span>${bench ? `plain energy: ~${fmtNum(Math.round(bench))}g · ${perExtraUnits <= bench ? 'worth it' : 'not worth it'}` : ''}</span></div>`;
+  let h = `<div class="cres"><div class="cbig"><i>${used ? 'With boosters' : 'Total'}</i><b>${r1(val(B))}</b><span>${unit}</span></div>`;
+  if (used) h += `<div class="cbig g"><i>Extra from the boosters</i><b>+${r1(extra)}</b><span>+${Math.round(pct * 100)}% · ${G(gold)}</span></div>
+    <div class="cbig ${!addF ? '' : bench && perExtraUnits <= bench ? 'g' : 'b'}"><i>${addF ? 'Sweets: gold per extra session at ×1' : 'Tonics: gold per extra session at ×1'}</i><b>${perExtraUnits ? G(Math.round(perExtraUnits)) : '–'}</b><span>${addF && bench ? `more energy: ~${G(Math.round(bench))} · ${perExtraUnits <= bench ? 'sweets worth it' : 'not worth it'}` : ''}</span></div>`;
   h += '</div>';
-  h += `<table class="ct2"><tr><th></th><th>Without sweets</th><th>With sweets</th></tr>
+  h += `<table class="ct2"><tr><th></th><th>Without boosters</th><th>With boosters</th></tr>
+    ${tile('Energy to train', fmtNum(emax), `${fmtNum(energy)}${addE ? ` <small class="muted">(+${fmtNum(energy - emax)} from tonics)</small>` : ''}`)}
     ${tile('Sessions', A.n, B.n)}${tile('Focus at start → end', `${fmtNum(Math.round(+C.focus))} → ${fmtNum(Math.round(A.endFocus))}`, `${fmtNum(Math.round(+C.focus + add))} → ${fmtNum(Math.round(B.endFocus))}`)}
     ${tile('Focus multiplier, first → average', `×${r2(A.rows[0]?.mult || 1)} → ×${r2(A.avgMult)}`, `×${r2(B.rows[0]?.mult || 1)} → ×${r2(B.avgMult)}`)}
     ${tile('Programme × Boon', `×${r2(A.k)}`, `×${r2(B.k)}`)}
     ${tile(base ? 'Stats gained' : 'Sessions at ×1', r1(val(A)), r1(val(B)))}
     ${base ? tile('Per session at ×1', r2(base), r2(base)) : ''}</table>`;
-  if (add) h += `<div class="cnote">Sweets: +${fmtNum(add)} focus · ${fmtNum(gold)}g · ${Math.floor(cd / 60)}h ${cd % 60}m of booster cooldown (max 24 h; the last one may go over).${cd > 1440 + 30 ? ' <b class="b">That\'s more than the cooldown allows in one go.</b>' : ''} Focus above your max fades at the next quarter hour – eat, then train straight away.</div>`;
+  if (used) h += `<div class="cnote">Boosters: ${addE ? `+${fmtNum(addE)} energy` : ''}${addE && addF ? ', ' : ''}${addF ? `+${fmtNum(addF)} focus` : ''} · ${G(gold)} · ${Math.floor(cd / 60)}h ${cd % 60}m of booster cooldown (max 24 h; the last one may go over).${cd > 1440 + 30 ? ' <b class="b">That\'s more than the cooldown allows in one go.</b>' : ''}${lostE > 0 ? ` <b class="b">Energy stops at 1,000: ${fmtNum(lostE)} from the tonics is lost.</b>` : ''}${addF ? ' Focus above your max fades at the next quarter hour – eat, then train straight away.' : ''}</div>`;
   // chart: multiplier per session
   const W = 560, H = 150, n = Math.max(1, B.n), maxM = Math.max(2.8, ...B.rows.map((r) => r.mult));
   const pts = (R) => R.rows.map((r, i) => `${(i / Math.max(1, n - 1)) * W},${H - ((r.mult - 1) / (maxM - 1)) * (H - 10)}`).join(' ');
-  h += `<div class="cchart"><div class="cl"><span class="la">— with sweets</span><span class="lb">— without</span><span class="muted">focus multiplier per session</span></div>
+  h += `<div class="cchart"><div class="cl"><span class="la">— with boosters</span><span class="lb">— without</span><span class="muted">focus multiplier per session</span></div>
     <svg viewBox="0 -4 ${W} ${H + 18}" preserveAspectRatio="none">${[1, 1.5, 2, 2.5].filter((v) => v <= maxM).map((v) => `<line x1="0" x2="${W}" y1="${H - ((v - 1) / (maxM - 1)) * (H - 10)}" y2="${H - ((v - 1) / (maxM - 1)) * (H - 10)}" class="gl"/><text x="2" y="${H - ((v - 1) / (maxM - 1)) * (H - 10) - 3}" class="gt">×${v}</text>`).join('')}
-    ${A.rows.length ? `<polyline points="${pts(A)}" class="pb"/>` : ''}${add && B.rows.length ? `<polyline points="${pts(B)}" class="pa"/>` : ''}<text x="${W - 2}" y="${H + 14}" class="gt" text-anchor="end">session ${B.n}</text></svg></div>`;
+    ${A.rows.length ? `<polyline points="${pts(A)}" class="pb"/>` : ''}${used && B.rows.length ? `<polyline points="${pts(B)}" class="pa"/>` : ''}<text x="${W - 2}" y="${H + 14}" class="gt" text-anchor="end">session ${B.n}</text></svg></div>`;
   // per-session table
   const pick = B.rows.filter((r, i) => i < 3 || r.i % Math.max(1, Math.ceil(B.n / 12)) === 0 || i === B.n - 1);
-  h += `<details class="cdet"><summary>Session by session</summary><table class="ct2"><tr><th>Session</th><th>Focus</th><th>Multiplier</th><th>${base ? 'Stats' : 'Worth'}</th>${add ? '<th>Without sweets</th>' : ''}</tr>${pick.map((r) => { const a = A.rows[r.i - 1]; return `<tr><td>${r.i}</td><td>${fmtNum(Math.round(r.focus))}</td><td>×${r2(r.mult)}</td><td>${base ? r.stats : r2(r.units)}</td>${add ? `<td>${a ? `×${r2(a.mult)} · ${base ? a.stats : r2(a.units)}` : ''}</td>` : ''}</tr>`; }).join('')}</table></details>`;
+  h += `<details class="cdet"><summary>Session by session</summary><table class="ct2"><tr><th>Session</th><th>Focus</th><th>Multiplier</th><th>${base ? 'Stats' : 'Worth'}</th>${used ? '<th>Without boosters</th>' : ''}</tr>${pick.map((r) => { const a = A.rows[r.i - 1]; return `<tr><td>${r.i}</td><td>${fmtNum(Math.round(r.focus))}</td><td>×${r2(r.mult)}</td><td>${base ? r.stats : r2(r.units)}</td>${used ? `<td>${a ? `×${r2(a.mult)} · ${base ? a.stats : r2(a.units)}` : '–'}</td>` : ''}</tr>`; }).join('')}</table></details>`;
   h += `<details class="cdet"><summary>How it's calculated</summary><div class="cnote">
-    Each session costs 5 energy and uses ${C.per} focus (the wiki says 2–3). Its gain is multiplied by your focus at that moment – wiki table:
+    Energy to train is your natural max energy plus the tonics (energy stops at 1,000). Each session costs 5 energy and uses ${C.per} focus (the wiki says 2–3). Its gain is multiplied by your focus at that moment – wiki table:
     ${NT.planner.FOCUS_PTS.map(([f, x]) => `${fmtNum(f)} → ×${x.toFixed(2)}`).join(' · ')}. Between these points the calculator draws a straight line (the wiki gives no values in between; the game's own “×1.31” at 88 focus matches).
     Programme and Discipline Boon (0.5% per rank) multiply on top. The wiki doesn't publish the base gain, so without calibration results are in “sessions at ×1” (one session at ×1.00 focus). With calibration each session's gain is rounded up to a whole stat, like the game does – at low stats that rounding makes every session count for at least 1.</div></details>`;
   return h;

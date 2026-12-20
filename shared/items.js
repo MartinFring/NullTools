@@ -169,12 +169,16 @@
   }
   const usesOf = (name, pc) => pc.uses[norm(name)]?.uses || [];
   // the wiki recipes in the shop catalog's shape – what the planner uses before the shops have been read
-  const wikiRecipes = () => RECIPES.map(([use, kind, mats, note]) => ({
+  // shop boosters with no materials (wiki: consumables) – not in RECIPES, which lists what needs materials. Without them the
+  // happy jump planned only with crafted boosters until the shops were read (found 20 Dec 2026).
+  const PLAIN = [['Stamina Tonic', '+25 energy', '600g', '2 h'], ['Honey Cake', '+25 focus', '200g', '30 min']];
+  const wikiRecipes = () => PLAIN.map(([name, effect, price, cd]) => ({ id: null, name, shopName: /focus/.test(effect) ? 'The Honeycomb' : 'Willowmere Apothecary',
+    path: /focus/.test(effect) ? 'shops/confectioner' : 'shops/apothecary', icon: null, desc: '', stats: [`+${cd} booster cooldown`], effect, price, needs: [] })).concat(RECIPES.map(([use, kind, mats, note]) => ({
     id: null, name: use, shopName: kind === 'weapon' ? "Brannoc's Forge" : /focus/.test(EFFECTS[use] || '') ? 'The Honeycomb' : 'Willowmere Apothecary',
     path: kind === 'weapon' ? 'shops/blacksmith' : /focus/.test(EFFECTS[use] || '') ? 'shops/confectioner' : 'shops/apothecary',
     icon: null, desc: '', stats: [], effect: EFFECTS[use] || '', price: note.split(' · ')[0],
     needs: mats.split(',').map((x) => { const [n, q] = x.split(':'); return { name: n, qty: +q }; }),
-  }));
+  })));
 
   // Where an item comes from (gathered via the bestiary table, else monster loot)
   // wiki: consumables + weapons-and-armour (monster loot used in recipes) -> [where, level]
