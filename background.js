@@ -106,6 +106,12 @@ async function syncInventory() {
   await set({ [KEYS.inventory]: inv, [KEYS.icons]: icons });
   return inv;
 }
+// one item's market page as a Price Book reading; a page that can't be read is a viewFailed reading (one bad item
+// shouldn't stop the rest)
+async function readView(id, name) {
+  try { return { type: 'view', id, name, view: parseMarketView(await getPage(`market?view=${id}&range=all`)) }; }
+  catch (e) { return { type: 'viewFailed', id, name }; }
+}
 let priceSyncing = false;
 async function syncPrices(force) {
   const cfg = await getCfg();
@@ -132,10 +138,7 @@ async function syncPrices(force) {
     let n = 0;
     for (const it of stale) {
       await setStatus('prices', `Checking prices… ${++n}/${stale.length} (${it.name})`);
-      let reading;
-      try { reading = { type: 'view', id: it.id, name: it.name, view: parseMarketView(await getPage(`market?view=${it.id}&range=all`)) }; }
-      catch (e) { reading = { type: 'viewFailed', id: it.id, name: it.name }; }   // one bad item shouldn't stop the rest
-      prices = await priceBook.apply(reading);
+      prices = await priceBook.apply(await readView(it.id, it.name));
     }
     // 4) deals on items you don't own: right after each Marketplace read, check a few item pages so the fair price
     //    behind a deal is real (never an item in the Bank or on keep-all: those are not for sale)
@@ -144,10 +147,7 @@ async function syncPrices(force) {
       let k = 0;
       for (const { id, p } of cand) {
         await setStatus('prices', `Looking for deals… ${++k}/${cand.length} (${p.name})`);
-        let reading;
-        try { reading = { type: 'view', id, name: p.name, view: parseMarketView(await getPage(`market?view=${id}&range=all`)) }; }
-        catch (e) { reading = { type: 'viewFailed', id, name: p.name }; }
-        prices = await priceBook.apply(reading);
+        prices = await priceBook.apply(await readView(id, p.name));
       }
     }
     await setStatus('prices', `Prices updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
