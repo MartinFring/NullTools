@@ -569,9 +569,9 @@ function renderMarket() {
     <div><i>Price rising · dropping</i><b><span class="good">${up}</span> · <span class="bad">${down}</span></b> <span class="muted">of ${mine.length} you own</span></div>
     <div class="mscan"><button class="btn primary" data-sync="prices" ${mBusy ? 'disabled aria-busy="true"' : ''}>${mBusy ? 'Scanning…' : 'Scan market &amp; inventory'}</button><small class="muted">${mBusy ? 'Reading the Marketplace and your Inventory' : esc(st?.msg || 'Runs by itself every 30 minutes')}</small></div>`;
   const seg = (attr, cur, list) => list.map(([k, l]) => `<button data-${attr}="${k}" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}">${l}</button>`).join('');
-  let h = `<div class="mctl"><div class="mgrp"><span class="ml">Show</span><div class="chips">${seg('mshow', mShow, [['mine', `My items <b>${mine.length}</b>`], ['all', `All items <b>${all.length}</b>`], ['unknown', `❔ Unknown use <b>${unknown.length}</b>`]])}</div></div>
+  let h = `<div class="mframe"><div class="mctl"><div class="mgrp"><span class="ml">Show</span><div class="chips">${seg('mshow', mShow, [['mine', `My items <b>${mine.length}</b>`], ['all', `All items <b>${all.length}</b>`], ['unknown', `❔ Unknown use <b>${unknown.length}</b>`]])}</div></div>
     ${mShow !== 'unknown' ? `<div class="mgrp"><span class="ml">Sort</span><div class="chips">${seg('msort', mSort, M_SORTS)}</div></div>` : ''}</div>`;
-  if (mShow === 'unknown') return h + mUnknownHtml(unknown, q) + mHowHtml();
+  if (mShow === 'unknown') return h + mUnknownHtml(unknown, q) + '</div>' + mHowHtml();
   let rows = mShow === 'mine' ? mine : all;
   if (q) rows = rows.filter((r) => r.p.name.toLowerCase().includes(q));
   const key = { value: (r) => -(net(r.a.value) || 0) * Math.max(1, r.own), volume: (r) => -(r.a.sold7 || 0), falling: (r) => r.a.trend ?? 9, rising: (r) => -(r.a.trend ?? -9), name: (r) => r.p.name };
@@ -586,7 +586,7 @@ function renderMarket() {
     if (!folded) h += `<div class="mlist"><div class="mrow mhd" aria-hidden="true"><span>Item</span><span class="mstats"><span>Sold 7d</span><span>30 days</span><span>Trend</span><span>Fair price</span><span>For sale</span><span>Price check</span></span><span>You'd get</span></div>${list.map((r) => mRowHtml(r, net)).join('')}</div>`;
     h += '</section>';
   }
-  return h + mHowHtml();
+  return h + '</div>' + mHowHtml();
 }
 document.addEventListener('click', (e) => {
   if (view !== 'market') return;
