@@ -78,7 +78,7 @@
   function pickStep(J, have) {
     const ps = presetList(have), kits = load('nt_kits', []);
     // under each button: what it costs you (so the three are easy to tell apart), or that it's the same as another
-    const g = (n) => (n >= 10000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k g' : fmtNum(n) + 'g');
+    const g = (n) => (n >= 10000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : NT.fmtGold(n));
     const sub = (p) => (p.same ? `same as ${esc(p.same.replace(/ kit$/, ''))}` : p.kit.toBuyGold ? `buy ${g(p.kit.toBuyGold)}${p.over ? ' ⚠' : ''}` : 'you have it all');
     const match = ps.filter((p) => sameKit(p.list, J)), onP = match.find((p) => p.key === C.ui.bkPre) || match[0], onK = kits.findIndex((k) => sameKit(k.items, J));
     const custom = !onP && onK < 0;
@@ -133,7 +133,7 @@
       <div class="tp-bars">${bar('⚡', 'Energy', 'energy', R.lost.energy ? `${fmtNum(R.lost.energy)} over 1,000` : '')}${bar('🔥', 'Courage', 'courage', R.lost.courage ? `${fmtNum(R.lost.courage)} over the cap` : '')}${bar('🕯', `Focus ×${R.focusMult.toFixed(2)}`, 'focus')}</div>
       <div class="tp-gain"><b>${R.stats != null ? `+${fmtNum(R.stats)} stats` : `${fmtNum(R.sessions)} sessions`}</b><span>${R.vsNormal ? `${R.vsNormal.toFixed(1)}× a normal day` : ''}<small>${r2 ? `${fmtNum(r1.sessions)} + ${fmtNum(r2.sessions)} after the Elixir` : `at ×${r1.avgMult.toFixed(2)} on average`}</small></span></div>`;
     const cat2 = catalogBy(), buyG = miss.reduce((g, x) => g + (x.qty - (hv[x.name] || 0)) * (NT.items.goldOf(cat2[x.name]?.price) || 0), 0);
-    if (miss.length) h += `<div class="row-btns tp-st">🛒 <div class="tx">Get ${esc(miss.map((x) => `${x.qty - (hv[x.name] || 0)}× ${x.name}`).join(', '))}${buyG ? ` (${fmtNum(buyG)}g)` : ''}</div><button type="button" data-bk="trackmiss">⭐ Track</button></div>`;
+    if (miss.length) h += `<div class="row-btns tp-st">🛒 <div class="tx">Get ${esc(miss.map((x) => `${x.qty - (hv[x.name] || 0)}× ${x.name}`).join(', '))}${buyG ? ` (${NT.fmtGold(buyG)})` : ''}</div><button type="button" data-bk="trackmiss">⭐ Track</button></div>`;
     const wf = { energy: 'a full energy bar', focus: 'full focus', cooldown: 'room in the booster cooldown' };
     if (!RA.fits) h += '<div class="row-btns tp-st bad">⚠ <div class="tx"><b>Too big for one booster cooldown.</b> Take something off.</div></div>';
     else if (X.E) {
@@ -171,11 +171,11 @@
       if (it) {
         const q = Math.min(e.qty, it.qty || 0), pl = C.priceInfo(it.id, it).plan(Math.max(1, q)), g = (pl.each || 0) * q; tot += g;
         const where = pl.route === 'market' ? `List ~${pl.eta}d` : pl.route === 'order' ? 'Buy order' : 'Merchant';
-        right = `<span class="bk-tag ${pl.route === 'market' || pl.route === 'order' ? 'l' : 'm'}">${where}${g ? ' · ' + fmtNum(Math.round(g)) + 'g' : ''}</span>`;
+        right = `<span class="bk-tag ${pl.route === 'market' || pl.route === 'order' ? 'l' : 'm'}">${where}${g ? ' · ' + NT.fmtGold(Math.round(g)) : ''}</span>`;
       }
       return `<div class="bk-r" data-i="${i}">${ic('item', e.name, C.FALLBACK.item)}<span class="m"><b${NT.itemTip.attr(e.name)}>${esc(e.name)} ×${e.qty}</b></span>${right}<button type="button" class="x" data-bkdel aria-label="Remove ${esc(e.name)}">×</button></div>`;
     }).join('');
-    return `<h6>For sale${tot ? ` ≈ ${fmtNum(Math.round(tot))}g` : ''} <a class="lnk sub" href="${abs('market')}">· Marketplace ↗</a></h6>` + rows;
+    return `<h6>For sale${tot ? ` ≈ ${NT.fmtGold(Math.round(tot))}` : ''} <a class="lnk sub" href="${abs('market')}">· Marketplace ↗</a></h6>` + rows;
   }
   function renderBankTab() {
     ensureCss();

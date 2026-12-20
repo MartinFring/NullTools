@@ -123,10 +123,10 @@
         ${icon}<span class="ms-main"><b>${esc(m.title.replace(/\s*\(dropped by monsters\)/i, ''))}</b>
         ${opts.compact ? '' : `<small class="${p.warn ? 'warn' : ''}">${esc(p.text)}</small>`}
         <span class="ms-bar"><span style="width:${Math.max(2, pc)}%"></span></span></span>
-        <span class="ms-r">${status}${opts.compact ? '' : `<small>${fmtNum(m.gold)}g · ${m.xp} XP</small>`}</span></a>`;
+        <span class="ms-r">${status}${opts.compact ? '' : `<small>${NT.fmtGold(m.gold)} · ${m.xp} XP</small>`}</span></a>`;
     }
     if (!opts.compact && !L.stale) {
-      h += `<div class="ms-foot">Left today: <b>${fmtNum(L.goldLeft)}g</b> · ${L.xpLeft} XP · ${L.ptsLeft} rank points${courage ? ` · hunts &amp; gathering need ≈ <b>${courage} courage</b>` : ''}</div>`;
+      h += `<div class="ms-foot">Left today: <b>${NT.fmtGold(L.goldLeft)}</b> · ${L.xpLeft} XP · ${L.ptsLeft} rank points${courage ? ` · hunts &amp; gathering need ≈ <b>${courage} courage</b>` : ''}</div>`;
       if (risky.length) h += `<div class="ms-foot warn">Risky for you right now (under 50% win): ${risky.map(esc).join(', ')} – not counted above.</div>`;
       if (g.nextPoints && g.points != null) {
         const perDay = 8 * 6;

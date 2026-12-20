@@ -32,14 +32,14 @@
     h += worth.length ? worth.slice(0, 12).map(({ it, pl, gain }) => {
       const what = [pl.orderQty ? `Buy order ×${pl.orderQty} · ${G(pl.boNet)}` : '', pl.listQty ? `List ${pl.listQty} · ~${pl.eta}d · ${G(pl.net)}` : ''].filter(Boolean).join(' + ');
       return `<div class="kv"><span>${link(abs('market?view=' + it.id), `<span${NT.itemTip.attr(it.name, it.id)}>` + ic('item', it.name, FALLBACK.item) + esc(it.name) + '</span>', 'Open it on the Marketplace')}</span>
-        <b title="${esc(pl.why.join('\n'))}">${esc(what)}${gain > 0 ? ` <span class="good">+${fmtNum(gain)}g</span>` : ''}</b></div>`;
+        <b title="${esc(pl.why.join('\n'))}">${esc(what)}${gain > 0 ? ` <span class="good">+${NT.fmtGold(gain)}</span>` : ''}</b></div>`;
     }).join('') : '<div class="empty">Nothing you own sells well enough to list. Merchants are the better deal right now.</div>';
     // deals: cheaper than merchants pay, or well under what the item really sells for (NT.dealFor)
     const deals = NT.findDeals(pc.prices, pc);
-    const dealWhy = (d) => d.kind === 'flip' ? `Merchants pay ${fmtNum(d.ref)}g – buy and sell it to a shop for ${fmtNum(d.profit)}g profit each`
-      : d.kind === 'rare' ? `Rare: ${d.a.trades30} trades in 30 days at about ${fmtNum(d.ref)}g, none as low as this offer`
-      : `${d.a.sold7} sold in the last 7 days at about ${fmtNum(d.ref)}g${d.profit > 0 ? ` – reselling pays about ${fmtNum(d.profit)}g each after tax` : ''}`;
-    const dealTag = (d) => d.kind === 'flip' ? `<span class="good">+${fmtNum(d.profit)}g at merchants</span>` : `<span class="good">−${Math.round(d.off * 100)}%</span>${d.kind === 'rare' ? ' <span class="muted">rare</span>' : ''}`;
+    const dealWhy = (d) => d.kind === 'flip' ? `Merchants pay ${NT.fmtGold(d.ref)} – buy and sell it to a shop for ${NT.fmtGold(d.profit)} profit each`
+      : d.kind === 'rare' ? `Rare: ${d.a.trades30} trades in 30 days at about ${NT.fmtGold(d.ref)}, none as low as this offer`
+      : `${d.a.sold7} sold in the last 7 days at about ${NT.fmtGold(d.ref)}${d.profit > 0 ? ` – reselling pays about ${NT.fmtGold(d.profit)} each after tax` : ''}`;
+    const dealTag = (d) => d.kind === 'flip' ? `<span class="good">+${NT.fmtGold(d.profit)} at merchants</span>` : `<span class="good">−${Math.round(d.off * 100)}%</span>${d.kind === 'rare' ? ' <span class="muted">rare</span>' : ''}`;
     h += `<h6>Deals right now</h6>`;
     h += deals.length ? deals.slice(0, 8).map((d) => `<div class="kv"><span>${link(abs('market?view=' + d.id), ic('item', d.p.name, FALLBACK.item) + esc(d.p.name), 'Open it on the Marketplace')}</span>
         <b title="${esc(dealWhy(d))}">${G(d.ask)} ${dealTag(d)}</b></div>`).join('')

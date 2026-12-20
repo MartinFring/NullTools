@@ -138,6 +138,14 @@
     }
     return { n, rows, units, stats: base ? stats : null, endFocus: f, avgMult: n ? rows.reduce((a, r) => a + r.mult, 0) / n : 0, k };
   }
+  /* A Train max, and with a Dawnbreak Elixir a second one straight after: the Elixir fills energy to your natural max
+   * but keeps focus above max (seen in game, 5 Dec 2026). The happy jump planner counts that second round when you own
+   * an Elixir, so the calculator must too, or the two disagree on which kit trains more (ansjo, 20 Dec 2026). */
+  function calcJump(args, { energy, focus, emax, fmax, elixir = false }) {
+    const R = calcTraining({ ...args, energy, focus });
+    const X = elixir ? calcTraining({ ...args, energy: emax, focus: Math.max(fmax, R.endFocus) }) : null;
+    return { R, X, units: R.units + (X ? X.units : 0), stats: R.stats == null ? null : R.stats + (X ? X.stats : 0), n: R.n + (X ? X.n : 0) };
+  }
   // calibrate: you saw +gain on one session at this focus (and programme) → stat per session at ×1
   const calibrate = (gain, focus, prog = 1, discipline = 0, pts = FOCUS_PTS) => (gain > 0 ? gain / (focusMult(focus, pts) * prog * (1 + 0.005 * discipline)) : null);
   function trainGain(energy, focus, pts = FOCUS_PTS) {   // sum of multipliers over every session, focus draining as you go
@@ -466,8 +474,8 @@
     return `<span class="nfo"><button type="button" class="nfo-b" aria-label="${label}" title="${label}">${ic}</button><div class="nfo-pop" role="tooltip">${inner}</div></span>`;
   }
 
-  // gold the way the game writes it: 7,400g but "21.8k g" (fmtNum shortens to "21.8k", and "21.8kg" reads as kilograms)
-  const fmtG = (fmt, n) => { const t = String(fmt(n)); return /[km]$/.test(t) ? t + ' g' : t + 'g'; };
+  // gold: 7,400g but "21.8k" (fmtNum shortens to "21.8k"; "21.8kg" or "21.8k g" read as kilograms)
+  const fmtG = (fmt, n) => { const t = String(fmt(n)); return /[km]$/.test(t) ? t : t + 'g'; };
   // tolerance fades by 10% of the bar a day (wiki/consumables, 10 Dec 2026): how many daily jumps of `tol` fit before
   // boosters stop at the limit. Infinity when it fades at least as fast as one jump a day adds.
   function jumpsBeforeLimit(tol, limit = 5760, fade = limit * 0.1) {
@@ -777,7 +785,7 @@
     if (tp?.verdict === 'jump') {
       const o = tp.now.best;
       add({ cat: 'now', icon: '🎯', title: `Focus jump: ${o.picks.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then train ${tp.now.sessions} sessions`,
-        why: `Focus ${Math.round(tp.F)} → ${o.T} (×${tp.mult.toFixed(2)} → ×${o.mult.toFixed(2)}) ≈ +${Math.round(o.pct * 100)}% stats from your ${tp.E} energy${o.gold ? ` for ${NT.fmtNum(o.gold)}g` : ''}. Eat them right before training – extra focus fades at the next quarter hour.`,
+        why: `Focus ${Math.round(tp.F)} → ${o.T} (×${tp.mult.toFixed(2)} → ×${o.mult.toFixed(2)}) ≈ +${Math.round(o.pct * 100)}% stats from your ${tp.E} energy${o.gold ? ` for ${NT.fmtGold(o.gold)}` : ''}. Eat them right before training – extra focus fades at the next quarter hour.`,
         link: 'training-hall', score: 96 });
     } else if (en && en.pct >= 0.8) add({ cat: 'now', icon: '🏋', title: `Train – energy ${en.cur}/${en.max}`, why: `Stats decide every fight and training is the only way to raise them. ${Math.floor(en.cur / 5)} sessions available (5 energy each)${fo && fo.cur > fo.max ? ' – your focus is above max, train before the next quarter hour' : ''}.`, link: 'training-hall', score: 95 - (1 - en.pct) * 30 });
     if (co && co.pct >= 0.8) {
@@ -844,7 +852,7 @@
     /* 5. gathering */
     if (bestSpot) {
       const vsHunt = bestGold ? bestSpot.vpc / bestGold.tpc : null;   // both count what the materials/loot sell for
-      add({ cat: 'gather', icon: '⛏', title: `Best gathering: ${bestSpot.main} at ${bestSpot.spot}`, why: `≈ ${bestSpot.vpc.toFixed(1)}g per courage (${bestSpot.skill}, ${bestSpot.courage} courage/gather: about 2× ${bestSpot.main} at ~${NT.fmtNum(bestSpot.mainV)}g + a ${Math.round(bestSpot.bonusP * 100)}% chance of ${bestSpot.bonus} at ~${NT.fmtNum(bestSpot.bonusV)}g)${vsHunt ? ` · ${vsHunt >= 1 ? `beats your best hunt (${bestGold.tpc.toFixed(1)}g/courage with loot)` : `hunting pays more (${bestGold.tpc.toFixed(1)}g/courage with loot) – gather for skill levels and recipes`}` : ''}`, link: 'gathering', score: vsHunt && vsHunt >= 1 ? 64 : 48, data: bestSpot });
+      add({ cat: 'gather', icon: '⛏', title: `Best gathering: ${bestSpot.main} at ${bestSpot.spot}`, why: `≈ ${bestSpot.vpc.toFixed(1)}g per courage (${bestSpot.skill}, ${bestSpot.courage} courage/gather: about 2× ${bestSpot.main} at ~${NT.fmtGold(bestSpot.mainV)} + a ${Math.round(bestSpot.bonusP * 100)}% chance of ${bestSpot.bonus} at ~${NT.fmtGold(bestSpot.bonusV)})${vsHunt ? ` · ${vsHunt >= 1 ? `beats your best hunt (${bestGold.tpc.toFixed(1)}g/courage with loot)` : `hunting pays more (${bestGold.tpc.toFixed(1)}g/courage with loot) – gather for skill levels and recipes`}` : ''}`, link: 'gathering', score: vsHunt && vsHunt >= 1 ? 64 : 48, data: bestSpot });
     }
     for (const s of openSpots.filter((x) => x.tracked)) {
       const items = s.needFor.map((n) => `${Math.max(0, tn[n] - (have[n] || 0))}× ${n}`).filter((x) => !/^0×/.test(x));
@@ -867,8 +875,8 @@
       const plans = NT.items.toolPlan({ catalog: input.catalog, skills, inv, gold, priceOf: input.priceOf });
       for (const p of plans) {
         if (!p.next) continue;
-        if (p.ready) add({ cat: 'upgrade', icon: '🛠', title: `Forge ${p.next.name}`, why: `You have every material and ${NT.fmtNum(p.goldNeed)}g. Opens ${p.skill} zones ${p.next.zoneMin}–${p.next.zoneMax}${p.zoneGap ? ` (useful from ${p.skill} ${p.next.zoneMin})` : ''}.`, link: `shops/blacksmith?forge=tools&skill=${p.skill.toLowerCase()}`, score: p.zoneGap > 5 ? 45 : 72 });
-        else if (p.zoneGap != null && p.zoneGap <= 5) add({ cat: 'upgrade', icon: '🛠', title: `Prepare ${p.next.name} (${p.pct}%)`, why: `${p.skill} ${p.level} – you'll need it at ${p.next.zoneMin}. Missing: ${p.mats.filter((m) => m.miss).map((m) => `${m.miss}× ${m.name}`).join(', ') || 'only gold'}${p.goldMiss ? ` · ${NT.fmtNum(p.goldMiss)}g short` : ''}.`, link: 'tool', score: 55 });
+        if (p.ready) add({ cat: 'upgrade', icon: '🛠', title: `Forge ${p.next.name}`, why: `You have every material and ${NT.fmtGold(p.goldNeed)}. Opens ${p.skill} zones ${p.next.zoneMin}–${p.next.zoneMax}${p.zoneGap ? ` (useful from ${p.skill} ${p.next.zoneMin})` : ''}.`, link: `shops/blacksmith?forge=tools&skill=${p.skill.toLowerCase()}`, score: p.zoneGap > 5 ? 45 : 72 });
+        else if (p.zoneGap != null && p.zoneGap <= 5) add({ cat: 'upgrade', icon: '🛠', title: `Prepare ${p.next.name} (${p.pct}%)`, why: `${p.skill} ${p.level} – you'll need it at ${p.next.zoneMin}. Missing: ${p.mats.filter((m) => m.miss).map((m) => `${m.miss}× ${m.name}`).join(', ') || 'only gold'}${p.goldMiss ? ` · ${NT.fmtGold(p.goldMiss)} short` : ''}.`, link: 'tool', score: 55 });
       }
     }
 
@@ -880,18 +888,18 @@
         const a = NT.items.advise(it, input);
         if (a.sell) { sellN += a.sell; sellG += (input.valueOf(it.name) || 0) * a.sell; }
       }
-      if (sellG >= 100) add({ cat: 'money', icon: '🪙', title: `Sell ${sellN} spare items for ~${NT.fmtNum(sellG)}g`, why: "What merchants and buy orders pay, or a market price backed by real trades. Nothing you track, craft or need for missions – see the Materials tab's “Safe to sell”.", link: 'tierlist', score: 50 + Math.min(20, sellG / 500) });
+      if (sellG >= 100) add({ cat: 'money', icon: '🪙', title: `Sell ${sellN} spare items for ~${NT.fmtGold(sellG)}`, why: "What merchants and buy orders pay, or a market price backed by real trades. Nothing you track, craft or need for missions – see the Materials tab's “Safe to sell”.", link: 'tierlist', score: 50 + Math.min(20, sellG / 500) });
     }
     if (gold != null && level != null) {
-      if (level >= 10 && gold >= 2000) add({ cat: 'money', icon: '🏦', title: `Bank your ${NT.fmtNum(gold)}g`, why: 'Gold you carry can be taken by adventurers who beat you; gold in the Bank is safe.', link: 'bank', score: 76 });
-      else if (level >= 8 && gold >= 2000) add({ cat: 'money', icon: '🏦', title: 'Newcomer protection ends at level 10', why: `You're Lv ${level} carrying ${NT.fmtNum(gold)}g – get used to banking it before then.`, link: 'bank', score: 35 });
+      if (level >= 10 && gold >= 2000) add({ cat: 'money', icon: '🏦', title: `Bank your ${NT.fmtGold(gold)}`, why: 'Gold you carry can be taken by adventurers who beat you; gold in the Bank is safe.', link: 'bank', score: 76 });
+      else if (level >= 8 && gold >= 2000) add({ cat: 'money', icon: '🏦', title: 'Newcomer protection ends at level 10', why: `You're Lv ${level} carrying ${NT.fmtGold(gold)} – get used to banking it before then.`, link: 'bank', score: 35 });
     }
     // tracked recipes ready
     for (const t of NT.items.openTracked(input)) {
       if (!t.needs?.length) continue;
       const n = Math.min(...t.needs.map((x) => Math.floor((have[x.name] || 0) / x.qty)));
       const g0 = NT.items.goldOf(t.price) || 0;
-      if (n >= 1 && (gold == null || gold >= g0)) add({ cat: 'upgrade', icon: '✅', title: `Make ${t.name} – materials ready`, why: `Tracked · you can make ×${n}${g0 ? ` · ${NT.fmtNum(g0)}g each` : ''}`, link: t.path + (t.id ? '#nt-item-' + t.id : ''), score: 68 });
+      if (n >= 1 && (gold == null || gold >= g0)) add({ cat: 'upgrade', icon: '✅', title: `Make ${t.name} – materials ready`, why: `Tracked · you can make ×${n}${g0 ? ` · ${NT.fmtGold(g0)} each` : ''}`, link: t.path + (t.id ? '#nt-item-' + t.id : ''), score: 68 });
     }
 
     /* 9. craft targets – which consumables are worth making, and where their materials come from */
@@ -902,7 +910,7 @@
       if (m) add({ cat: 'craft', icon: c.icon, title: `${c.r.name}: get ${m.miss}× ${m.name}`, why: `${c.effect} · ${m.where}${c.missing.length > 1 ? ` · +${c.missing.length - 1} more material${c.missing.length > 2 ? 's' : ''}` : ''}`, link: m.link, score: 64 });
     }
 
-    if (tp?.prog && tp.prog.canBuy) add({ cat: 'upgrade', icon: '🏋', title: `Learn ${tp.prog.name} (${NT.fmtNum(tp.prog.price)}g)`, why: `+${Math.round(tp.prog.gain * 100)}% on every training session from now on – worth more than any one focus jump. Uses gold you carry first, then your bank.`, link: 'training-hall', score: 74 });
+    if (tp?.prog && tp.prog.canBuy) add({ cat: 'upgrade', icon: '🏋', title: `Learn ${tp.prog.name} (${NT.fmtGold(tp.prog.price)})`, why: `+${Math.round(tp.prog.gain * 100)}% on every training session from now on – worth more than any one focus jump. Uses gold you carry first, then your bank.`, link: 'training-hall', score: 74 });
 
     // one-line versions for the lists (the full reason stays in the hover text)
     for (const r of recs) {
@@ -958,5 +966,5 @@
 .nt-where{display:block;color:var(--soft);font-weight:600;font-size:.92em;margin:1px 0}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
-  NT.planner = { kitKey, fmtG, jumpsBeforeLimit, kitPresets, kitAfter, boosterOf, jumpReadyAt, PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, focusPointsOf, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  NT.planner = { kitKey, fmtG, jumpsBeforeLimit, kitPresets, kitAfter, boosterOf, jumpReadyAt, PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, focusPointsOf, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calcJump, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);

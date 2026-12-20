@@ -2,6 +2,11 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.56.2
+- **Gold reads "670.4k", not "670.4kg".** Big gold amounts everywhere (Hunting stats, Training calculator, Plan, market pages, the in-game window) now end in just *k*. Small amounts still read "600g".
+- **Training calculator counts the Dawnbreak Elixir, like the happy jump does.** The happy jump's *Biggest* kit (8 Stamina Tonics + 17 Candied Figs) looked worse in the calculator than 10 + 9. Both sums were right, but the planner counted a second Train max after drinking a Dawnbreak Elixir (it keeps your extra focus), and the calculator didn't. The calculator now has a *Dawnbreak Elixir after Train max* box, ticked when you own one, so the two give the same answer.
+- **Scan market & inventory is back in the Library sidebar** under *Update now*, next to Sync fight log. The button on the Market prices page stays too.
+
 ## 0.56.1
 - **Undercut on My market: red, locked label when merchants pay more.** When undercutting would pay you less than a merchant after tax, the listing shows a red **🔒 ✋ merchants pay 2,800g** (with the merchant price). Press it to unlock a red **✋ ↓** button if you still want to undercut. *Undercut all* never touches these rows.
 

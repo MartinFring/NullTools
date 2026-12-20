@@ -770,6 +770,8 @@
   const clock = (epoch) => new Date(epoch * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fmtNum = (n, d = 0) => (Math.abs(n) >= 10000 ? (n / 1000).toFixed(1) + 'k' : (+n).toFixed(d));
+  // gold: "600g" but "21.8k" – never "21.8kg", that reads as kilograms
+  const fmtGold = (n, d = 0) => { const t = fmtNum(n, d); return /k$/.test(t) ? t : t + 'g'; };
   const abs = (path) => { try { return new URL(path || '', ORIGIN + '/').href; } catch (e) { return ORIGIN; } };
   const slug = (s) => String(s || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -787,6 +789,6 @@
     ORIGIN, DEFAULT_CFG, KEYS,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
     SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, viewReadCandidates, viewBackedOff, mergeMarketView, VERDICTS, parseGold, shopOf, parseGuild, parseFightLog, repairFight, repairFights, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice, undercutFor,
-    fmtDur, clock, esc, fmtNum, abs, slug, num, decode, stripTags, textOf, now,
+    fmtDur, clock, esc, fmtNum, fmtGold, abs, slug, num, decode, stripTags, textOf, now,
   };
 })(typeof self !== 'undefined' ? self : this);

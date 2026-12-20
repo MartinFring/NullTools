@@ -55,7 +55,7 @@
     h += `<div class="grid">
       <div class="stat"><i>Fights</i><b>${tot.n}</b></div>
       <div class="stat"><i>Win rate</i><b>${Math.round((tot.w / tot.n) * 100)}%</b></div>
-      <div class="stat"><i>Gold</i><b>${ic('item', '', FALLBACK.gold)}${fmtNum(tot.gold)}g</b></div>
+      <div class="stat"><i>Gold</i><b>${ic('item', '', FALLBACK.gold)}${NT.fmtGold(tot.gold)}</b></div>
       <div class="stat"><i>XP</i><b>${fmtNum(tot.xp)}</b></div>
       <div class="stat"><i>Avg gold/fight</i><b>${(tot.gold / tot.n).toFixed(1)}g</b></div>
       <div class="stat"><i>Gold/h (active)</i><b>${hours > 0.05 ? fmtNum(tot.gold / hours) : '–'}</b></div></div>`;

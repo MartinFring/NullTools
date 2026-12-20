@@ -71,7 +71,7 @@
     if (days.length > 1) {
       const mx = Math.max(1, ...days.map((d) => d.gold));
       h += `<h6>Gold per day</h6><div class="lg-bars" role="img" aria-label="Gold per day: ${esc(days.map((d) => `${d.key.slice(5)} ${d.gold}g`).join(', '))}">${days.map((d) =>
-        `<i style="height:${Math.max(2, Math.round((d.gold / mx) * 100))}%" title="${esc(`${d.key}: ${fmtNum(d.gold)}g, ${d.n} fights`)}"></i>`).join('')}</div>
+        `<i style="height:${Math.max(2, Math.round((d.gold / mx) * 100))}%" title="${esc(`${d.key}: ${NT.fmtGold(d.gold)}, ${d.n} fights`)}"></i>`).join('')}</div>
         <div class="lg-days">${days.map((d) => `<span>${esc(new Date(d.key + 'T12:00:00').toLocaleDateString('en', { weekday: 'short' }))}</span>`).join('')}</div>`;
     }
     const best = S.mons.filter((m) => m.ms > 0 && m.n >= 3).sort((a, b) => (b.goldH || 0) + (b.lootH || 0) - (a.goldH || 0) - (a.lootH || 0)).slice(0, 4);

@@ -80,7 +80,7 @@ $('#q').addEventListener('input', () => render());
 document.addEventListener('input', (e) => {
   const t = e.target.closest?.('[data-c]'); if (!t || view !== 'calc') return;
   const C = calcState(), k = t.dataset.c;
-  if (k.startsWith('sw:')) C.sweets[k.slice(3)] = Math.max(0, +t.value || 0); else C[k] = t.value === '' ? '' : +t.value;
+  if (k.startsWith('sw:')) C.sweets[k.slice(3)] = Math.max(0, +t.value || 0); else if (t.type === 'checkbox') C[k] = t.checked ? 1 : 0; else C[k] = t.value === '' ? '' : +t.value;
   calcSave(); $('#cout').innerHTML = calcOut();
 });
 document.addEventListener('click', (e) => {
@@ -165,7 +165,7 @@ function renderMaterials() {
   }
   $('#sum').className = 'sum slim';
   $('#sum').innerHTML = inv?.items?.length
-    ? `<span><b>${fmtNum(sellCount)}</b> safe to sell <span class="muted">(${kinds} kinds)</span></span><span><b class="gd">${fmtNum(sellBest)}g</b> realistic value${listKinds ? ` <span class="muted">· ${listKinds} worth listing</span>` : ''}</span><span><b>${keepKinds}</b> kinds kept</span>`
+    ? `<span><b>${fmtNum(sellCount)}</b> safe to sell <span class="muted">(${kinds} kinds)</span></span><span><b class="gd">${NT.fmtGold(sellBest)}</b> realistic value${listKinds ? ` <span class="muted">· ${listKinds} worth listing</span>` : ''}</span><span><b>${keepKinds}</b> kinds kept</span>`
     : `<span><b>Inventory not read yet</b> <span class="muted">– open the game's Inventory once to see what you own here</span></span>`;
   // one filter bar: owned, tier, stage, tracked (tier and stage open a small tick list)
   const allT = tierOn.size === NT.items.TIERS.length, allS = stageOn.size === NT.items.STAGES.length;
@@ -210,8 +210,8 @@ function adviceTags(x) {
 }
 const ROUTE = { merchants: 'merchants', market: 'Marketplace', order: 'buy order', mixed: 'mixed' };
 function worthCell(x, each) {
-  if (x.plan && x.plan.total) return `${fmtNum(x.plan.total)}g<small>${x.plan.listQty ? 'Marketplace' : x.plan.orderQty ? 'buy order' : 'merchants'}</small>`;
-  return each ? `${fmtNum(each)}g<small>each</small>` : '–';
+  if (x.plan && x.plan.total) return `${NT.fmtGold(x.plan.total)}<small>${x.plan.listQty ? 'Marketplace' : x.plan.orderQty ? 'buy order' : 'merchants'}</small>`;
+  return each ? `${NT.fmtGold(each)}<small>each</small>` : '–';
 }
 function materialRow(x, each, tq) {
   const ms = matStage(x); const ic = iconUrl(x.name);
@@ -242,8 +242,8 @@ function materialDetail(x, tq) {
       : `<div class="advb dim"><small>${esc(NT.items.TIERS.find((t) => t[0] === x.tier)?.[2] || '')}</small></div>`}
     ${x.inv || tq ? `<h5>You have</h5>${x.inv ? `<div class="kv"><span>In your inventory</span><b>${fmtNum(x.inv.qty)}</b></div>` : ''}${tq ? `<div class="kv"><span>🎯 Tracked recipes need</span><b>${fmtNum(tq)}${(x.inv?.qty || 0) >= tq ? ' ✓' : ''}</b></div>` : ''}` : ''}
     ${makes || mission ? `<h5>${makes ? 'Makes' : 'Used for'}</h5><div class="dmks">${makes}${mission}</div>` : ''}
-    ${x.mer != null || pa ? `<h5>Price</h5>${x.mer != null ? `<div class="kv"><span>Merchants</span><b>${fmtNum(x.mer)}g each${x.inv ? ` · ${fmtNum(x.mer * x.inv.qty)}g all` : ''}</b></div>` : ''}
-      ${pa ? `<div class="kv"><span>Marketplace ${verdictChip(x.p)}</span><b>${priceLine(x) || '–'}</b></div>` : ''}${x.p?.buyOrder ? `<div class="kv"><span>Buy order</span><b>${fmtNum(x.p.buyOrder)}g${x.p.wants ? ` · wants ${x.p.wants}` : ''}</b></div>` : ''}` : ''}
+    ${x.mer != null || pa ? `<h5>Price</h5>${x.mer != null ? `<div class="kv"><span>Merchants</span><b>${NT.fmtGold(x.mer)} each${x.inv ? ` · ${NT.fmtGold(x.mer * x.inv.qty)} all` : ''}</b></div>` : ''}
+      ${pa ? `<div class="kv"><span>Marketplace ${verdictChip(x.p)}</span><b>${priceLine(x) || '–'}</b></div>` : ''}${x.p?.buyOrder ? `<div class="kv"><span>Buy order</span><b>${NT.fmtGold(x.p.buyOrder)}${x.p.wants ? ` · wants ${x.p.wants}` : ''}</b></div>` : ''}` : ''}
     <div class="acts"><a class="btn primary" href="#" data-open="${esc(link)}">${x.inv ? 'Open in Inventory' : 'Open on the Marketplace'}</a>${x.inv ? `<a class="btn" href="#" data-open="${esc(idOf(x.name) || x.inv?.id ? `market?view=${x.inv?.id || idOf(x.name)}` : 'market')}">Market ↗</a>` : ''}</div>`;
 }
 
@@ -263,9 +263,9 @@ document.addEventListener('click', (e) => {
 // market price only when it is backed by real sales; a lone ask is shown as such, never as a price
 function priceLine(x) {
   const a = x.p ? NT.assessMarket(x.p, pc) : null; if (!a) return '';
-  if (a.phantom) return `<span class="bad" title="${esc(fairTip(x.p))}">⚠ ask ${fmtNum(a.ask)}g not real</span>`;
-  if (!a.fair) return a.ask ? `<span class="muted" title="No real trades yet">ask ${fmtNum(a.ask)}g · unproven</span>` : '';
-  const net = x.net != null ? fmtNum(x.net) + 'g after tax' : '';
+  if (a.phantom) return `<span class="bad" title="${esc(fairTip(x.p))}">⚠ ask ${NT.fmtGold(a.ask)} not real</span>`;
+  if (!a.fair) return a.ask ? `<span class="muted" title="No real trades yet">ask ${NT.fmtGold(a.ask)} · unproven</span>` : '';
+  const net = x.net != null ? NT.fmtGold(x.net) + ' after tax' : '';
   return `<span title="${esc(fairTip(x.p))}">Market <b>${net}</b> · ${a.sold7}/wk${a.flags.includes('slow') ? ' <span class="muted">(slow)</span>' : ''}</span>`;
 }
 function verdictChip(p) {
@@ -275,9 +275,9 @@ function verdictChip(p) {
 }
 function fairTip(p) {
   const a = p ? NT.assessMarket(p, pc) : null; if (!a) return '';
-  return [a.fair != null ? `Fair price ${fmtNum(a.fair)}g (median of ${a.trades} real trades, ${a.units} sold)` : 'No reliable trades',
+  return [a.fair != null ? `Fair price ${NT.fmtGold(a.fair)} (median of ${a.trades} real trades, ${a.units} sold)` : 'No reliable trades',
     a.trend != null ? `trend ${a.trend > 0 ? '+' : ''}${Math.round(a.trend * 100)}%` : '', a.ratio != null ? `${a.ratio.toFixed(1)}× shop value` : '',
-    a.outliers ? `${a.outliers} odd trades ignored` : '', a.capped ? `capped at ${pc.market.cap}× shop value` : '', a.avg7 ? `game's 7-day avg ${fmtNum(a.avg7)}g` : ''].filter(Boolean).join(' · ');
+    a.outliers ? `${a.outliers} odd trades ignored` : '', a.capped ? `capped at ${pc.market.cap}× shop value` : '', a.avg7 ? `game's 7-day avg ${NT.fmtGold(a.avg7)}` : ''].filter(Boolean).join(' · ');
 }
 function matStage(x) {
   const lv = x.src?.level;
@@ -365,7 +365,7 @@ function renderRecipes() {
           ${r.desc ? `<span class="d">${esc(r.desc)}</span>` : ''}
           ${needs ? `<span class="needs">${needs}</span>` : '<span class="d">No materials needed</span>'}
           ${tips.length ? `<span class="tip">💡 ${esc(tips[0])}</span>` : ''}</span>
-        <span class="r"><b>${esc(r.price || '')}</b>${r.cost > r.gold ? `<span class="muted small" title="Gold + what your materials would sell for">≈ ${fmtNum(r.cost)}g total</span>` : ''}${metric ? `<span class="mt">${metric}</span>` : ''}${isReady ? `<span class="rd">✓ ready ×${n}</span>` : ''}
+        <span class="r"><b>${esc(r.price || '')}</b>${r.cost > r.gold ? `<span class="muted small" title="Gold + what your materials would sell for">≈ ${NT.fmtGold(r.cost)} total</span>` : ''}${metric ? `<span class="mt">${metric}</span>` : ''}${isReady ? `<span class="rd">✓ ready ×${n}</span>` : ''}
           ${withNeeds(r) ? `<button class="trkb ${on ? 'on' : ''}" data-track="${esc(key)}" title="${on ? 'Stop tracking' : 'Track – add its materials to your farming list'}">${on ? '★ Tracked' : '☆ Track'}</button>` : ''}</span></a>`;
     }
     h += '</div></section>';
@@ -412,8 +412,8 @@ function renderTracked() {
   const buy = missing.reduce((a, f) => a + f.cost, 0);
   $('#sum').innerHTML = `<div><i>Tracking</i><b>${keys.length}</b> <span class="muted">recipes</span></div>
     <div><i>Materials still to farm</i><b style="color:${missing.length ? 'var(--bad)' : 'var(--good)'}">${missing.reduce((a, f) => a + f.miss, 0)}</b> <span class="muted">${missing.length} kinds</span></div>
-    <div><i>Gold for the recipes</i><b style="color:var(--gold2)">${fmtNum(goldNeed)}g</b> <span class="muted">${gold != null ? (gold >= goldNeed ? '✓ you have it' : `${fmtNum(goldNeed - gold)}g short`) : ''}</span></div>
-    ${buy ? `<div><i>Or buy the missing mats</i><b>~${fmtNum(buy)}g</b></div>` : ''}`;
+    <div><i>Gold for the recipes</i><b style="color:var(--gold2)">${NT.fmtGold(goldNeed)}</b> <span class="muted">${gold != null ? (gold >= goldNeed ? '✓ you have it' : `${NT.fmtGold(goldNeed - gold)} short`) : ''}</span></div>
+    ${buy ? `<div><i>Or buy the missing mats</i><b>~${NT.fmtGold(buy)}</b></div>` : ''}`;
   if (!keys.length) return `<div class="empty">Nothing tracked yet. Press <b>☆ Track</b> on a recipe (Recipes tab) and its materials show up here as a farming list. The tier list then keeps enough of them for you.</div>`;
   let h = `<section class="shop"><h3>Tracked recipes</h3><div class="rgrid">`;
   for (const k of keys) {
@@ -434,7 +434,7 @@ function renderTracked() {
     h += `<div class="frow ${f.miss ? '' : 'done'}">${img(iconUrl(f.name))}<a class="fn" href="#" data-open="${esc(itemLink(f.name))}">${esc(f.name)}</a>
       <span class="fbar"><i style="width:${pct}%"></i><span>${Math.min(f.have, f.qty)} / ${f.qty}</span></span>
       <span class="fw">${f.miss ? where : '✓ done'}</span>
-      <span class="fc">${f.miss && f.cost ? `~${fmtNum(f.cost)}g to buy` : ''}</span>
+      <span class="fc">${f.miss && f.cost ? `~${NT.fmtGold(f.cost)} to buy` : ''}</span>
       <span class="ff muted small" title="${esc(f.for.join(', '))}">for ${esc(f.for.slice(0, 2).join(', '))}${f.for.length > 2 ? ' +' + (f.for.length - 2) : ''}</span></div>`;
   }
   return h + '</div></section>';
@@ -450,12 +450,12 @@ function bestValuePanel(all) {
   const order = ['focus', 'courage', 'energy', 'health', 'temple'].filter((k) => fams[k]);
   if (!order.length) return '';
   const unit = (k) => (k === 'temple' ? 'min' : FAM_LABEL[k].toLowerCase().replace('healing', 'health'));
-  const row = (k, x, tag) => !x ? '' : `<a class="bvrow" href="#" data-open="${esc(x.r.path + (x.r.id ? '#nt-item-' + x.r.id : ''))}" title="${esc(`${x.r.name}: ${fmtNum(x.gold)}g${x.matCost ? ` + materials worth ${fmtNum(x.matCost)}g` : ''} = ${fmtNum(x.cost)}g for ${fmtNum(x.amount)} ${unit(k)}${x.cd ? ` · ${x.cd >= 60 ? x.cd / 60 + ' h' : x.cd + ' min'} cooldown` : ''}`)}">
+  const row = (k, x, tag) => !x ? '' : `<a class="bvrow" href="#" data-open="${esc(x.r.path + (x.r.id ? '#nt-item-' + x.r.id : ''))}" title="${esc(`${x.r.name}: ${NT.fmtGold(x.gold)}${x.matCost ? ` + materials worth ${NT.fmtGold(x.matCost)}` : ''} = ${NT.fmtGold(x.cost)} for ${fmtNum(x.amount)} ${unit(k)}${x.cd ? ` · ${x.cd >= 60 ? x.cd / 60 + ' h' : x.cd + ' min'} cooldown` : ''}`)}">
       <span class="t">${tag}</span>${img(x.r.icon ? abs(x.r.icon) : iconUrl(x.r.name))}<b>${esc(x.r.name)}</b>
       <span class="v">${fmtNum(Math.round(x.per1k))} ${unit(k)} / 1k g</span>
       ${x.perHour != null ? `<span class="v2">${fmtNum(Math.round(x.perHour))} / h cooldown</span>` : ''}
       ${x.afford != null ? `<span class="af ${x.afford > 0 ? 'ok' : 'no'}">${x.afford > 0 ? `can make ×${x.afford} now` : x.byMats === 0 ? 'missing materials' : 'not enough gold'}</span>` : ''}</a>`;
-  let h = `<section class="bvbox"><h3>💰 Best value for the buck <span class="muted small">cost = shop price + your materials at what they'd sell for${gold != null ? ` · you have <b style="color:var(--gold2)">${fmtNum(gold)}g</b>` : ' · open the Marketplace once so I know your gold'}</span></h3><div class="bvgrid">`;
+  let h = `<section class="bvbox"><h3>💰 Best value for the buck <span class="muted small">cost = shop price + your materials at what they'd sell for${gold != null ? ` · you have <b style="color:var(--gold2)">${NT.fmtGold(gold)}</b>` : ' · open the Marketplace once so I know your gold'}</span></h3><div class="bvgrid">`;
   for (const k of order) {
     const f = fams[k];
     h += `<div class="bvfam"><div class="fh">${f.icon} ${FAM_LABEL[k]}</div>
@@ -504,7 +504,7 @@ function mChart(hist) {
   const W = 300, H = 64, bw = W / pts.length;
   const qmax = Math.max(1, ...pts.map((x) => x[4] || 0));
   const s = pts.map((x) => x[1]).sort((a, b) => a - b), pmax = s[Math.floor(s.length * 0.9)] || s[s.length - 1] || 1;
-  const bars = pts.map((x, i) => { const h = ((x[4] || 0) / qmax) * H * 0.42; return `<rect x="${(i * bw + 1).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${h.toFixed(1)}"><title>${new Date(x[0] * 1000).toLocaleDateString()}: ${fmtNum(x[4] || 0)} sold, ${fmtNum(x[1])}g average</title></rect>`; }).join('');
+  const bars = pts.map((x, i) => { const h = ((x[4] || 0) / qmax) * H * 0.42; return `<rect x="${(i * bw + 1).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${h.toFixed(1)}"><title>${new Date(x[0] * 1000).toLocaleDateString()}: ${fmtNum(x[4] || 0)} sold, ${NT.fmtGold(x[1])} average</title></rect>`; }).join('');
   const line = pts.map((x, i) => `${(i * bw + bw / 2).toFixed(1)},${(2 + (1 - Math.min(1, x[1] / pmax)) * H * 0.5).toFixed(1)}`).join(' ');
   return `<div class="mch"><div class="mcl"><span class="lp">― price per day</span><span class="lq">▮ sold per day</span><span class="muted">last ${pts.length} days</span></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${bars}<polyline points="${line}"/></svg></div>`;
 }
@@ -513,7 +513,7 @@ function mDetHtml(r, net) {
   const mer = a.shop ? Math.floor(a.shop * 0.2) : null;
   const kv = (k, v) => (v == null || v === '' ? '' : `<div><dt>${k}</dt><dd>${v}</dd></div>`);
   return `<div class="mdet">${mChart(p.hist)}<dl>
-    ${kv('Shop value', a.shop ? `${mG(a.shop)}${mer ? ` <span class="muted">· a merchant pays about ${fmtNum(mer)}g</span>` : ''}` : null)}
+    ${kv('Shop value', a.shop ? `${mG(a.shop)}${mer ? ` <span class="muted">· a merchant pays about ${NT.fmtGold(mer)}</span>` : ''}` : null)}
     ${kv('Fair price vs shop', a.ratio != null ? `<span class="${a.ratio >= 2.5 ? 'b' : ''}">${a.ratio.toFixed(1)}×</span>` : null)}
     ${kv('Game\'s 7-day average', a.avg7 ? mG(a.avg7) : null)}
     ${kv('Last 30 days', a.u30 ? `${fmtNum(a.u30)} sold · middle price ${mG(a.fair30)} · lowest ${mG(a.low30)}` : 'no real sales seen')}
@@ -621,7 +621,7 @@ function renderPlanner() {
   const snap = data[KEYS.snap] || {};
   const b = (k) => snap.bars?.[k] ? `${NT.projectBar(snap.bars[k]).cur}/${snap.bars[k].max}` : '?';
   $('#sum').innerHTML = `<div><i>Level</i><b>${P.level ?? '?'}</b> <span class="muted">${esc(P.region?.name || '')}</span></div>
-    <div><i>Gold on hand</i><b style="color:var(--gold2)">${goldNow() != null ? fmtNum(goldNow()) + 'g' : '?'}</b></div>
+    <div><i>Gold on hand</i><b style="color:var(--gold2)">${goldNow() != null ? NT.fmtGold(goldNow()) : '?'}</b></div>
     <div><i>Energy · Courage</i><b>${b('energy')}</b> <span class="muted">· ${b('courage')}</span></div>
     <div><i>Based on</i><b class="small">${Object.keys(data[KEYS.fights] || {}).length} fights · ${Object.keys(data[KEYS.mons] || {}).length} monsters · ${data[KEYS.inventory]?.items?.length || 0} items</b></div>`;
   const card = (r, big) => { const rp = NT.planner.recParts(r, { noCat: !big }); return `<a class="pr ${big ? 'big' : ''}" href="#" data-open="${esc(r.link || '')}" data-cat="${esc(r.cat)}">${rp.icon}<span class="pm">${rp.title}${rp.why}</span><span class="go">→</span></a>`; };
@@ -658,7 +658,7 @@ function renderPlanner() {
   h += `<section class="shop"><h3>⚔ Monsters you've seen <span class="muted small">sort: ${[['gold', 'gold / courage'], ['xp', 'XP / courage'], ['win', 'win chance']].map(([k, l]) => `<a href="#" data-hsort="${k}" class="${huntSort === k ? 'on' : ''}">${l}</a>`).join(' · ')}</span></h3>`;
   h += hs.length ? `<table class="pt"><tr><th>Monster</th><th>Lv</th><th>Win</th><th>Courage</th><th>Gold/fight</th><th>Loot/fight</th><th>g / courage</th><th>XP / courage</th><th>Top drops</th><th>Data</th></tr>${hs.map((x, i) => `<tr class="${x.risky ? 'risky' : ''} ${i === 0 ? 'top' : ''}">
       <td><a href="#" data-open="hunting-grounds">${esc(x.name)}</a>${x.mission ? ' <span class="tagm">📜</span>' : ''}</td><td>${x.level ?? ''}</td><td class="${x.win >= 0.8 ? 'g' : x.win >= 0.6 ? '' : 'b'}">${Math.round(x.win * 100)}%</td><td>${x.courage}</td>
-      <td>${fmtNum(Math.round(x.goldFight))}g</td><td>${x.lootFight ? fmtNum(Math.round(x.lootFight)) + 'g' : '–'}</td><td><b>${x.gpc.toFixed(1)}</b></td><td>${x.xpc.toFixed(2)}</td>
+      <td>${NT.fmtGold(Math.round(x.goldFight))}</td><td>${x.lootFight ? NT.fmtGold(Math.round(x.lootFight)) : '–'}</td><td><b>${x.gpc.toFixed(1)}</b></td><td>${x.xpc.toFixed(2)}</td>
       <td class="drops">${x.drops.slice(0, 3).map((d) => `${img(iconUrl(d.name))}${esc(d.name)} <span class="muted">${Math.round(d.per * 100)}%</span>`).join(' ')}</td><td class="muted small">${x.useHist ? x.n + ' fights' : 'card'}</td></tr>`).join('')}</table>`
     : '<div class="empty">Open the Hunting Grounds once so NullTools can read the monster cards.</div>';
   h += '</section>';
@@ -680,7 +680,7 @@ function renderTools() {
   const plans = NT.items.toolPlan({ catalog: cat, skills: sk?.skills, inv: data[KEYS.inventory], gold, priceOf: pc.priceOf });
   $('#filters').innerHTML = '';
   const ready = plans.filter((p) => p.ready).length;
-  $('#sum').innerHTML = `<div><i>Gold on hand</i><b style="color:var(--gold2)">${gold != null ? fmtNum(gold) + 'g' : '?'}</b></div>
+  $('#sum').innerHTML = `<div><i>Gold on hand</i><b style="color:var(--gold2)">${gold != null ? NT.fmtGold(gold) : '?'}</b></div>
     <div><i>Upgrades ready</i><b style="color:var(--good)">${ready}</b> <span class="muted">of ${plans.filter((p) => p.next).length}</span></div>
     <div><i>Skills read</i><b class="small">${sk?.at ? new Date(sk.at).toLocaleString() : 'open Gathering once'}</b></div>`;
   if (!plans.some((p) => p.ladder.length)) return `<div class="empty">Tool data not read yet – press <b>Sync now</b> under ⚙ → Item tier list, or open <a href="#" data-open="shops/blacksmith?forge=tools&skill=foraging">Brannoc's Forge → Tools</a> once.</div>`;
@@ -711,13 +711,13 @@ function renderTools() {
       h += `<div class="mat ${m.miss ? 'no' : 'ok'}">${img(m.icon ? abs(m.icon) : iconUrl(m.name))}
         <a href="#" data-open="${esc(m.isTool ? 'inventory' : itemLink(m.name))}">${esc(m.name)}</a>
         <span class="hn">${Math.min(m.have, m.qty)} / ${m.qty}</span>
-        ${m.miss ? `<a class="wh ${m.canGather === false ? 'bad' : ''}" href="#" data-open="${m.src ? 'gathering' : 'market'}" title="${esc(where)}">${m.src ? '⛏ ' + esc(m.src.spot) : '🛒 market'}${m.unit ? ` · ~${fmtNum(m.unit * m.miss)}g` : ''}</a>` : '<span class="ck">✓</span>'}</div>`;
+        ${m.miss ? `<a class="wh ${m.canGather === false ? 'bad' : ''}" href="#" data-open="${m.src ? 'gathering' : 'market'}" title="${esc(where)}">${m.src ? '⛏ ' + esc(m.src.spot) : '🛒 market'}${m.unit ? ` · ~${NT.fmtGold(m.unit * m.miss)}` : ''}</a>` : '<span class="ck">✓</span>'}</div>`;
     }
-    h += `<div class="mat ${p.goldMiss ? 'no' : 'ok'}">🪙 <span>Gold</span><span class="hn">${p.goldHave != null ? fmtNum(Math.min(p.goldHave, p.goldNeed)) : '?'} / ${fmtNum(p.goldNeed)}</span>${p.goldMiss ? `<span class="wh">${fmtNum(p.goldMiss)}g short</span>` : '<span class="ck">✓</span>'}</div></div>`;
+    h += `<div class="mat ${p.goldMiss ? 'no' : 'ok'}">🪙 <span>Gold</span><span class="hn">${p.goldHave != null ? fmtNum(Math.min(p.goldHave, p.goldNeed)) : '?'} / ${fmtNum(p.goldNeed)}</span>${p.goldMiss ? `<span class="wh">${NT.fmtGold(p.goldMiss)} short</span>` : '<span class="ck">✓</span>'}</div></div>`;
     const notes = [];
     if (p.zoneGap) notes.push(`Only pays off once ${p.skill} reaches ${n.zoneMin} (you're ${p.level}) – ${p.zoneGap} levels to go`);
     else if (p.level != null) notes.push(`You're ${p.skill} ${p.level}: this opens the level ${n.zoneMin}–${n.zoneMax} zones right away`);
-    if (p.buyRest) notes.push(`Or buy the missing materials on the market for ~${fmtNum(p.buyRest)}g${p.buyPartial ? ' (+ items without a known price)' : ''}`);
+    if (p.buyRest) notes.push(`Or buy the missing materials on the market for ~${NT.fmtGold(p.buyRest)}${p.buyPartial ? ' (+ items without a known price)' : ''}`);
     const blocked = p.mats.filter((m) => m.canGather === false);
     if (blocked.length) notes.push(`Can't gather yet: ${blocked.map((m) => `${m.name} (${m.src.skill} ${m.src.level}, you're ${m.skillLevel})`).join(', ')} – buy them or level that skill`);
     h += notes.map((x) => `<div class="note">${esc(x)}</div>`).join('') + '</div>';
@@ -736,6 +736,8 @@ function calcState() {
   if (!calc) { const m = calcMine(); calc = { emax: m.en?.max || 100, focus: m.fo?.cur || 100, per: 2.5, prog: m.prog, disc: m.disc, sweets: {}, calGain: '', calFocus: m.fo?.max || 100 }; }
   // 0.56: "Energy to train" became your natural max energy; tonics in the booster list add the rest
   if (calc.emax == null) calc.emax = calcMine().en?.max || calc.energy || 100;
+  // 0.56.2: a Dawnbreak Elixir after Train max, like the happy jump counts it – on when you own one
+  if (calc.elx == null) calc.elx = (haveMap()['Dawnbreak Elixir'] || 0) > 0 ? 1 : 0;
   return calc;
 }
 const calcSave = () => {
@@ -764,6 +766,7 @@ function renderCalc() {
     <label>Programme</label><div class="cr"><select data-c="prog">${NT.planner.PROGRAMMES.map(([n, x]) => `<option value="${x}" ${+C.prog === x ? 'selected' : ''}>${esc(n)} · ${x}×${m.prog === x ? ' (yours)' : ''}</option>`).join('')}</select></div>
     <label>Discipline Boon rank <small>(+0.5% per rank)</small></label><div class="cr">${num('disc', C.disc, 'min="0" max="10"')}</div>
     <label>Boosters right before training <small>(energy to train = max energy + tonics)</small></label><div class="csw">${bl.length ? grp('energy', 'Tonics · energy, up to 1,000') + grp('focus', 'Sweets · focus, fades at the next quarter hour') : '<div class="muted small">Open the Apothecary and The Honeycomb once so NullTools knows the tonics and sweets.</div>'}</div>
+    <label class="celx"><input type="checkbox" data-c="elx" ${C.elx ? 'checked' : ''}> Dawnbreak Elixir after Train max <small>(energy back to max, focus above max kept: train again straight away${(haveMap()['Dawnbreak Elixir'] || 0) > 0 ? ' · you have one' : ''})</small></label>
     <label>Calibrate with a real session <small>(optional – turns sessions into real stats)</small></label>
     <div class="cr cal">One session gave + ${num('calGain', C.calGain, 'min="0" step="1" placeholder="e.g. 3"')} at focus ${num('calFocus', C.calFocus, 'min="0"')}</div>
     <div class="muted small">Train 1 session at the Training Hall and note the gain and your focus. Uses the programme above.</div>
@@ -779,21 +782,24 @@ function calcOut() {
   const used = addE || addF;
   const base = C.calGain ? P.calibrate(+C.calGain, +C.calFocus || 0, +C.prog, +C.disc, pc.focusPts) : null;
   const args = { perSession: +C.per, prog: +C.prog, discipline: +C.disc, base, pts: pc.focusPts };
-  const A = P.calcTraining({ ...args, energy: emax, focus: +C.focus }), B = P.calcTraining({ ...args, energy, focus: +C.focus + add });
+  // the Elixir round: energy back to your natural max, focus = max focus or what is left above it
+  const fmax = Math.max(+C.focus || 0, calcMine().fo?.max || 0), jx = { emax, fmax, elixir: !!C.elx };
+  const AJ = P.calcJump(args, { ...jx, energy: emax, focus: +C.focus }), BJ = P.calcJump(args, { ...jx, energy, focus: +C.focus + add });
+  const A = AJ.R, B = BJ.R;
   const val = (R) => (base ? R.stats : R.units), unit = base ? 'stats' : 'sessions at ×1';
-  const extra = val(B) - val(A), pct = val(A) ? extra / val(A) : 0;
+  const extra = val(BJ) - val(AJ), pct = val(AJ) ? extra / val(AJ) : 0;
   const r1 = (x) => (Math.round(x * 10) / 10).toLocaleString(), r2 = (x) => x.toFixed(2);
   // do the sweets pay off? Their gold per extra session against what more energy costs. More energy = your tonics
   // (focus drain counted: a long Train max ends at low focus), or the cheapest tonic when you picked none.
   let sweetGold = 0, tonicGold = 0;
   for (const x of bl) { const n = +C.sweets[x.r.name] || 0; if (x.k === 'focus') sweetGold += n * x.gold; else tonicGold += n * x.gold; }
-  const S = P.calcTraining({ ...args, energy, focus: +C.focus });              // the tonics without the sweets
+  const S = P.calcJump(args, { ...jx, energy, focus: +C.focus });              // the tonics without the sweets
   const ton = bl.filter((x) => x.k === 'energy' && x.gold && !(x.r.needs || []).length).sort((a, b) => a.gold / a.amt - b.gold / b.amt)[0];
-  const bench = addE && S.units > A.units ? tonicGold / (S.units - A.units)
-    : ton ? (() => { const T = P.calcTraining({ ...args, energy: Math.min(1000, emax + ton.amt), focus: +C.focus }); return T.units > A.units ? ton.gold / (T.units - A.units) : null; })() : null;
-  const perExtraUnits = addF ? (B.units > S.units ? sweetGold / (B.units - S.units) : null) : (B.units > A.units ? gold / (B.units - A.units) : null);
+  const bench = addE && S.units > AJ.units ? tonicGold / (S.units - AJ.units)
+    : ton ? (() => { const T = P.calcJump(args, { ...jx, energy: Math.min(1000, emax + ton.amt), focus: +C.focus }); return T.units > AJ.units ? ton.gold / (T.units - AJ.units) : null; })() : null;
+  const perExtraUnits = addF ? (BJ.units > S.units ? sweetGold / (BJ.units - S.units) : null) : (BJ.units > AJ.units ? gold / (BJ.units - AJ.units) : null);
   const tile = (l, a, b) => `<tr><td>${l}</td><td>${a}</td><td>${b}</td></tr>`;
-  let h = `<div class="cres"><div class="cbig"><i>${used ? 'With boosters' : 'Total'}</i><b>${r1(val(B))}</b><span>${unit}</span></div>`;
+  let h = `<div class="cres"><div class="cbig"><i>${used ? 'With boosters' : 'Total'}</i><b>${r1(val(BJ))}</b><span>${unit}</span></div>`;
   if (used) h += `<div class="cbig g"><i>Extra from the boosters</i><b>+${r1(extra)}</b><span>+${Math.round(pct * 100)}% · ${G(gold)}</span></div>
     <div class="cbig ${!addF ? '' : bench && perExtraUnits <= bench ? 'g' : 'b'}"><i>${addF ? 'Sweets: gold per extra session at ×1' : 'Tonics: gold per extra session at ×1'}</i><b>${perExtraUnits ? G(Math.round(perExtraUnits)) : '–'}</b><span>${addF && bench ? `more energy: ~${G(Math.round(bench))} · ${perExtraUnits <= bench ? 'sweets worth it' : 'not worth it'}` : ''}</span></div>`;
   h += '</div>';
@@ -802,7 +808,8 @@ function calcOut() {
     ${tile('Sessions', A.n, B.n)}${tile('Focus at start → end', `${fmtNum(Math.round(+C.focus))} → ${fmtNum(Math.round(A.endFocus))}`, `${fmtNum(Math.round(+C.focus + add))} → ${fmtNum(Math.round(B.endFocus))}`)}
     ${tile('Focus multiplier, first → average', `×${r2(A.rows[0]?.mult || 1)} → ×${r2(A.avgMult)}`, `×${r2(B.rows[0]?.mult || 1)} → ×${r2(B.avgMult)}`)}
     ${tile('Programme × Boon', `×${r2(A.k)}`, `×${r2(B.k)}`)}
-    ${tile(base ? 'Stats gained' : 'Sessions at ×1', r1(val(A)), r1(val(B)))}
+    ${C.elx ? tile('After the Elixir: sessions · focus', `${AJ.X.n} · ${fmtNum(Math.round(AJ.X.rows[0]?.focus ?? fmax))} → ${fmtNum(Math.round(AJ.X.endFocus))}`, `${BJ.X.n} · ${fmtNum(Math.round(BJ.X.rows[0]?.focus ?? fmax))} → ${fmtNum(Math.round(BJ.X.endFocus))}`) : ''}
+    ${tile(base ? 'Stats gained' : 'Sessions at ×1', r1(val(AJ)), r1(val(BJ)))}
     ${base ? tile('Per session at ×1', r2(base), r2(base)) : ''}</table>`;
   if (used) h += `<div class="cnote">Boosters: ${addE ? `+${fmtNum(addE)} energy` : ''}${addE && addF ? ', ' : ''}${addF ? `+${fmtNum(addF)} focus` : ''} · ${G(gold)} · ${Math.floor(cd / 60)}h ${cd % 60}m of booster cooldown (max 24 h; the last one may go over).${cd > 1440 + 30 ? ' <b class="b">That\'s more than the cooldown allows in one go.</b>' : ''}${lostE > 0 ? ` <b class="b">Energy stops at 1,000: ${fmtNum(lostE)} from the tonics is lost.</b>` : ''}${addF ? ' Focus above your max fades at the next quarter hour – eat, then train straight away.' : ''}</div>`;
   // chart: multiplier per session
@@ -817,6 +824,7 @@ function calcOut() {
   h += `<details class="cdet"><summary>How it's calculated</summary><div class="cnote">
     Energy to train is your natural max energy plus the tonics (energy stops at 1,000). Each session costs 5 energy and uses ${C.per} focus (the wiki says 2–3). Its gain is multiplied by your focus at that moment – wiki table:
     ${NT.planner.FOCUS_PTS.map(([f, x]) => `${fmtNum(f)} → ×${x.toFixed(2)}`).join(' · ')}. Between these points the calculator draws a straight line (the wiki gives no values in between; the game's own “×1.31” at 88 focus matches).
+    With the Dawnbreak Elixir ticked, a second Train max follows: the Elixir fills energy to your natural max and keeps the focus that is above max, so leftover focus from sweets trains again – the happy jump planner counts it the same way.
     Programme and Discipline Boon (0.5% per rank) multiply on top. The wiki doesn't publish the base gain, so without calibration results are in “sessions at ×1” (one session at ×1.00 focus). With calibration each session's gain is rounded up to a whole stat, like the game does – at low stats that rounding makes every session count for at least 1.</div></details>`;
   return h;
 }
@@ -883,7 +891,7 @@ function renderStats() {
   $('#filters').innerHTML = ''; $('#stages').innerHTML = '';
   const mons = data[KEYS.mons] || {};
   const S = NT.stats.compute(data[KEYS.fights], { range: sRange, valueOf: sellValueFn(), courageOf: (n) => mons[n]?.courage || null });
-  const T = S.tot, g = (v) => (v == null ? '–' : fmtNum(Math.round(v)) + 'g'), x = (v) => (v == null ? '–' : fmtNum(Math.round(v)));
+  const T = S.tot, g = (v) => (v == null ? '–' : NT.fmtGold(Math.round(v))), x = (v) => (v == null ? '–' : fmtNum(Math.round(v)));
   const hrs = T.ms / 3600000;
   const ranges = NT.stats.RANGES.map(([k, l]) => `<button data-srange="${k}" class="${sRange === k ? 'on' : ''}">${l}</button>`).join('');
   $('#sum').innerHTML = !T.n ? '' : `<div><i>Fights</i><b>${fmtNum(T.n)}</b> <span class="muted">${Math.round((T.w / T.n) * 100)}% won</span></div>
@@ -914,7 +922,7 @@ function renderStats() {
     const few = m.n < 5, open = sOpen.has(m.name);
     h += `<tr class="sm ${few ? 'few' : ''} ${open ? 'open' : ''}" data-smon="${esc(m.name)}" title="${few ? 'Fewer than 5 fights – numbers are rough' : ''}"><td><span class="tw">${open ? '▾' : '▸'}</span>${monIcon(m.name)}<a href="#" data-open="hunting-grounds">${esc(m.name)}</a>${m.boss ? ' <span class="bosst">Boss</span>' : ''} <span class="muted small">${esc(m.region || '')}</span></td>
       <td>${m.n}</td><td class="${m.w / m.n < 0.6 ? 'b' : ''}">${Math.round((m.w / m.n) * 100)}%</td><td>${g(m.gold / m.n)}</td><td>${m.loot ? g(m.loot / m.n) : '–'}</td><td>${x(m.xp / m.n)}</td>
-      <td>${m.boss ? '<span class="muted" title="Boss fights are limited by a claim cooldown, so per hour means little">–</span>' : g(m.goldH)}</td><td>${m.boss ? '–' : x(m.xpH)}</td><td>${m.goldC != null ? (m.goldC < 10 ? m.goldC.toFixed(1) : fmtNum(Math.round(m.goldC))) + 'g' : '–'}</td></tr>`;
+      <td>${m.boss ? '<span class="muted" title="Boss fights are limited by a claim cooldown, so per hour means little">–</span>' : g(m.goldH)}</td><td>${m.boss ? '–' : x(m.xpH)}</td><td>${m.goldC != null ? (m.goldC < 10 ? m.goldC.toFixed(1) + 'g' : NT.fmtGold(Math.round(m.goldC))) : '–'}</td></tr>`;
     if (open) h += `<tr class="sdrops"><td colspan="9">${m.dropList.length ? `<table class="pt"><tr><th>Drop</th><th>Total</th><th>Per won fight</th><th>Worth each*</th></tr>${m.dropList.map((d) => `<tr><td>${img(iconUrl(d.name))}<a href="#" data-open="${esc(itemLink(d.name, invItem(d.name)))}">${esc(d.name)}</a></td><td>${fmtNum(d.n)}</td><td>${d.perWin >= 1 ? d.perWin.toFixed(2) : (d.perWin * 100).toFixed(1) + '%'}</td><td>${d.value ? g(d.value) : '–'}</td></tr>`).join('')}</table>` : '<div class="empty">No drops in this range.</div>'}</td></tr>`;
   }
   h += '</table></div></section>';

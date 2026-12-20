@@ -32,7 +32,7 @@
         });
         card.appendChild(lab);
       }
-      lab.title = price ? `Save ${NT.fmtNum ? NT.fmtNum(price) : price}g for ${home}. Shown in NullTools › Goals.` : '';
+      lab.title = price ? `Save ${NT.fmtGold ? NT.fmtGold(price) : price + 'g'} for ${home}. Shown in NullTools › Goals.` : '';
     }
     refresh();
     function refresh() { const g = goals(); for (const l of document.querySelectorAll('.nt-trk-home')) l.querySelector('input').checked = g.main?.home === l.closest('.school-card').querySelector('.school-top b')?.textContent.trim(); }

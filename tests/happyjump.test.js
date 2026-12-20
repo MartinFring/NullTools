@@ -51,12 +51,14 @@ test('gains are labelled as sessions at ×1, not as extra sessions', () => {
   assert.match(html, /sessions at ×1/);
 });
 
-test('big gold amounts read as "21.8k g", never "21.8kg"', () => {
-  assert.equal(pl.fmtG(NT.fmtNum, 21800), '21.8k g');
+test('big gold amounts read as "21.8k", never "21.8kg" or "21.8k g"', () => {
+  assert.equal(pl.fmtG(NT.fmtNum, 21800), '21.8k');
+  assert.equal(NT.fmtGold(670400), '670.4k');
+  assert.equal(NT.fmtGold(600), '600g');
   assert.equal(pl.fmtG(NT.fmtNum, 7400), '7400g');
   const J = pl.jumpPlanner(input, { have, gold: 0, en, fo });
   const html = pl.jumpHtml(J, { esc: NT.esc, fmt: NT.fmtNum }).html + pl.jumpHtml(J, { esc: NT.esc, fmt: NT.fmtNum }).info;
-  assert.doesNotMatch(html, /\dkg/);
+  assert.doesNotMatch(html, /\dkg|\dk g/);
 });
 
 test('tolerance fades 576 a day: how many daily jumps before boosters stop', () => {
@@ -68,4 +70,28 @@ test('tolerance fades 576 a day: how many daily jumps before boosters stop', () 
   assert.equal(n, k);
   assert.ok(n > 8, 'more than the old "jumps from zero" (5760 / 720 = 8)');
   assert.equal(pl.jumpsBeforeLimit(6000), 0);
+});
+
+/* ansjo, 20 Dec 2026: the happy jump's Biggest kit was 8 Stamina Tonics + 17 Candied Figs, but the Training calculator
+ * said 10 + 9 trains ~30 more. Neither sum was wrong: with a Dawnbreak Elixir in the bag the planner counts a second
+ * Train max after the Elixir (leftover focus above max is kept), and the calculator didn't. Now both count it. */
+test('happy jump and Training calculator agree on the Elixir round', () => {
+  const en2 = { cur: 200, max: 200 }, fo2 = { cur: 450, max: 450 };
+  const inp = { ...input, boons: { ranks: { discipline: 1 } } };
+  const kit = (t, f) => ({ energy: 200 + 25 * t, focus: 450 + 75 * f });
+  const args = { perSession: 2.5, prog: 1, discipline: 0 };
+  const run = (k, elixir) => pl.calcJump(args, { ...k, emax: 200, fmax: 450, elixir }).units;
+  // with an Elixir: the planner's Biggest is 8 + 17, and the calculator agrees it trains more than 10 + 9
+  const J = pl.jumpPlanner(inp, { have: { 'Dawnbreak Elixir': 1 }, gold: null, en: en2, fo: fo2 });
+  assert.equal(pl.kitKey(J.biggest), 'Candied Figs:17|Stamina Tonic:8');
+  assert.ok(run(kit(8, 17), true) > run(kit(10, 9), true));
+  // …and the extra it shows is the planner's extra (programme ×1, so units are the planner's)
+  const extra = run(kit(8, 17), true) - run({ energy: 200, focus: 450 }, true);
+  assert.ok(Math.abs(extra - J.biggest.extra) < 0.01, `calculator ${extra} vs planner ${J.biggest.extra}`);
+  // without an Elixir: Biggest is 10 + 9 and the calculator agrees
+  const J0 = pl.jumpPlanner(inp, { have: {}, gold: null, en: en2, fo: fo2 });
+  assert.equal(pl.kitKey(J0.biggest), 'Candied Figs:9|Stamina Tonic:10');
+  assert.ok(run(kit(10, 9), false) > run(kit(8, 17), false));
+  const extra0 = run(kit(10, 9), false) - run({ energy: 200, focus: 450 }, false);
+  assert.ok(Math.abs(extra0 - J0.biggest.extra) < 0.01);
 });

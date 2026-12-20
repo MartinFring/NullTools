@@ -22,9 +22,9 @@
       const got = mats.reduce((a, m) => a + Math.min(m.have, m.qty), 0), need = mats.reduce((a, m) => a + m.qty, 0);
       el.href = '#';
       if (!el.dataset.nt) { el.dataset.nt = 1; el.addEventListener('click', (e) => { e.preventDefault(); msg({ type: 'tierlist', view: 'tools' }); }); }
-      el.title = 'NullTools: ' + p.mats.map((m) => `${m.name} ${Math.min(m.have, m.qty)}/${m.qty}`).join(', ') + ` · ${self.NT.fmtNum(p.goldNeed)}g`;
+      el.title = 'NullTools: ' + p.mats.map((m) => `${m.name} ${Math.min(m.have, m.qty)}/${m.qty}`).join(', ') + ` · ${self.NT.fmtGold(p.goldNeed)}`;
       el.style.cssText = `display:block;margin-top:6px;font-size:11.5px;text-decoration:none;color:${p.ready ? '#8fd16f' : '#d9b56a'};border-top:1px dashed rgba(217,164,65,.35);padding-top:4px`;
-      el.textContent = p.ready ? `🛠 ${p.next.name} – ready to forge!` : `🛠 Next: ${p.next.name} · mats ${got}/${need} · ${self.NT.fmtNum(p.goldNeed)}g · ${p.pct}%`;
+      el.textContent = p.ready ? `🛠 ${p.next.name} – ready to forge!` : `🛠 Next: ${p.next.name} · mats ${got}/${need} · ${self.NT.fmtGold(p.goldNeed)} · ${p.pct}%`;
     }
   }
 

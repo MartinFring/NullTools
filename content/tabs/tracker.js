@@ -31,14 +31,14 @@
     const row = (t, done) => {
       const key = self.NT.items.trackKey(t), own = have[t.name] || 0, need = Math.max(0, (t.qty || 1) - own), g = goldOf(t.price) || 0;
       const href = abs((t.path || 'shops') + (t.id ? '#nt-item-' + t.id : ''));
-      return `<div class="trk ${done ? 'done' : ''}" data-key="${esc(key)}"><a class="trk-n" href="${esc(href)}">${ic('item', t.name, t.icon) || '<span class="nt-ci">🧪</span>'}<span><b${self.NT.itemTip.attr(t.name)}>${esc(t.name)}</b><small>${done ? `<span class="good">${self.NT.ICONS ? self.NT.ICONS.span('done') : '✓'} ${fmtNum(own)} / ${fmtNum(t.qty || 1)} in your inventory</span>` : `${own ? `you have ${fmtNum(own)} · ` : ''}still to get <b>${fmtNum(need)}</b>${g ? ` · ${fmtNum(g)}g each` : ''}`}</small></span></a>
+      return `<div class="trk ${done ? 'done' : ''}" data-key="${esc(key)}"><a class="trk-n" href="${esc(href)}">${ic('item', t.name, t.icon) || '<span class="nt-ci">🧪</span>'}<span><b${self.NT.itemTip.attr(t.name)}>${esc(t.name)}</b><small>${done ? `<span class="good">${self.NT.ICONS ? self.NT.ICONS.span('done') : '✓'} ${fmtNum(own)} / ${fmtNum(t.qty || 1)} in your inventory</span>` : `${own ? `you have ${fmtNum(own)} · ` : ''}still to get <b>${fmtNum(need)}</b>${g ? ` · ${NT.fmtGold(g)} each` : ''}`}</small></span></a>
         <span class="trk-q">${done ? '' : `<button data-trkq="-1" aria-label="One fewer">−</button><input type="number" min="0" value="${t.qty || 1}" data-trkset aria-label="How many of ${esc(t.name)}"><button data-trkq="1" aria-label="One more">+</button>`}<button data-trkdel class="x" aria-label="Remove ${esc(t.name)}" title="Remove from the list">×</button></span></div>`;
     };
     const isDone = (t) => (have[t.name] || 0) >= (t.qty || 1);
     const open = list.filter((t) => !isDone(t)), done = list.filter(isDone);
     for (const t of open) { total += Math.max(0, (t.qty || 1) - (have[t.name] || 0)) * (goldOf(t.price) || 0); h += row(t, false); }
     if (list.length && !open.length) h += `<div class="empty">Everything on your list is in your inventory.</div>`;
-    if (open.length) h += `<div class="trk-tot"><span>Still to buy: <b>${fmtNum(total)}g</b></span>${gold != null ? `<span>${fmtNum(gold)}g on hand</span>` : ''}</div>`;
+    if (open.length) h += `<div class="trk-tot"><span>Still to buy: <b>${NT.fmtGold(total)}</b></span>${gold != null ? `<span>${NT.fmtGold(gold)} on hand</span>` : ''}</div>`;
     if (trkUndo && Date.now() - trkUndo.at < 10000) h += `<div class="trk-undo" role="status">Cleared ${trkUndo.n} obtained item${trkUndo.n === 1 ? '' : 's'}<button type="button" data-trkundo>Undo</button></div>`;
     if (done.length) h += `<h6 class="trk-dh"><span>Obtained (done) · ${done.length}</span><button type="button" class="fold-b" data-trkclear title="Take everything obtained off the list">Clear</button></h6>${done.map((t) => row(t, true)).join('')}`;
     // materials for everything still to get: the Player context with only the open part of the list

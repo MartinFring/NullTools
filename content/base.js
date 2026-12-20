@@ -89,7 +89,7 @@
   const link = (href, inner, title, wiki) =>
     `<a class="lnk" href="${esc(href)}" title="${esc(title || '')}">${inner}</a>` +
     (wiki ? ` <a class="wk" href="${esc(wiki)}" target="_blank" title="Open the wiki page">📖</a>` : '');
-  const G = (n) => (n == null ? '—' : n >= 100000 ? fmtNum(n) + 'g' : Math.round(n).toLocaleString('en') + 'g');
+  const G = (n) => (n == null ? '—' : n >= 100000 ? NT.fmtGold(n) : Math.round(n).toLocaleString('en') + 'g');
   // run fn, and shut down quietly if the extension was updated under us
   const safe = (fn) => { if (C.dead) return; try { fn(); } catch (e) { if (isGone(e)) shutdown(); else console.error('[NullTools]', e); } };
 

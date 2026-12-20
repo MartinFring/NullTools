@@ -248,6 +248,7 @@ table.tpo tr.best td { color: var(--text); font-weight: 600; } table.tpo tr.best
 .calc { display: grid; grid-template-columns: minmax(min(300px, 100%), 380px) 1fr; gap: 16px; align-items: start; }
 @media (max-width: 900px) { .calc { grid-template-columns: 1fr; } }
 .cin { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: rgba(0,0,0,.2); }
+.cin label.celx { display: flex; gap: 6px; align-items: baseline; font-weight: 500; color: var(--soft); } .cin label.celx input { margin: 0; }
 .cin label { display: block; font-size: 12px; color: var(--soft2); margin: 10px 0 4px; font-weight: 600; } .cin label small { font-weight: 400; color: var(--muted); }
 .cin input, .cin select { background: var(--input); color: var(--text); border: 1px solid var(--inputbd); border-radius: 6px; padding: 4px 7px; font: inherit; font-size: 13px; }
 .cin input[type=number] { width: 90px; font-variant-numeric: tabular-nums; } .cin select { min-width: 220px; }

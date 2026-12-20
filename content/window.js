@@ -700,7 +700,7 @@
     const full = (x) => x && x.cur >= x.max ? ' full' : '';
     ctx.dataset.x = 1; ctx.innerHTML = ui.min
       ? `${e ? `<span class="c e${full(e)}" title="Energy">⚡${e.cur}</span>` : ''}${c ? `<span class="c co${full(c)}" title="Courage">🔥${c.cur}</span>` : ''}${hp ? `<span class="c h" title="Health">❤${hp.cur}</span>` : ''}`
-      : `${s.level ? `Lv ${s.level}` : ''}${g != null ? ` · ${fmtNum(g)}g` : ''}`;
+      : `${s.level ? `Lv ${s.level}` : ''}${g != null ? ` · ${NT.fmtGold(g)}` : ''}`;
     self.NT.ICONS?.iconize(ctx);
     const badge = {};
     try {
