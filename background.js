@@ -118,7 +118,7 @@ async function syncPrices(force) {
   if (priceSyncing || (!force && (!cfg.market || !cfg.priceSync))) return;
   priceSyncing = true;
   try {
-    // the Player context from storage: market settings, Haggler tax, Bank and keep-all for the deal scan below
+    // the Player context from storage: market settings, Haggler tax, Bank and keep-all for the View reads for deals below
     const data = await get([...NT.playerContext.KEYS, KEYS.marketAt]);
     const pc = NT.playerContext.build(data);
     let prices = pc.prices;
@@ -134,7 +134,7 @@ async function syncPrices(force) {
     if (force || !inv || Date.now() - inv.at > 30 * 60000) inv = (await syncInventory()) || inv;
     // 3) 7-day averages for items you own (each refreshed every 6h, at most 10 per run)
     const owned = (inv?.items || []).filter((i) => i.tradable);
-    const stale = owned.filter((i) => !NT.PriceBook.retrying(prices[i.id]) && (!prices[i.id]?.viewAt || Date.now() - prices[i.id].viewAt > 6 * 3600000)).slice(0, 10);
+    const stale = owned.filter((i) => !NT.viewBackedOff(prices[i.id]) && (!prices[i.id]?.viewAt || Date.now() - prices[i.id].viewAt > 6 * 3600000)).slice(0, 10);
     let n = 0;
     for (const it of stale) {
       await setStatus('prices', `Checking prices… ${++n}/${stale.length} (${it.name})`);
@@ -144,7 +144,7 @@ async function syncPrices(force) {
     //    behind a deal is real (items in the Bank or on keep-all too: never a flip,
     //    but a cheap offer on them is still a buy deal)
     if (listRead) {
-      const cand = NT.PriceBook.dealScan(prices, pc, owned.map((i) => i.id));
+      const cand = NT.viewReadCandidates(prices, pc, owned.map((i) => i.id));
       let k = 0;
       for (const { id, p } of cand) {
         await setStatus('prices', `Looking for deals… ${++k}/${cand.length} (${p.name})`);

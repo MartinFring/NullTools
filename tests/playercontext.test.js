@@ -58,7 +58,7 @@ test('the Player context says which items are not for sale: on keep-all or set a
   assert.deepStrictEqual(names.filter((n) => pc.notForSale(n)), ['Fieldstone', 'Rabbit Pelt']);
 });
 
-// The background's deal scan: which item pages it reads after a Marketplace read, so a deal it suggests rests on real sales
+// The View reads the background does for deals: which item pages it reads after a Marketplace read, so a deal it suggests rests on real sales
 const SCAN = () => {
   const price = (id, name, extra) => [id, { id, name, shop: 100, cheapest: 50, ...extra }];
   return {
@@ -75,11 +75,11 @@ const SCAN = () => {
   };
 };
 
-test('the deal scan reads items you keep in the Bank or on keep-all (a buy deal still counts), never one you own', () => {
-  const S = load([...FILES, 'shared/pricebook.js']);
+test('the View reads for deals include items you keep in the Bank or on keep-all (a buy deal still counts), never one you own', () => {
+  const S = fresh();
   const pc = S.NT.playerContext.build(SCAN());
   const own = pc.inv.items.map((it) => it.id);
-  assert.deepStrictEqual(plain(S.NT.PriceBook.dealScan(pc.prices, pc, own).map((x) => x.p.name)), ['Copper Ore', 'Fieldstone', 'Rabbit Pelt', 'Oak Log', 'Moss']);
+  assert.deepStrictEqual(plain(S.NT.viewReadCandidates(pc.prices, pc, own).map((x) => x.p.name)), ['Copper Ore', 'Fieldstone', 'Rabbit Pelt', 'Oak Log', 'Moss']);
 });
 
 test('a key outside the key list leaves the Player context as it was; every key in it changes it', () => {

@@ -558,6 +558,35 @@
     // certain profit first, then the deepest discount
     return out.sort((x, y) => (y.kind === 'flip') - (x.kind === 'flip') || y.off - x.off);
   }
+  // is this item backed off after a failed View read? (the Price book sets retryAt; the background skips it until then)
+  const viewBackedOff = (p, t = Date.now()) => !!(p?.retryAt && p.retryAt > t);
+  /* The View reads worth doing for deals: after a List read, the item pages to read so the fair price behind a deal is
+   * real – offers that already look like a deal first, then new cheaper offers, then items never read, then the oldest.
+   * pc: a Player context (its cfg.dealScan, cfg.dealPct and market settings); own: ids of items you own (their pages are
+   * read anyway). An item in the Bank or on keep-all is never a flip, so it is read even under the merchant price: only
+   * real sales make it a (buy) deal. Returns [{ id, p }], at most cfg.dealScan (0–20). */
+  function viewReadCandidates(prices, pc, own = [], t = Date.now()) {
+    const cfg = pc.cfg;
+    const n = Math.max(0, Math.min(20, +(cfg.dealScan ?? 6)));
+    if (!n) return [];
+    const ownIds = new Set([...own].map(String));
+    const rank = (p) => {
+      const age = t - (p.viewAt || 0);
+      if (age < 30 * 60000 || viewBackedOff(p, t)) return null;                          // just read, or backed off
+      const mer = merchantPrice(p);
+      if (mer && p.cheapest < mer && !pc.notForSale(p.name)) return null;                // certain profit: no sales needed
+      const fair = p.viewAt ? assessMarket(p, pc, t)?.fair : null;
+      if (fair && p.cheapest <= fair * (1 - (cfg.dealPct || 20) / 100)) return 0;        // looks like a deal: confirm it
+      if (p.viewCheapest && p.cheapest < p.viewCheapest) return 1;                       // a cheaper offer since we last looked
+      if (!p.viewAt) return 2;
+      return age > 24 * 3600000 ? 3 : null;
+    };
+    return Object.entries(prices || {})
+      .filter(([id, p]) => p?.cheapest && p.name && !ownIds.has(id))
+      .map(([id, p]) => ({ id, p, r: rank(p) })).filter((x) => x.r != null)
+      .sort((x, y) => x.r - y.r || (x.p.viewAt || 0) - (y.p.viewAt || 0)).slice(0, n)
+      .map(({ id, p }) => ({ id, p }));
+  }
   function parseGathering(html) {
     const skills = {};
     for (const part of html.split(/<div class="skill-tile">/).slice(1)) {
@@ -757,7 +786,7 @@
   g.NT = {
     ORIGIN, DEFAULT_CFG, KEYS,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
-    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, mergeMarketView, VERDICTS, parseGold, shopOf, parseGuild, parseFightLog, repairFight, repairFights, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice, undercutFor,
+    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, viewReadCandidates, viewBackedOff, mergeMarketView, VERDICTS, parseGold, shopOf, parseGuild, parseFightLog, repairFight, repairFights, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice, undercutFor,
     fmtDur, clock, esc, fmtNum, abs, slug, num, decode, stripTags, textOf, now,
   };
 })(typeof self !== 'undefined' ? self : this);

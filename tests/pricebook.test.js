@@ -79,15 +79,15 @@ test('a failed View read backs the item off for an hour instead of retrying it e
   await book.apply({ type: 'viewFailed', id: '271', name: 'Wasp Stinger' });
   const p = store.data[PRICES]['271'];
   assert.equal(p.viewAt, NOW - 7 * H);            // still last seen 7 hours ago
-  assert.equal(NT.PriceBook.retrying(p), true);
-  assert.equal(NT.PriceBook.retrying(p, NOW + H + 1), false);
+  assert.equal(NT.viewBackedOff(p), true);
+  assert.equal(NT.viewBackedOff(p, NOW + H + 1), false);
   // an item never seen before is backed off too
   await book.apply({ type: 'viewFailed', id: '42', name: 'Ash Log' });
   assert.equal(store.data[PRICES]['42'].name, 'Ash Log');
-  assert.equal(NT.PriceBook.retrying(store.data[PRICES]['42']), true);
+  assert.equal(NT.viewBackedOff(store.data[PRICES]['42']), true);
   // a View read that works ends the back-off
   await book.apply({ type: 'view', id: '271', view: NT.parseMarketView(page('market-view')) });
-  assert.equal(NT.PriceBook.retrying(store.data[PRICES]['271']), false);
+  assert.equal(NT.viewBackedOff(store.data[PRICES]['271']), false);
 });
 
 test('two readings started together both end up in the stored Price book', async () => {
