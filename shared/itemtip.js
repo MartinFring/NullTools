@@ -47,8 +47,8 @@
     return h;
   }
 
-  /* opts: { vars(): css custom properties string, items(): inventory item array, cfg(): the Player context (its catalogue
-   * uses, Bank, keep-all and market settings; plain settings still work) } */
+  /* opts: { vars(): css custom properties string, items(): inventory item array, pc(): the Player context (its catalogue
+   * uses, Bank, keep-all and market settings) } */
   function attach(roots, opts = {}) {
     const host = document.createElement('nt-itemtip');
     const sr = host.attachShadow({ mode: 'open' });
@@ -70,7 +70,7 @@
     };
     const show = (el) => {
       const name = el.dataset.ntItem; if (!name) return;
-      const e = NT.items.explain(name, find(el), opts.cfg?.() || {});
+      const e = NT.items.explain(name, find(el), opts.pc());
       host.style.cssText = opts.vars?.() || '';
       card.innerHTML = cardHtml(e);
       card.classList.add('on'); place(el);

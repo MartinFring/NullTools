@@ -93,16 +93,14 @@ test('a key outside the key list leaves the Player context as it was; every key 
   for (const k of PC.KEYS) assert.notDeepStrictEqual(plain(PC.build({ ...record, [k]: changed[k] })), base, k);
 });
 
-test('building a Player context leaves the setters alone: old callers still get their own advice', () => {
-  const S = fresh();
-  S.NT.playerContext.build({ ...RECORD(), ...STOCK(), nt_boons: { ranks: { haggler: 10, wayfarer: 10 } }, nt_focus_pts: { 150: 2.9 } });
-  const I = S.NT.items, B = S.NT_BESTIARY, P = S.NT.planner;
-  assert.equal(I.advise({ name: 'Fieldstone', qty: 22, category: 'Materials' }, {}).sell, 12);
-  assert.equal(I.bankReserved('Rabbit Pelt'), 0);
-  assert.equal(B.travelLabel('Whispering Wildwood'), '8 min');
-  assert.equal(S.NT.taxRate({}), 0.05);
-  assert.equal(P.focusMult(150).toFixed(3), '1.443');   // the wiki table alone: 1.35 + 50/150 × 0.28
-  assert.deepStrictEqual(plain(I.openTracked()), []);
+test('the shared scripts keep no advice state: there is nothing to prime, so no setter is left', () => {
+  const S = fresh(), I = S.NT.items, B = S.NT_BESTIARY, P = S.NT.planner;
+  const gone = { NT: [S.NT, ['setMarketOpts', 'MKT']], items: [I, ['useCatalog', 'USES', 'setBank', 'setKeepAll', 'setTracked', 'setHave', 'TRACKED']],
+    NT_BESTIARY: [B, ['setTravel']], planner: [P, ['setFocusPoints']] };
+  for (const [where, [mod, names]] of Object.entries(gone)) for (const n of names) assert.ok(!(n in mod), `${where}.${n} is gone`);
+  // advice needs nothing but its input: without seen points the focus multiplier is the wiki table's
+  assert.equal(P.focusMult(150).toFixed(3), '1.443');   // 1.35 + 50/150 × 0.28
+  assert.equal(P.focusMult(150, S.NT.playerContext.build({ nt_focus_pts: { 150: 2.9 } }).focusPts), 2.9);
 });
 
 test('the Haggler rank counts from the setting or the Boons page, whichever is higher, in tax and sell advice', () => {

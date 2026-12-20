@@ -23,4 +23,7 @@ function load(files = ['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js'
 // chrome.storage keeps anyway.
 const plain = (v) => JSON.parse(JSON.stringify(v === undefined ? null : v));
 
-module.exports = { load, plain, NOW, ROOT };
+// every shared script a Player context (shared/playercontext.js) needs, in the order the browser loads them
+const PC_FILES = ['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/planner.js', 'shared/playercontext.js'];
+
+module.exports = { load, plain, NOW, ROOT, PC_FILES };

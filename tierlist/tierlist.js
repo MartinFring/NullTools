@@ -4,7 +4,7 @@ const { KEYS, esc, abs, fmtNum, taxRate, merchantPrice } = NT;
 const $ = (s) => document.querySelector(s);
 let data = {};
 let pc = NT.playerContext.build({});   // the Player context, built from storage on open and on every change
-NT.itemTip.attach(document, { vars: () => NT.THEME.themeVars(data[KEYS.ui]), items: () => data[KEYS.inventory]?.items || [], cfg: () => pc, catalog: () => data[KEYS.shops] });
+NT.itemTip.attach(document, { vars: () => NT.THEME.themeVars(data[KEYS.ui]), items: () => data[KEYS.inventory]?.items || [], pc: () => pc, catalog: () => data[KEYS.shops] });
 let view = (location.hash.match(/view=(\w+)/) || [])[1] || 'materials';
 const tierOn = new Set(['S', 'A', 'B', 'C', '?']);
 let shopOn = 'all';

@@ -2,10 +2,11 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { load, NOW } = require('./load');
+const { load, NOW, PC_FILES } = require('./load');
 
-const NT = load(['shared/core.js']).NT;
-const cfg = (o = {}) => Object.assign({ haggler: 0, dealPct: 20, undercutStep: 1 }, o);
+const NT = load(PC_FILES).NT;
+// a Player context from a storage record with these settings (default: no Haggler, 20% deals, 1g step)
+const cfg = (o = {}) => NT.playerContext.build({ nt_cfg: o });
 
 test('one gold under the cheaper ask', () => {
   const u = NT.undercutFor(2945, 2962, { shop: 3000 }, cfg());

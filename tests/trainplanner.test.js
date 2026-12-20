@@ -2,9 +2,18 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { load } = require('./load');
-const S = load(['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/planner.js']);
+const { load, PC_FILES } = require('./load');
+const S = load(PC_FILES);
 const P = S.NT.planner;
+// the Player context for a storage record: the shops read (nt_shops, from a list of shop items), your level, no boons,
+// and materials whose merchants pay `matValue` each (shop value 5×)
+const pcFor = ({ items, level, mats = [], matValue = 0 }) => S.NT.playerContext.build({
+  nt_shops: { at: 1, items: Object.fromEntries(items.map((it, i) => [i + 1, { id: i + 1, ...it }])) },
+  nt_snap: { level, bars: {} }, nt_boons: { ranks: {} },
+  nt_prices: Object.fromEntries(mats.map((name, i) => [i + 1, { id: String(i + 1), name, shop: matValue * 5 }])),
+});
+// a shop booster as the Shops page stores it: its effect is in the description
+const shop = (name, effect, price, cd, needs = []) => ({ name, desc: `${effect}.`, price: `${price}g`, stats: [`+${cd} booster cooldown`], needs });
 const max = { energy: 100, courage: 50, focus: 100 };
 
 test('boosterOf reads the shop effect', () => {
@@ -55,10 +64,9 @@ test('a kit bigger than one booster cooldown never fits', () => {
   assert.equal(r.fits, false); assert.equal(r.ready, false);
 });
 test('kit presets: Starter uses shop-gold items only, Late is the biggest, all fit one cooldown', () => {
-  const shop = (name, effect, price, cd, needs = []) => ({ name, effect, price: `${price}g`, stats: [`+${cd} booster cooldown`], needs });
-  const recipes = [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Honey Cake', '+25 focus', 200, '30 min'),
+  const items = [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Honey Cake', '+25 focus', 200, '30 min'),
     shop('Sugared Plums', '+50 focus', 480, '30 min', [{ name: 'Wild Honeycomb', qty: 1 }]), shop('Starfall Sugarwork', '+300 focus', 3600, '30 min', [{ name: 'Snowberries', qty: 2 }])];
-  const ctx = { recipes, skills: {}, level: 30, boons: { ranks: {} }, snap: {}, valueOf: () => 20 };
+  const ctx = pcFor({ items, level: 30, mats: ['Wild Honeycomb', 'Snowberries'], matValue: 20 });
   const opts = { have: {}, gold: null, en: { cur: 150, max: 150 }, fo: { cur: 500, max: 500 } };
   const ps = P.kitPresets(ctx, opts);
   assert.deepEqual(ps.map((p) => p.key), ['starter', 'mid', 'late']);
@@ -68,18 +76,16 @@ test('kit presets: Starter uses shop-gold items only, Late is the biggest, all f
   assert.ok(ps[2].kit.extra >= ps[1].kit.extra && ps[1].kit.extra > 0);
 });
 test('kit presets: when Mid equals Starter it says so (the Mid button then picks the same kit)', () => {
-  const shop = (name, effect, price, cd) => ({ name, effect, price: `${price}g`, stats: [`+${cd} booster cooldown`], needs: [] });
-  const ctx = { recipes: [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Honey Cake', '+25 focus', 200, '30 min')], skills: {}, level: 10, boons: { ranks: {} }, snap: {} };
+  const ctx = pcFor({ items: [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Honey Cake', '+25 focus', 200, '30 min')], level: 10 });
   const ps = P.kitPresets(ctx, { have: {}, gold: null, en: { cur: 100, max: 100 }, fo: { cur: 100, max: 100 } });
   const mid = ps.find((p) => p.key === 'mid');
   assert.equal(mid.same, 'Starter kit');
 });
 test('kit presets: Starter uses what you own and fits your gold, Mid steps up, Late is biggest (ansjo, 19 Dec 2026)', () => {
-  const shop = (name, effect, price, cd, needs = []) => ({ name, effect, price: `${price}g`, stats: [`+${cd} booster cooldown`], needs });
-  const recipes = [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Heartwood Tonic', '+50 energy', 1500, '2 h', [{ name: 'Heartwood', qty: 2 }]),
+  const items = [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Heartwood Tonic', '+50 energy', 1500, '2 h', [{ name: 'Heartwood', qty: 2 }]),
     shop('Honey Cake', '+25 focus', 200, '30 min'), shop('Sugared Plums', '+50 focus', 480, '30 min', [{ name: 'Wild Honeycomb', qty: 1 }]),
     shop('Candied Figs', '+75 focus', 900, '30 min', [{ name: 'Wild Blueberries', qty: 1 }])];
-  const ctx = { recipes, skills: {}, level: 20, boons: { ranks: {} }, snap: {}, valueOf: () => 80 };
+  const ctx = pcFor({ items, level: 20, mats: ['Heartwood', 'Wild Honeycomb', 'Wild Blueberries'], matValue: 80 });
   const ps = P.kitPresets(ctx, { have: { 'Sugared Plums': 10, 'Candied Figs': 7 }, gold: 1677, en: { cur: 200, max: 200 }, fo: { cur: 400, max: 400 } });
   const [st, mid, late] = ps;
   assert.ok(st.kit.items.some((p) => p.name === 'Sugared Plums' && p.ownN > 0), 'Starter uses the plums you own');

@@ -267,16 +267,8 @@
    *      and days whose range is that wild, then anything more than 4× away from the median
    *   3. fair = qty-weighted median of the last 7 days, trend = last 2 days vs the days before
    *   4. value used everywhere = min(fair, cheapest offer) and never above CAP× the shop value */
-  const MKT = { cap: 3, outlier: 10, haggler: 0 };
-  // boons: the synced Boons page (nt_boons) – its Haggler rank lowers the tax even when the setting was never filled in
-  const setMarketOpts = (cfg, boons) => {
-    if (cfg) { MKT.cap = cfg.priceCap ?? 3; MKT.outlier = cfg.priceOutlier ?? 10; }
-    if (boons !== undefined) MKT.haggler = +(boons?.ranks?.haggler || 0);
-  };
-  // Market maths takes a Player context (shared/playercontext.js) where it took cfg: its own market settings, not MKT
-  const isPC = (x) => !!(x && x.isPlayerContext);
-  const cfgOf = (x) => (isPC(x) ? x.cfg : x);
-  const mktOf = (x) => (isPC(x) ? x.market : MKT);
+  // Market maths takes a Player context (shared/playercontext.js): its cfg and its market settings (cap, outlier, tax),
+  // with the Haggler rank from the setting or the synced Boons page already resolved
   function wMedian(arr) {   // arr: [{price, qty}]
     const a = arr.filter((x) => x.qty > 0).sort((x, y) => x.price - y.price);
     const tot = a.reduce((s, x) => s + x.qty, 0); if (!tot) return null;
@@ -287,10 +279,10 @@
     const tot = a.reduce((s, x) => s + x.qty, 0); if (!tot) return null;
     let acc = 0; for (const x of a) { acc += x.qty; if (acc >= tot * q) return x.price; } return a[a.length - 1].price;
   }
-  // by (optional): a Player context – its market settings instead of the ones setMarketOpts stored
-  function assessMarket(p, nowMs = Date.now(), by) {
+  // pc: a Player context – its market settings
+  function assessMarket(p, nowMs = Date.now(), pc) {
     if (!p) return null;
-    const M = mktOf(by);
+    const M = pc.market;
     const shop = p.shop || null;
     const lo = shop ? shop * 0.2 : 0, hi = shop ? shop * M.outlier : Infinity;
     const sales = (p.sales || []).map((s) => ({ ts: s.ts || nowMs, price: s.price, qty: s.qty || 1, src: 'sale' }));
@@ -480,22 +472,22 @@
   }
   // what selling an item really brings: merchants and buy orders are certain, a market price only counts
   // when there are enough real trades and it isn't flagged as inflated
-  function sellNow(p, inv, cfg) { return Math.max(0, Math.floor(sellPlan(p, inv, cfg, 1).each)); }
+  function sellNow(p, inv, pc) { return Math.max(0, Math.floor(sellPlan(p, inv, pc, 1).each)); }
   // per-unit value used by the planners: what one unit really brings
-  const sellUnit = (p, inv, cfg) => sellPlan(p, inv, cfg, 1).each;
+  const sellUnit = (p, inv, pc) => sellPlan(p, inv, pc, 1).each;
   /* What to do with `qty` of an item – the one place every screen asks:
    *   merchants  certain and instant, 20% of shop value
    *   order      a buy order pays out now, up to the amount it wants
    *   market     only what should sell within cfg.marketDays at today's real pace (units sold per day),
    *              and only when it beats merchants by a margin that is worth a listing slot (you get 20)
    * A cheapest ask never counts as a price on its own: it has to be backed by real trades. */
-  function sellPlan(p, inv, by, qty = 1) {
-    const cfg = cfgOf(by), M = mktOf(by);
-    const tax = taxRate(by), days = Math.max(1, +(cfg?.marketDays ?? 14));
+  function sellPlan(p, inv, pc, qty = 1) {
+    const cfg = pc.cfg, M = pc.market;
+    const tax = taxRate(pc), days = Math.max(1, +(cfg.marketDays ?? 14));
     const mer = merchantPrice(p, inv) || 0;
     const q = Math.max(1, qty | 0);
     const bo = p && p.buyOrder ? Math.floor(p.buyOrder * (1 - tax)) : 0;
-    const a = p && (p.sales || p.hist || p.shop || p.avg7) ? assessMarket(p, undefined, by) : null;
+    const a = p && (p.sales || p.hist || p.shop || p.avg7) ? assessMarket(p, undefined, pc) : null;
     const why = [], plan = { route: 'merchants', mer, boNet: bo, net: null, listQty: 0, orderQty: 0, merchQty: q, eta: null, a, why, perDay: a?.perDay ?? null };
     let left = q, total = 0;
     if (bo > mer && bo > 0) {                     // a buy order is real money held for you
@@ -540,15 +532,15 @@
    *   market  well under what it really sells for: the fair price (or the recent median when it is falling),
    *           backed by real trades – a steady seller, or a rare item priced under every trade of the last 30 days
    * A false or hopeful listing never counts, and neither does an item without real sales. */
-  // with a Player context, an item in the Bank or on keep-all is never a deal
-  function dealFor(p, by) {
+  // pc: a Player context – an item in its Bank or on its keep-all list is never a deal
+  function dealFor(p, pc) {
     if (!p || !p.cheapest) return null;
-    if (isPC(by) && p.name && (by.kept[p.name] || by.bankReserved[p.name])) return null;
-    const cfg = cfgOf(by);
-    const ask = p.cheapest, tax = taxRate(by), pct = Math.max(1, +(cfg?.dealPct ?? 20)) / 100;
+    if (p.name && (pc.kept[p.name] || pc.bankReserved[p.name])) return null;
+    const cfg = pc.cfg;
+    const ask = p.cheapest, tax = taxRate(pc), pct = Math.max(1, +(cfg.dealPct ?? 20)) / 100;
     const mer = merchantPrice(p);
     if (mer && ask < mer) return { kind: 'flip', ask, ref: mer, off: (mer - ask) / mer, profit: mer - ask, a: null };
-    const a = p.sales || p.hist || p.avg7 ? assessMarket(p, undefined, by) : null;
+    const a = p.sales || p.hist || p.avg7 ? assessMarket(p, undefined, pc) : null;
     if (!a || !a.fair || a.phantom) return null;
     const proven = a.conf !== 'low' && !a.flags.includes('slow');
     let ref = proven ? Math.min(a.fair, a.recentMed ?? Infinity) : a.fair30;
@@ -558,9 +550,9 @@
     if (off < pct) return null;
     return { kind: proven ? 'market' : 'rare', ask, ref, off, profit: Math.floor(ref * (1 - tax)) - ask, a };
   }
-  function findDeals(prices, by) {
+  function findDeals(prices, pc) {
     const out = [];
-    for (const [id, p] of Object.entries(prices || {})) { if (!p?.name) continue; const d = dealFor(p, by); if (d) out.push(Object.assign(d, { id, p })); }
+    for (const [id, p] of Object.entries(prices || {})) { if (!p?.name) continue; const d = dealFor(p, pc); if (d) out.push(Object.assign(d, { id, p })); }
     // certain profit first, then the deepest discount
     return out.sort((x, y) => (y.kind === 'flip') - (x.kind === 'flip') || y.off - x.off);
   }
@@ -676,12 +668,12 @@
     await lookCss;
   }
   /* ---------- value maths ---------- */
-  // 5% on every sale (listings and buy orders), minus 0.5% per Haggler rank – the setting or the synced Boons page, whichever is higher
-  const taxRate = (cfg) => isPC(cfg) ? cfg.market.tax : Math.max(0, Math.round(1000 * (0.05 - 0.005 * Math.min(10, Math.max(0, (cfg && cfg.haggler) || 0, MKT.haggler || 0)))) / 1000);
+  // 5% on every sale (listings and buy orders), minus 0.5% per Haggler rank – the Player context resolves the rank once
+  const taxRate = (pc) => pc.market.tax;
   // Best estimate of what an item sells for on the market (before tax)
-  function marketValue(p, by) {
+  function marketValue(p, pc) {
     if (!p) return null;
-    if (p.sales || p.hist || p.shop) { const a = assessMarket(p, undefined, by); if (a && a.value != null) return a.value; }
+    if (p.sales || p.hist || p.shop) { const a = assessMarket(p, undefined, pc); if (a && a.value != null) return a.value; }
     if (p.avg7 && (p.sold7 || 0) >= 3) return p.avg7;
     if (p.cheapest && p.avg7) return Math.min(p.cheapest, p.avg7);
     return p.cheapest || p.avg7 || p.buyOrder || null;
@@ -692,22 +684,22 @@
    * Returns null when there is nothing to undercut (your price is already the lowest).
    * ok:false when that price would pay less than merchants after tax – then the listing should go to a shop instead.
    * low:true when it is far under what the item really sells for (someone is dumping): worth a second look. */
-  function undercutFor(ask, mine, p, by) {
-    const cfg = cfgOf(by);
+  function undercutFor(ask, mine, p, pc) {
+    const cfg = pc.cfg;
     ask = +ask; mine = mine == null || mine === '' ? null : +String(mine).replace(/[,\s]/g, '');
     if (!(ask > 0)) return null;
     if (mine != null && mine > 0 && mine < ask) return null;
-    const step = Math.max(1, Math.floor(+(cfg?.undercutStep ?? 1) || 1));
+    const step = Math.max(1, Math.floor(+(cfg.undercutStep ?? 1) || 1));
     const price = ask - step;
-    const tax = taxRate(by);
+    const tax = taxRate(pc);
     const mer = merchantPrice(p);
     // lowest price whose payout after tax still matches what merchants pay
     let floor = 1;
     if (mer) { floor = Math.max(1, Math.ceil(mer / (1 - tax))); while (Math.floor(floor * (1 - tax)) < mer) floor++; }
     const net = Math.floor(price * (1 - tax));
-    const a = p && (p.sales || p.hist) ? assessMarket(p, undefined, by) : null;
+    const a = p && (p.sales || p.hist) ? assessMarket(p, undefined, pc) : null;
     const ref = a && a.fair && a.conf !== 'low' ? a.fair : null;
-    const pct = Math.max(1, +(cfg?.dealPct ?? 20)) / 100;
+    const pct = Math.max(1, +(cfg.dealPct ?? 20)) / 100;
     const low = ref != null && price < ref * (1 - pct);
     return { price, step, net, floor, merchant: mer, ok: price >= floor, low, ref };
   }
@@ -763,7 +755,7 @@
   g.NT = {
     ORIGIN, DEFAULT_CFG, KEYS,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
-    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, setMarketOpts, mergeMarketView, VERDICTS, MKT, parseGold, shopOf, parseGuild, parseFightLog, repairFight, repairFights, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice, undercutFor,
+    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, mergeMarketView, VERDICTS, parseGold, shopOf, parseGuild, parseFightLog, repairFight, repairFights, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice, undercutFor,
     fmtDur, clock, esc, fmtNum, abs, slug, num, decode, stripTags, textOf, now,
   };
 })(typeof self !== 'undefined' ? self : this);

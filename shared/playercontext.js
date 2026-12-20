@@ -1,6 +1,7 @@
 /* NullTools – Player context: everything NullTools knows about the player that advice depends on, built from one
  * storage record (what chrome.storage.local.get gives for KEYS). Plain data in, plain data out (plus the lookups the
- * planner needs); building it never touches the setters' state, so one Player context can be built once and reused.
+ * planner needs). Advice reads nothing else – there is no shared state to prime – and never changes it, so one Player
+ * context can be built once and reused.
  *
  *   NT.playerContext.KEYS          storage keys it reads – a change to any other key leaves the Player context as it was
  *   NT.playerContext.build(record) the Player context
@@ -8,7 +9,7 @@
  *                                  storage cache): get() builds it on first use and then reuses it; changed(keys) says
  *                                  which keys changed, and only a key in KEYS makes the next get() build it again
  *
- * Advice takes it where it took cfg: NT.planner.plan(pc), NT.items.advise(item, pc), NT.sellPlan(p, inv, pc, qty),
+ * Advice requires it: NT.planner.plan(pc), NT.items.advise(item, pc), NT.sellPlan(p, inv, pc, qty),
  * NT.sellNow / sellUnit (p, inv, pc), NT.dealFor(p, pc), NT.findDeals(prices, pc), NT.taxRate(pc), NT.marketValue(p, pc),
  * NT.undercutFor(ask, mine, p, pc), NT_BESTIARY.travelLabel / travelMin (region, pc). */
 (function (g) {
