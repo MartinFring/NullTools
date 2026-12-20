@@ -14,3 +14,7 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
+
+# Claude Code worktrees and local agent docs
+.claude/
+docs/superpowers/

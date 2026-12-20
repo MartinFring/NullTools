@@ -2,7 +2,7 @@
 
 All notable changes to NullTools, newest first.
 
-## 0.54.0
+## 0.55.0
 The same advice wherever you look.
 - **Same "Next up" in the popup, the Items hub and the in-game window.** Each one used to gather what it knows about you in its own way, so they could suggest different things. They now all start from the same picture of you, so for the same data they show the same Next up, sell advice, deals and travel times.
 - **Your horse, Wayfarer Boon and where you are now count everywhere.** Travel times in the popup and the hub used to be on foot. They now use your horse and Wayfarer rank like the in-game window, and say *you're here* when you're already at a hunting ground.
@@ -10,6 +10,17 @@ The same advice wherever you look.
 - **Fix: the background suggested selling or flipping items you keep.** Items in the Train Planner Bank or marked ✋ Keep all could still come up as sell suggestions or as deals to buy and resell. They are never suggested for sale or flipping now. A cheap offer on one of them is still shown as a deal to buy, without a resale profit.
 - **Settings and boons apply right away.** Changing a setting, your Haggler or Wayfarer rank, the Bank, keep-all or your tracking list updates the in-game window's advice without a page reload. Changes to things advice doesn't use don't make it recalculate.
 - **Recipes before you've opened the shops.** Until NullTools has read the shops, the popup and the in-game window use the recipes from the wiki, like the hub already did, so boosters and the happy jump are planned from the start.
+
+## 0.54.0
+- **Don't miss (new, in Goals › Deeds).** A short list at the top of the Deeds tab shows deed progress you would lose or easily miss, most urgent first. Press ✕ to hide one.
+  - **Weekly mission goal:** how many hand-ins are left today and the hours until the game day ends.
+  - **Archie and Daisy:** pets left today.
+  - **Upkeep:** a warning when your bank and gold won't cover your home's next upkeep, since a missed payment restarts the 14 days for the home deeds.
+  - **Guarded, Voice of the Realm, Ever Watchful:** a warning if one is lost, because its 5 Boons go with it.
+  - **The Stolen Presents:** how long the event has left.
+  - **Wanderer, Every Crown, Well Supplied:** grounds, bosses and supply kinds you haven't done yet. A Player API key makes this more exact.
+- **Hints on the game's pages.** A dot on the Hunting Grounds map marks grounds that are new for Wanderer. On the Marketplace, the sell form tells you when a sale won't count for Stallkeeper (sales must be worth 1,000g in all) and when an item is a new kind for Jack of All Wares. A buy under 1,000g warns that it won't count for Bargain Hunter.
+- **Fix: weekly mission goal.** NullTools said 4 hand-ins make a day count. Since 14 Dec you need all of the day's missions, and it now says so.
 
 ## 0.53.1
 Fixes for prices that went missing or stayed when they shouldn't.

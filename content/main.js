@@ -60,6 +60,68 @@
   // item tooltips – on the game's pages and inside the window (the window's shadow root is open, so one listener covers both)
   try { self.NT.itemTip.attach(document, { vars: themeVars, items: () => load(KEYS.inventory)?.items || [], pc: () => C.pc() }); } catch (e) { console.warn('[NullTools] item tooltip', e); }
 
+  /* deed hints on game pages (shared/deednudges.js): a dot on grounds new for Wanderer; count Use presses for Well Supplied */
+  function deedHints() {
+    const DN = self.NT.deedNudges, B = self.NT_BESTIARY;
+    if (/^\/hunting-grounds/.test(path)) {
+      const c = DN.wandererCandidates(C.deedState());
+      for (const region of c?.sure ? c.left : []) {   // only when the history is complete: never claim a ground is new when it may not be
+        for (const el of document.querySelectorAll(`.map-node[data-node="${B.NODE[region]}"]`)) {
+          if (el.querySelector('.nt-dn-dot')) continue;
+          const dot = document.createElement('span'); dot.className = 'nt-dn-dot'; dot.title = 'New ground for Wanderer';
+          dot.style.cssText = 'position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#f0c66e;box-shadow:0 0 6px #f0c66e;pointer-events:none';
+          if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+          el.appendChild(dot);
+        }
+      }
+    }
+    if (/^\/market/.test(path)) safe(marketDeedHints);
+    if (/^\/inventory/.test(path)) {
+      // the player's own Use press (NullTools never presses it): <form> with action=use inside .item-row[data-suggest-name]
+      document.addEventListener('submit', (e) => {
+        const f = e.target; if (!e.isTrusted || !f?.querySelector?.('input[name="action"][value="use"]')) return;
+        const k = DN.supplyKind(f.closest('.item-row')?.dataset.suggestName); if (!k) return;
+        const s = load(KEYS.deedSeen) || DN.emptySeen(); s.kinds = { ...(s.kinds || {}), [k]: 1 }; save(KEYS.deedSeen, s);
+      }, true);
+    }
+  }
+
+  // Marketplace: a sale or buy only counts for the Marketplace deeds when worth 1,000g or more in all (wiki/marketplace)
+  function marketDeedHints() {
+    const DN = self.NT.deedNudges, deeds = load(KEYS.deeds)?.list || {};
+    const open = (name) => { const d = Object.values(deeds).find((x) => x.name === name); return d && !d.done ? d : null; };
+    const hint = (after, cls) => { let h = after.parentElement.querySelector('.' + cls); if (!h) { h = document.createElement('div'); h.className = cls; h.style.cssText = 'font-size:12.5px;color:#e3b65c;margin:4px 0'; after.insertAdjacentElement('afterend', h); } return h; };
+    if (/^\/market\/history/.test(path)) {
+      const sold = DN.parseSoldHistory(document.documentElement.outerHTML);
+      if (sold.length) { const s = load(KEYS.deedSeen) || DN.emptySeen(); s.sold = { ...(s.sold || {}) }; for (const n of sold) s.sold[n] = 1; save(KEYS.deedSeen, s); }
+      return;
+    }
+    // sell form: <select id="sell-item"> + qty + price each
+    const sel = document.getElementById('sell-item'), form = sel?.closest('form');
+    if (form) {
+      const stall = open('Stallkeeper'), jack = open('Jack of All Wares');
+      const price = form.querySelector('input[name="price"]'), qtyIn = form.querySelector('input[name="qty"]');
+      const show = () => {
+        const each = self.NT.parseGold(price?.value || '') || 0, qty = +(qtyIn?.value || 1) || 1, opt = sel.selectedOptions[0];
+        const it = (load(KEYS.inventory)?.items || []).find((x) => String(x.id) === String(opt?.value));
+        let listAdvised = false; try { listAdvised = !!(it && C.priceInfo(it.id, it).plan(qty).listQty > 0); } catch (e) { /* no price data: no Jack line */ }
+        const lines = DN.sellHint({ each, qty, name: opt?.dataset.name || '', listAdvised, stall, jack, sold: (load(KEYS.deedSeen) || {}).sold || {} });
+        const h = hint(price?.closest('label') || sel, 'nt-dn-sell'); h.textContent = lines.join(' · '); h.style.display = lines.length ? '' : 'none';
+      };
+      for (const el of [sel, price, qtyIn]) el?.addEventListener('input', show);
+      sel.addEventListener('change', show); show();
+    }
+    // buy rows: price each in the 3rd cell, qty input in the form
+    const bargain = open('Bargain Hunter');
+    if (bargain) for (const f of document.querySelectorAll('form')) {
+      if (!f.querySelector('input[name="action"][value="buy"]')) continue;
+      const tr = f.closest('tr'), each = tr ? self.NT.parseGold((tr.querySelectorAll('td')[2]?.querySelector('b')?.textContent) || '') : null, q = f.querySelector('input[name="qty"]');
+      if (!each || !q) continue;
+      const show = () => { const n = +q.value || 1, h = hint(q, 'nt-dn-buy'); const c = DN.saleCounts(each, n).counts; h.textContent = c ? '' : `Under 1,000g in all · won't count for Bargain Hunter`; h.style.display = c ? 'none' : ''; };
+      q.addEventListener('input', show);   // only once the player changes how many: no line on every row
+    }
+  }
+
   /* ---------------- start ---------------- */
   safe(pushSnapshot);
   if (!C.snap) return; // not logged in / not a game page
@@ -110,12 +172,15 @@
     const html = document.documentElement.outerHTML;
     const g = self.NT.parseGoldOnHand(html); if (g != null) save(KEYS.gold, { g, at: Date.now() });
     if (/^\/gathering/.test(path)) { const sk = self.NT.parseGathering(html); if (sk) save(KEYS.skills, sk); }
+    if (/^\/bank/.test(path)) { const b = self.NT.deedNudges.parseBank(html); if (b != null) save('nt_bankgold', { g: b, at: Date.now(), src: 'page' }); }
     if (/^\/boons/.test(path)) { const bo = self.NT.parseBoons(html); if (bo) save(KEYS.boons, bo); }
     if (/^\/training-hall/.test(path)) { const tr = self.NT.parseTraining(html); if (tr) { save(KEYS.train, tr); if (tr.focus > 0 && tr.focusMult) save(KEYS.focusPts, { ...load(KEYS.focusPts, {}), [tr.focus]: tr.focusMult }); } }
   });
   if (C.cfg.mods.items !== false) { safe(shopPage); safe(gatheringPage); }
   safe(lodgingsPage);
   safe(() => C.catsPage?.());
+  if (C.cfg.mods.deeds !== false) safe(deedHints);
+  if (C.cfg.mods.deeds !== false) C.refreshDeedSeen?.().catch?.((e) => console.warn('[NullTools] deed nudges', e));
   if (C.cfg.mods.compare !== false) C.profilePage?.().catch?.((e) => console.warn('[NullTools] profile', e));
   if (/^\/(inventory|market)/.test(path)) safe(() => markTracked());
   every(10000, () => msg({ type: 'devcheck' }));   // wakes the worker so a new unpacked version is picked up

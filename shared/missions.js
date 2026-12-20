@@ -102,11 +102,11 @@
       <div class="ms-stat"><b>${g.week ? `${g.week.days}/${g.week.of}` : '–'}</b><small>week (5 needed)</small></div>
       <div class="ms-stat"><b>${fmtDur((L.resetAt - t) / 1000)}</b><small>until reset</small></div></div>`;
     if (!L.stale) {
-      const todayCounts = L.handed >= 4;
+      const todayCounts = dayCounts(L), left = leftToday(L);
       const elixir = L.handed + L.ready >= L.total;
       h += `<div class="ms-tips">` +
         (L.ready ? `<span class="ok">✓ ${L.ready} ready to hand in at the guild in Nullvald</span>` : '') +
-        (!todayCounts ? `<span>${4 - L.handed} more hand-in${4 - L.handed > 1 ? 's' : ''} make today count for the weekly goal</span>` : '<span class="ok">Today counts for the weekly goal</span>') +
+        (!todayCounts ? `<span>${left} more hand-in${left > 1 ? 's' : ''} make today count for the weekly goal</span>` : '<span class="ok">Today counts for the weekly goal</span>') +
         (elixir ? '<span class="ok">🧪 Everything done – Dawnbreak Elixir on hand-in</span>' : `<span>All 8 → Dawnbreak Elixir</span>`) +
         `</div>`;
     }
@@ -163,5 +163,8 @@
   .ms-foot{font-size:11.5px;color:#b9a888;margin-top:6px}
   `;
 
-  NT.missions = { live, plan, render, MS_CSS, dayStartUTC, nextResetUTC, RANK_ORDER };
+  // weekly goal (wiki adventurers-guild, from 14 Dec 2026): a day counts only when ALL of its missions are handed in
+  const dayCounts = (L) => !!L && L.total > 0 && L.handed >= L.total;
+  const leftToday = (L) => Math.max(0, (L?.total || 0) - (L?.handed || 0));
+  NT.missions = { todayCounts: dayCounts, leftToday, live, plan, render, MS_CSS, dayStartUTC, nextResetUTC, RANK_ORDER };
 })(typeof self !== 'undefined' ? self : this);

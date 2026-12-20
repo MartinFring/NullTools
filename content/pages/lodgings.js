@@ -12,7 +12,7 @@
     const name = document.querySelector('.lodge-head h2')?.textContent.trim();
     let maxFocus = null;
     for (const d of document.querySelectorAll('.lodge-facts > div')) if (/max focus/i.test(d.textContent)) maxFocus = num(d.querySelector('b')?.textContent);
-    if (name) save(KEYS.home, { name, maxFocus, at: Date.now() });
+    if (name) save(KEYS.home, { name, maxFocus, at: Date.now(), ...(NT.deedNudges?.parseUpkeep(document.documentElement.outerHTML) || { upkeepShare: 0, dueAt: null }) });
     const goals = () => Object.assign({ prio: [], skip: {}, ignored: [] }, load(KEYS.goals, {}));
     for (const card of document.querySelectorAll('.school-card')) {
       if (card.classList.contains('school-mine')) continue;
