@@ -282,7 +282,9 @@
       let html = '';
       if (filled) html = `<span style="font-size:11.5px;color:#8fd16f">✓ filled in, press Save all changes</span> <button type="button" data-uc="undo" style="${ucBtn};color:#c9b894;border-color:#6b5c40" title="${esc(`Put your old price back (${G(+box.dataset.orig)})`)}">↺ Undo</button>`;
       else if (!u) html = '';
-      else if (!u.ok) html = `<span style="${pillCss};border-color:#9c8b6c;color:#9c8b6c" title="${esc(`${G(u.price)} would pay ${G(u.net)} after tax, less than merchants pay (${G(u.merchant)}). Sell it to a shop instead, or wait.`)}">✋ merchants pay more</span>`;
+      // under the merchant price: a red, locked label. One press unlocks a ↓ button (also red) for those who want to undercut anyway
+      else if (!u.ok && box?.dataset.unlock !== '1') html = `<button type="button" data-uc="unlock" style="${ucBtn};color:#e07560;border-color:#e07560;background:rgba(224,117,96,.12)" title="${esc(`${G(u.price)} would pay ${G(u.net)} after tax, less than merchants pay (${G(u.merchant)}). Selling to a shop gives more. Press to undercut anyway.`)}">🔒 ✋ merchants pay ${esc(G(u.merchant))}</button>`;
+      else if (!u.ok) html = `<button type="button" data-uc="go" data-risk="1" data-p="${u.price}" style="${ucBtn};color:#e07560;border-color:#e07560" title="${esc(`Fill in ${G(u.price)} (${u.step}g under ${G(r.ask)}). You get ${G(u.net)} each after tax, less than merchants pay (${G(u.merchant)}). Nothing is saved until you press Save all changes.`)}">✋ ↓ ${esc(G(u.price))}</button>`;
       else {
         ready += u.low ? 0 : 1;
         const tip = u.low ? `Fill in ${G(u.price)} (${u.step}g under). Careful: that's well under what it really sells for (${G(u.ref)}), so the other seller may be dumping. You still press Save all changes.`
@@ -294,7 +296,8 @@
         box.addEventListener('click', (e) => {
           const b = e.target.closest('button[data-uc]'); if (!b) return;
           e.preventDefault(); e.stopPropagation();
-          if (b.dataset.uc === 'go') { box.dataset.orig = r.input.value; box.dataset.to = b.dataset.p; ucFill(r.input, b.dataset.p); }
+          if (b.dataset.uc === 'unlock') box.dataset.unlock = '1';
+          else if (b.dataset.uc === 'go') { box.dataset.orig = r.input.value; box.dataset.to = b.dataset.p; ucFill(r.input, b.dataset.p); }
           else { ucFill(r.input, box.dataset.orig); r.input.style.outline = ''; delete box.dataset.orig; delete box.dataset.to; }
           undercutMine();
         });
@@ -308,9 +311,9 @@
     if (!all) {
       all = document.createElement('button'); all.type = 'button'; all.className = 'nt-ucall';
       all.style.cssText = `${ucBtn};font-size:13px;padding:4px 10px;margin:0 8px;color:#8fd16f;border-color:#8fd16f`;
-      all.title = 'Fills in a price just under the cheaper offer on every listing where that still pays more than merchants. Rows marked ⚠ are left for you to decide. Nothing is saved until you press Save all changes.';
+      all.title = 'Fills in a price just under the cheaper offer on every listing where that still pays more than merchants. Rows marked ⚠ or ✋ are left for you to decide. Nothing is saved until you press Save all changes.';
       save.after(all);
-      all.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); for (const b of document.querySelectorAll('.nt-uc button[data-uc="go"]')) if (!b.textContent.startsWith('⚠')) b.click(); });
+      all.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); for (const b of document.querySelectorAll('.nt-uc button[data-uc="go"]:not([data-risk])')) if (!b.textContent.startsWith('⚠')) b.click(); });
     }
     all.textContent = `↓ Undercut all (${ready})`;
     all.style.display = ready ? '' : 'none';

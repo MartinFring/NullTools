@@ -2,6 +2,9 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.56.1
+- **Undercut on My market: red, locked label when merchants pay more.** When undercutting would pay you less than a merchant after tax, the listing shows a red **🔒 ✋ merchants pay 2,800g** (with the merchant price). Press it to unlock a red **✋ ↓** button if you still want to undercut. *Undercut all* never touches these rows.
+
 ## 0.56.0
 One Training section, two happy jumps to pick from, a calculator that counts your tonics, and a clearer Market prices page.
 - **Plan: everything about training in one place.** In the Items hub, "Training with the energy you have now", the Happy jump and the shopping for them are now one Training section. Shopping & crafting below only lists your tracked recipes.
