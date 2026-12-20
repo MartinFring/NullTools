@@ -62,9 +62,9 @@ test('happy jump: booster slots and the Dawnbreak Elixir', () => {
   const shop = (name, effect, price, cd) => ({ name, effect, price: `${price}g`, stats: [`+${cd} booster cooldown`], needs: [] });
   const recipes = [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Honey Cake', '+25 focus', 200, '30 min')];
   const en = { cur: 180, max: 180 }, fo = { cur: 300, max: 300 };
-  const ctx = { recipes, skills: {}, level: 9, boons: { ranks: {} }, snap: {} };
-  const without = pl.jumpPlanner(ctx, { have: { 'Stamina Tonic': 40, 'Honey Cake': 60 }, gold: 0, en, fo });
-  const withEl = pl.jumpPlanner(ctx, { have: { 'Stamina Tonic': 40, 'Honey Cake': 60, 'Dawnbreak Elixir': 1 }, gold: 0, en, fo });
+  const input = { recipes, skills: {}, level: 9, boons: { ranks: {} }, snap: {} };
+  const without = pl.jumpPlanner(input, { have: { 'Stamina Tonic': 40, 'Honey Cake': 60 }, gold: 0, en, fo });
+  const withEl = pl.jumpPlanner(input, { have: { 'Stamina Tonic': 40, 'Honey Cake': 60, 'Dawnbreak Elixir': 1 }, gold: 0, en, fo });
   const sweets = (J) => J.best.picks.reduce((a, p) => a + p.n, 0);
   assert.ok(withEl.best.slotsUsed <= 49);
   // the Elixir keeps over-max focus, so with one the kit leans more on sweets

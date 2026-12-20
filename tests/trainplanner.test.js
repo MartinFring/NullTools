@@ -66,9 +66,9 @@ test('a kit bigger than one booster cooldown never fits', () => {
 test('kit presets: Starter uses shop-gold items only, Late is the biggest, all fit one cooldown', () => {
   const items = [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Honey Cake', '+25 focus', 200, '30 min'),
     shop('Sugared Plums', '+50 focus', 480, '30 min', [{ name: 'Wild Honeycomb', qty: 1 }]), shop('Starfall Sugarwork', '+300 focus', 3600, '30 min', [{ name: 'Snowberries', qty: 2 }])];
-  const ctx = pcFor({ items, level: 30, mats: ['Wild Honeycomb', 'Snowberries'], matValue: 20 });
+  const pc = pcFor({ items, level: 30, mats: ['Wild Honeycomb', 'Snowberries'], matValue: 20 });
   const opts = { have: {}, gold: null, en: { cur: 150, max: 150 }, fo: { cur: 500, max: 500 } };
-  const ps = P.kitPresets(ctx, opts);
+  const ps = P.kitPresets(pc, opts);
   assert.deepEqual(ps.map((p) => p.key), ['starter', 'mid', 'late']);
   const st = ps[0].kit;
   assert.ok(st.items.every((p) => ['Stamina Tonic', 'Honey Cake'].includes(p.name)), st.items.map((p) => p.name).join());
@@ -76,8 +76,8 @@ test('kit presets: Starter uses shop-gold items only, Late is the biggest, all f
   assert.ok(ps[2].kit.extra >= ps[1].kit.extra && ps[1].kit.extra > 0);
 });
 test('kit presets: when Mid equals Starter it says so (the Mid button then picks the same kit)', () => {
-  const ctx = pcFor({ items: [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Honey Cake', '+25 focus', 200, '30 min')], level: 10 });
-  const ps = P.kitPresets(ctx, { have: {}, gold: null, en: { cur: 100, max: 100 }, fo: { cur: 100, max: 100 } });
+  const pc = pcFor({ items: [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Honey Cake', '+25 focus', 200, '30 min')], level: 10 });
+  const ps = P.kitPresets(pc, { have: {}, gold: null, en: { cur: 100, max: 100 }, fo: { cur: 100, max: 100 } });
   const mid = ps.find((p) => p.key === 'mid');
   assert.equal(mid.same, 'Starter kit');
 });
@@ -85,8 +85,8 @@ test('kit presets: Starter uses what you own and fits your gold, Mid steps up, L
   const items = [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Heartwood Tonic', '+50 energy', 1500, '2 h', [{ name: 'Heartwood', qty: 2 }]),
     shop('Honey Cake', '+25 focus', 200, '30 min'), shop('Sugared Plums', '+50 focus', 480, '30 min', [{ name: 'Wild Honeycomb', qty: 1 }]),
     shop('Candied Figs', '+75 focus', 900, '30 min', [{ name: 'Wild Blueberries', qty: 1 }])];
-  const ctx = pcFor({ items, level: 20, mats: ['Heartwood', 'Wild Honeycomb', 'Wild Blueberries'], matValue: 80 });
-  const ps = P.kitPresets(ctx, { have: { 'Sugared Plums': 10, 'Candied Figs': 7 }, gold: 1677, en: { cur: 200, max: 200 }, fo: { cur: 400, max: 400 } });
+  const pc = pcFor({ items, level: 20, mats: ['Heartwood', 'Wild Honeycomb', 'Wild Blueberries'], matValue: 80 });
+  const ps = P.kitPresets(pc, { have: { 'Sugared Plums': 10, 'Candied Figs': 7 }, gold: 1677, en: { cur: 200, max: 200 }, fo: { cur: 400, max: 400 } });
   const [st, mid, late] = ps;
   assert.ok(st.kit.items.some((p) => p.name === 'Sugared Plums' && p.ownN > 0), 'Starter uses the plums you own');
   assert.ok(st.kit.toBuyGold <= 1677, `Starter fits your gold (${st.kit.toBuyGold})`);

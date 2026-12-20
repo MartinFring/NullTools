@@ -19,8 +19,8 @@
   const BOSS_OUTGROWN = 15;
 
   /* ---------- hunting: expected value per courage for every monster you've seen ---------- */
-  function huntTable(ctx) {
-    const { fights = {}, monsters = {}, valueOf = () => 0, level } = ctx;
+  function huntTable(input) {
+    const { fights = {}, monsters = {}, valueOf = () => 0, level } = input;
     const hist = {};
     for (const f of Object.values(fights)) {
       if (f.boss) continue;
@@ -57,9 +57,9 @@
   }
 
   /* ---------- gathering: value per courage for every spot you can reach ---------- */
-  function gatherTable(ctx) {
-    const { skills = {}, valueOf = () => 0, tn = {} } = ctx;
-    const bonusP = 0.25 + 0.005 * Math.min(10, ctx.boons?.ranks?.luck || 0);
+  function gatherTable(input) {
+    const { skills = {}, valueOf = () => 0, tn = {} } = input;
+    const bonusP = 0.25 + 0.005 * Math.min(10, input.boons?.ranks?.luck || 0);
     const spots = {};
     for (const gi of Object.values(B.GATHER)) {
       const k = gi.spot + '|' + gi.skill;
@@ -230,18 +230,18 @@
    *   sunk     – boosters you already own cost nothing (they're paid for), so the kit uses them first
    *   shopOnly – leave out boosters that need materials, unless you already own some
    *   budget   – only kits whose shopping fits the gold you carry */
-  function jumpPlanner(ctx, { have = {}, gold = null, en, fo, sunk = false, shopOnly = false, budget = false }) {
-    if (!en || !ctx.recipes?.length) return null;
+  function jumpPlanner(input, { have = {}, gold = null, en, fo, sunk = false, shopOnly = false, budget = false }) {
+    if (!en || !input.recipes?.length) return null;
     const Emax = en.max || 100, Fmax = fo?.max || 100;
-    const boons = ctx.boons?.ranks || {}, iron = boons.ironstomach || 0, disc = boons.discipline || 0;
-    const SL = slotsFor(iron), pts = ctx.focusPts || FOCUS_PTS;
-    const valueOf = ctx.valueOf || (() => 0);
+    const boons = input.boons?.ranks || {}, iron = boons.ironstomach || 0, disc = boons.discipline || 0;
+    const SL = slotsFor(iron), pts = input.focusPts || FOCUS_PTS;
+    const valueOf = input.valueOf || (() => 0);
     const effOf = (r) => String(r.effect || NT.items.shortEffect(r));
     const mats = (r) => (r.needs || []).filter((n) => !/^(Worn|Journeyman's|Artisan's|Master's) /.test(n.name));
     const priced = (r) => ({ gold: NT.items.goldOf(r.price), matV: mats(r).reduce((a, n) => a + (valueOf(n.name) || 0) * n.qty, 0) });
-    const reach = (r) => NT.items.reachOf(r, { skills: ctx.skills, level: ctx.snap?.level ?? null }).ok;
+    const reach = (r) => NT.items.reachOf(r, { skills: input.skills, level: input.snap?.level ?? null }).ok;
     const sweets = [], tonics = [];
-    for (const r of ctx.recipes) {
+    for (const r of input.recipes) {
       if (r.locked === 'never') continue;
       const e = effOf(r), cd = NT.items.cooldownMin(r.stats), p = priced(r);
       if (p.gold == null || !reach(r)) continue;
@@ -355,22 +355,22 @@
     }
     const chosenK = why.kits[0];
     for (const k of why.kits.slice(1)) { k.dExtra = k.extra - chosenK.extra; k.dCost = k.cost - chosenK.cost; k.marg = k.dExtra > 0 ? k.dCost / k.dExtra : null; }
-    const now = Math.floor((ctx.now || Date.now()) / 1000);
-    const cdLeftMin = Math.max(0, ((ctx.snap?.cds?.booster?.end || 0) - now) / 60);
+    const now = Math.floor((input.now || Date.now()) / 1000);
+    const cdLeftMin = Math.max(0, ((input.snap?.cds?.booster?.end || 0) - now) / 60);
     // ready? everything in your inventory, booster cooldown has room for it all, bars full
     const ownsAll = best && best.items.every((p) => (have[p.name] || 0) >= p.n);
     const roomOk = best && cdLeftMin + (best.slotsUsed - 1) * SLOT * (1 - 0.03 * iron) <= 1440;
     const barsFull = en.cur >= Emax && (!fo || fo.cur >= Fmax);
-    const statPer = ctx.cal?.base ? ctx.cal.base * (ctx.train?.prog || ctx.cal.prog || 1) * (1 + 0.005 * disc) : null;
+    const statPer = input.cal?.base ? input.cal.base * (input.train?.prog || input.cal.prog || 1) * (1 + 0.005 * disc) : null;
     // Dawnbreak Elixir (Guild reward for a full day of missions): energy back to max, extra focus kept – counted above
     const elixir = { owned: have['Dawnbreak Elixir'] || 0, sessions: Math.floor(Emax / 5) };
     // the best-value kit that gives at least `minExtra` (used to step Mid up when it equals Starter)
     const stepUp = (minExtra) => spell(pickBest(cands.filter((c) => c.extra >= minExtra)));
     return { why, Emax, Fmax, base, bench, best, elixir, stepUp, overBudget: !!(budget && gold != null && chosen.cost > gold), biggest: spell(biggest), affordable: affordable && affordable !== cheapest ? spell(affordable) : null,
-             gold, cdLeftMin, ownsAll, roomOk, barsFull, ready: !!(ownsAll && roomOk && barsFull), statPer, prog: ctx.train?.prog || null,
-             slots: SL, iron, disc, boonsKnown: !!ctx.boons, tolLimit: 5760,
+             gold, cdLeftMin, ownsAll, roomOk, barsFull, ready: !!(ownsAll && roomOk && barsFull), statPer, prog: input.train?.prog || null,
+             slots: SL, iron, disc, boonsKnown: !!input.boons, tolLimit: 5760,
              // jumpHtml shows these: the tracked list and focus points it was planned with
-             tracked: ctx.tracked || {}, pts };
+             tracked: input.tracked || {}, pts };
   }
 
   /* ---------- Train Planner: what a kit leaves you with ----------
@@ -431,12 +431,12 @@
    * Gains count your bars, focus, programme, Discipline and Iron stomach (all in jumpPlanner). A later preset that still
    * matches an earlier one is marked `same`. */
   const kitKey = (k) => (k?.items || []).map((p) => `${p.name}:${p.n}`).sort().join('|');
-  function kitPresets(ctx, opts, full = null) {
-    const J = full || jumpPlanner(ctx, opts);
+  function kitPresets(input, opts, full = null) {
+    const J = full || jumpPlanner(input, opts);
     if (!J?.best) return [];
     // boosters you own are already paid for in all three, so a kit never tells you to buy what's in your bag
-    const M = jumpPlanner(ctx, { ...opts, sunk: true }) || J;
-    const S = jumpPlanner(ctx, { ...opts, sunk: true, shopOnly: true, budget: true });
+    const M = jumpPlanner(input, { ...opts, sunk: true }) || J;
+    const S = jumpPlanner(input, { ...opts, sunk: true, shopOnly: true, budget: true });
     const starter = S?.best || null;
     let mid = M.best, midWhy = 'The most extra training per gold, any booster you can make.';
     if (starter && (kitKey(starter) === kitKey(mid) || mid.extra < starter.extra * 1.1)) {
@@ -512,35 +512,35 @@
     return { html: h, info };
   }
 
-  function trainingPlan(ctx, { have = {}, gold = null, en, fo }) {
-    const tr = ctx.train || null, pts = ctx.focusPts || FOCUS_PTS;
+  function trainingPlan(input, { have = {}, gold = null, en, fo }) {
+    const tr = input.train || null, pts = input.focusPts || FOCUS_PTS;
     if (!en) return null;
     const E = en.cur, Emax = en.max || 100, F = fo ? fo.cur : 0, Fmax = fo ? fo.max : 100;
-    const now = Math.floor((ctx.now || Date.now()) / 1000);
-    const cdLeftMin = Math.max(0, ((ctx.snap?.cds?.booster?.end || 0) - now) / 60);
+    const now = Math.floor((input.now || Date.now()) / 1000);
+    const cdLeftMin = Math.max(0, ((input.snap?.cds?.booster?.end || 0) - now) / 60);
     const room = Math.max(0, 1440 - cdLeftMin);
-    const ironF = 1 - 0.03 * Math.min(10, ctx.boons?.ranks?.ironstomach || 0);
+    const ironF = 1 - 0.03 * Math.min(10, input.boons?.ranks?.ironstomach || 0);
     const units = room > 0 ? Math.min(96, Math.floor(room / (30 * ironF) - 1e-9) + 1) : 0;   // the last booster may push past 24 h
     // sweets you have, then sweets you can make (materials in your storage) or buy outright
     const sweets = [];
-    for (const r of ctx.recipes || []) {
+    for (const r of input.recipes || []) {
       const eff = r.effect || NT.items.shortEffect(r);
       const mm = String(eff).match(/\+\s*([\d,]+)\s*focus/i); if (!mm) continue;
       const focus = +mm[1].replace(/,/g, ''), cd = NT.items.cooldownMin(r.stats) || 30, g = NT.items.goldOf(r.price);
       const u = Math.max(1, Math.round(cd / 30));
       // sweets on your tracking list (e.g. a happy-jump kit) are spoken for – they're not up for grabs today.
       // The rest still count at what it costs to replace them: eating a cake you own isn't free.
-      const reserved = NT.items.trackedQty(ctx.tracked, r.name) + (ctx.bankReserved[r.name] || 0);   // + pinned / set aside in Items › Bank
+      const reserved = NT.items.trackedQty(input.tracked, r.name) + (input.bankReserved[r.name] || 0);   // + pinned / set aside in Items › Bank
       const own = Math.max(0, (have[r.name] || 0) - reserved);
       const needs = (r.needs || []);
-      const matV = needs.reduce((a, n) => a + (ctx.valueOf?.(n.name) || 0) * n.qty, 0);
+      const matV = needs.reduce((a, n) => a + (input.valueOf?.(n.name) || 0) * n.qty, 0);
       if (own && g != null) sweets.push({ name: r.name, r, focus, units: u, cost: g + matV, gold: 0, max: own, own: true });
       if (g == null || r.locked === 'never') continue;
       const byMats = needs.length ? Math.min(...needs.map((n) => Math.floor((have[n.name] || 0) / n.qty))) : 48;
       if (byMats > 0) sweets.push({ name: r.name, r, focus, units: u, cost: g + matV, gold: g, max: Math.min(48, byMats), needs });
     }
     // what one extra session's worth costs the cheap way: a Stamina Tonic is 25 energy = 5 sessions at full natural focus
-    const tonic = (ctx.recipes || []).filter((r) => /\+\s*\d+\s*energy/i.test(r.effect || NT.items.shortEffect(r)) && NT.items.goldOf(r.price) != null && !(r.needs || []).length)
+    const tonic = (input.recipes || []).filter((r) => /\+\s*\d+\s*energy/i.test(r.effect || NT.items.shortEffect(r)) && NT.items.goldOf(r.price) != null && !(r.needs || []).length)
       .map((r) => ({ r, per: NT.items.goldOf(r.price) / (+String(r.effect || NT.items.shortEffect(r)).match(/(\d+)\s*energy/i)[1] / 5) }))
       .sort((a, b) => a.per - b.per)[0];
     const bench = (tonic ? tonic.per : 120) / focusMult(Fmax, pts);
@@ -636,8 +636,8 @@
     const far = ls.level != null && level != null && ls.level > level + 5;
     return { kind: 'loot', where: (ls.text || 'monster loot') + (far ? ' – too high for now, try the Marketplace' : ''), courage: null, link: far ? 'market' : 'hunting-grounds', open: !far };
   }
-  function craftTargets(ctx, { have, hunts, gathers, level, tp, hj }) {
-    const tracked = new Set(NT.items.openTracked(ctx).map((t) => t.name));
+  function craftTargets(input, { have, hunts, gathers, level, tp, hj }) {
+    const tracked = new Set(NT.items.openTracked(input).map((t) => t.name));
     const out = [];
     const build = (r, { qty = 1, why = '', icon = '🛠', label = null, gold = null, planned = false } = {}) => {
       const needs = (r.needs || []).filter((n) => !/^(Worn|Journeyman's|Artisan's|Master's) /.test(n.name));
@@ -662,10 +662,10 @@
       for (const p of B.items) { const need = Math.max(0, p.n - (have[p.name] || 0)); if (need) out.push(build(p.r, { qty: need, icon: p.kind === 'tonic' ? '⚡' : '🎯', label: 'Happy jump', why: `${p.n} for the jump, you have ${have[p.name] || 0}`, planned: true })); }
     }
     // 3. recipes you track
-    for (const t of NT.items.openTracked(ctx)) {
+    for (const t of NT.items.openTracked(input)) {
       if (out.some((c) => c.r.name === t.name)) continue;
-      const r = (ctx.recipes || []).find((x) => x.name === t.name) || { ...t };
-      out.push(build(r, { qty: NT.items.trackLeft(t, ctx), icon: '🛠', label: 'Tracked' }));
+      const r = (input.recipes || []).find((x) => x.name === t.name) || { ...t };
+      out.push(build(r, { qty: NT.items.trackLeft(t, input), icon: '🛠', label: 'Tracked' }));
     }
     return out;
   }
@@ -716,21 +716,22 @@
    * into its own copy, so one Player context can be reused across renders */
   function plan(pc) {
     const tn = NT.items.trackedNeeds(pc);
-    const ctx = { ...pc, tn, level: pc.snap?.level ?? null };
+    // the planner's input: the Player context plus what plan() derives from it (tracked needs, level)
+    const input = { ...pc, tn, level: pc.snap?.level ?? null };
     const recs = [];
     const add = (r) => recs.push(r);
     // where a monster lives: the hunting ground, its walk time, and a link that opens the map with that place marked
-    const at = (region, mon) => { const node = B.NODE?.[region]; if (!node) return {}; const m = B.travelLabel ? B.travelLabel(region, ctx) : B.TRAVEL_MIN?.[region] + ' min';
-      const here = ctx.here?.node === node;
+    const at = (region, mon) => { const node = B.NODE?.[region]; if (!node) return {}; const m = B.travelLabel ? B.travelLabel(region, input) : B.TRAVEL_MIN?.[region] + ' min';
+      const here = input.here?.node === node;
       return { link: 'hunting-grounds#nt-go=' + node + (mon ? '&nt-m=' + encodeURIComponent(mon) : ''), where: region, walk: here ? 'you’re here' : m ? `${m} from the city` : 'no travel time' }; };
-    const { snap = {}, gold, inv, now = Date.now() } = ctx;
+    const { snap = {}, gold, inv, now = Date.now() } = input;
     const level = snap.level ?? null;
     const bars = snap.bars || {};
     const bar = (k) => { const b = bars[k]; if (!b) return null; const p = NT.projectBar ? NT.projectBar(b) : { cur: b.cur }; return { cur: p.cur ?? b.cur, max: b.max, pct: b.max ? (p.cur ?? b.cur) / b.max : 0 }; };
     const have = {}; for (const it of inv?.items || []) have[it.name] = (have[it.name] || 0) + (it.qty || 0);
 
-    const hunts = huntTable(ctx);
-    const gathers = gatherTable(ctx);
+    const hunts = huntTable(input);
+    const gathers = gatherTable(input);
     const safeHunts = hunts.filter((h) => h.win >= 0.6);
     const bestGold = safeHunts[0] || null;
     const bestXp = [...safeHunts].sort((a, b) => b.xpc - a.xpc)[0] || null;
@@ -739,9 +740,9 @@
 
     /* 1. bars – use what's full (wiki: daily routine = train with energy, hunt with courage) */
     const en = bar('energy'), co = bar('courage'), fo = bar('focus'), he = bar('health');
-    const tp = trainingPlan(ctx, { have, gold, en, fo });
-    const hj = jumpPlanner(ctx, { have, gold, en, fo });
-    if (hj) hj.presets = kitPresets(ctx, { have, gold, en, fo }, hj);
+    const tp = trainingPlan(input, { have, gold, en, fo });
+    const hj = jumpPlanner(input, { have, gold, en, fo });
+    if (hj) hj.presets = kitPresets(input, { have, gold, en, fo }, hj);
     if (hj?.ready) add({ cat: 'now', icon: '🎯', title: `Happy jump ready: ${hj.best.items.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then Train max`,
       why: `Everything's in your inventory, bars are full and the booster cooldown has room. Right after a quarter hour, use exactly these counts (tonics and sweets share one cooldown, so don't press Max), then Train max – ${hj.best.sessions} sessions.${hj.elixir?.owned ? ` Then drink your Dawnbreak Elixir before the quarter hour (it keeps your extra focus) and Train max again: ${hj.elixir.sessions} more sessions.` : ''}`, link: 'inventory', score: 97 });
     if (tp?.verdict === 'jump') {
@@ -751,7 +752,7 @@
         link: 'training-hall', score: 96 });
     } else if (en && en.pct >= 0.8) add({ cat: 'now', icon: '🏋', title: `Train – energy ${en.cur}/${en.max}`, why: `Stats decide every fight and training is the only way to raise them. ${Math.floor(en.cur / 5)} sessions available (5 energy each)${fo && fo.cur > fo.max ? ' – your focus is above max, train before the next quarter hour' : ''}.`, link: 'training-hall', score: 95 - (1 - en.pct) * 30 });
     if (co && co.pct >= 0.8) {
-      const sk = ctx.goals?.skip || {};   // what you don't do is never the target
+      const sk = input.goals?.skip || {};   // what you don't do is never the target
       const g0 = sk.hunt ? null : bestGold, s0 = sk.gather ? null : bestSpot;
       const target = g0 && s0 && s0.vpc > g0.gpc ? `gather at ${s0.spot}` : g0 ? `hunt ${g0.name}` : s0 ? (sk.hunt ? `gather at ${s0.spot}` : `hunt, or gather at ${s0.spot}`) : sk.gather ? 'hunt' : sk.hunt ? 'gather' : 'hunt or gather';
       add({ cat: 'now', icon: '🔥', title: `Spend courage – ${co.cur}/${co.max}: ${target}`, why: 'Courage refills every 5 minutes; a full bar is wasted regen.', link: /gather/.test(target) ? 'gathering' : 'hunting-grounds', score: 90 - (1 - co.pct) * 30, ...(/^hunt /.test(target) && g0 ? at(g0.region) : {}) });
@@ -759,13 +760,13 @@
     if (he && he.pct < 0.4 && co && co.cur >= 5) add({ cat: 'now', icon: '❤', title: `Heal before hunting – health ${he.cur}/${he.max}`, why: 'A loss sends you to the Temple to wait. Drink a draught or wait for regen.', link: 'inventory', score: 80 });
 
     /* 2. guild missions */
-    const L = NT.missions && ctx.guild ? NT.missions.live(ctx.guild, ctx.fights, inv) : null;
+    const L = NT.missions && input.guild ? NT.missions.live(input.guild, input.fights, inv) : null;
     if (L && !L.stale) {
       if (L.ready) add({ cat: 'now', icon: '📜', title: `Hand in ${L.ready} guild mission${L.ready > 1 ? 's' : ''}`, why: `Ready now – each pays gold, XP and rank points. Handing in all of today's missions gives a Dawnbreak Elixir.`, link: 'adventurers-guild', score: 92 });
       // the last mission or two of the day come first: all 8 handed in = a Dawnbreak Elixir (a second full Train max)
       const todo = L.missions.filter((x) => !x.handed && !x.ready);
       if (todo.length && todo.length <= 2 && L.total) {
-        const m = todo[0], mp = NT.missions.plan(m, { monsters: ctx.monsters, inv });
+        const m = todo[0], mp = NT.missions.plan(m, { monsters: input.monsters, inv });
         const mon = m.kind === 'hunt' ? B.findMonster(m.target) : null, gi = m.kind === 'gather' ? B.findMaterial(m.target) : null;
         const loc = mon ? at(mon.region, m.target) : gi ? { ...at(gi.region), where: `${gi.spot} (${gi.region})`, link: 'gathering' } : { link: mp.href || 'adventurers-guild' };
         const what = m.kind === 'hunt' ? `slay ${m.need - m.liveHave} more ${m.target}` : m.kind === 'train' ? `${m.need - m.liveHave} more energy of training` : `${m.need - m.liveHave} more ${m.target}`;
@@ -821,20 +822,20 @@
       if (items.length) add({ cat: 'gather', icon: '🎯', title: `Gather ${items.join(', ')} at ${s.spot}`, why: `For your tracked recipes · ${s.skill} ${s.level} · ${s.courage} courage per gather`, link: 'gathering', score: 66 });
     }
     // skill close to the next zone
-    const skills = ctx.skills || {};
+    const skills = input.skills || {};
     for (const [name, sk] of Object.entries(skills)) {
       const next = gathers.filter((s) => s.skill === name && s.level > (sk.level || 0)).sort((a, b) => a.level - b.level)[0];
       if (!next) continue;
       const gap = next.level - sk.level;
-      const uses = [next.main, next.bonus].flatMap((m) => NT.items.usesOf(m, ctx).map((u) => u.use)).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3);
+      const uses = [next.main, next.bonus].flatMap((m) => NT.items.usesOf(m, input).map((u) => u.use)).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3);
       const needTool = !next.toolOk;
       if (gap <= 5 || uses.length) add({ cat: 'gather', icon: '📈', title: `${name} ${sk.level} → ${next.level} opens ${next.spot}`, why: `${gap} level${gap > 1 ? 's' : ''} to go: ${next.main} / ${next.bonus}${uses.length ? ` – used for ${uses.join(', ')}` : ''}${needTool ? ` · needs a better ${name} tool (see Tools)` : ''}. Merchant value ~${next.mainV}g vs ~${(gathers.find((s) => s.skill === name && s.open) || {}).mainV ?? '?'}g now.`, link: 'gathering', score: gap <= 2 ? 57 : 40 - gap });
       if (sk.condition != null && sk.condition < 25) add({ cat: 'now', icon: '🔧', title: `Repair your ${sk.tool}`, why: `Condition ${sk.condition}% – a broken tool stops ${name} until it's repaired at the Forge${level != null && level < 10 ? ' (free below level 10)' : ''}.`, link: 'shops/blacksmith?forge=tools&skill=' + name.toLowerCase(), score: 78 });
     }
 
     /* 6. tools */
-    if (ctx.catalog) {
-      const plans = NT.items.toolPlan({ catalog: ctx.catalog, skills, inv, gold, priceOf: ctx.priceOf });
+    if (input.catalog) {
+      const plans = NT.items.toolPlan({ catalog: input.catalog, skills, inv, gold, priceOf: input.priceOf });
       for (const p of plans) {
         if (!p.next) continue;
         if (p.ready) add({ cat: 'upgrade', icon: '🛠', title: `Forge ${p.next.name}`, why: `You have every material and ${NT.fmtNum(p.goldNeed)}g. Opens ${p.skill} zones ${p.next.zoneMin}–${p.next.zoneMax}${p.zoneGap ? ` (useful from ${p.skill} ${p.next.zoneMin})` : ''}.`, link: `shops/blacksmith?forge=tools&skill=${p.skill.toLowerCase()}`, score: p.zoneGap > 5 ? 45 : 72 });
@@ -847,8 +848,8 @@
       let sellG = 0, sellN = 0;
       for (const it of inv.items) {
         if (it.tradable === false || !(/materials|loot/i.test(it.category || '') || it.dropFrom)) continue;
-        const a = NT.items.advise(it, ctx);
-        if (a.sell) { sellN += a.sell; sellG += (ctx.valueOf(it.name) || 0) * a.sell; }
+        const a = NT.items.advise(it, input);
+        if (a.sell) { sellN += a.sell; sellG += (input.valueOf(it.name) || 0) * a.sell; }
       }
       if (sellG >= 100) add({ cat: 'money', icon: '🪙', title: `Sell ${sellN} spare items for ~${NT.fmtNum(sellG)}g`, why: "What merchants and buy orders pay, or a market price backed by real trades. Nothing you track, craft or need for missions – see the Materials tab's “Safe to sell”.", link: 'tierlist', score: 50 + Math.min(20, sellG / 500) });
     }
@@ -857,7 +858,7 @@
       else if (level >= 8 && gold >= 2000) add({ cat: 'money', icon: '🏦', title: 'Newcomer protection ends at level 10', why: `You're Lv ${level} carrying ${NT.fmtNum(gold)}g – get used to banking it before then.`, link: 'bank', score: 35 });
     }
     // tracked recipes ready
-    for (const t of NT.items.openTracked(ctx)) {
+    for (const t of NT.items.openTracked(input)) {
       if (!t.needs?.length) continue;
       const n = Math.min(...t.needs.map((x) => Math.floor((have[x.name] || 0) / x.qty)));
       const g0 = NT.items.goldOf(t.price) || 0;
@@ -865,7 +866,7 @@
     }
 
     /* 9. craft targets – which consumables are worth making, and where their materials come from */
-    const crafts = craftTargets(ctx, { have, hunts, gathers, level, tp, hj });
+    const crafts = craftTargets(input, { have, hunts, gathers, level, tp, hj });
     for (const c of crafts.filter((x) => x.tracked).slice(0, 2)) {
       if (c.ready) continue;   // "materials ready" is covered by tracked recipes / the craft list itself
       const m = c.missing[0];
@@ -884,7 +885,7 @@
       else if (r.icon === '🔥') r.short = 'A full bar wastes regen – it refills every 5 minutes';
       else if (r.icon === '🪙') r.short = 'Spare items nothing you track or craft needs';
     }
-    steer(recs, ctx.goals);
+    steer(recs, input.goals);
     recs.sort((a, b) => b.score - a.score);
     const nextHunt = recs.find((r) => r.icon === '🧭') || null;
     return { recs, hunts, gathers, crafts, train: tp, jump: hj, level, region: curRegion, nextRegion, nextHunt };
