@@ -68,6 +68,11 @@
   .kv span{color:#c9b894}
   .note{margin-top:8px;padding:6px 8px;border-radius:6px;background:rgba(0,0,0,.25);font-size:12.5px;color:#b9a888}
   .empty{color:#7d6f58;font-style:italic;padding:4px 0}
+  .dn{margin:0 0 10px} .dn-h{font-size:11px;font-weight:600;color:#e3b65c;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+  .dn-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:12.5px} .dn-row.hot .dn-t{color:#f0c66e}
+  .dn-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .dn-go{color:#e3c17a;text-decoration:none;border:1px solid #6b5432;border-radius:6px;padding:1px 8px;font-size:12px}
+  .dn-x{background:none;border:0;color:#7d6f58;cursor:pointer;font-size:12px;padding:2px 4px} .dn-x:hover{color:#e9dcc4} .dn-more{background:none;border:0;color:#9c8b6c;cursor:pointer;font-size:12px;padding:4px 0}
+  .w.mob .dn-x{min-width:36px;min-height:36px} .w.mob .dn-t{white-space:normal}
   .warn{color:#e0a03a}.bad{color:#e07560}.good{color:#8fd16f}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
   .stat{background:rgba(0,0,0,.22);border:1px solid #3d3020;border-radius:6px;padding:4px 7px}

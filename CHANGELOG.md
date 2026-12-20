@@ -2,6 +2,17 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.54.0
+- **Don't miss (new, in Goals › Deeds).** A short list at the top of the Deeds tab shows deed progress you would lose or easily miss, most urgent first. Press ✕ to hide one.
+  - **Weekly mission goal:** how many hand-ins are left today and the hours until the game day ends.
+  - **Archie and Daisy:** pets left today.
+  - **Upkeep:** a warning when your bank and gold won't cover your home's next upkeep, since a missed payment restarts the 14 days for the home deeds.
+  - **Guarded, Voice of the Realm, Ever Watchful:** a warning if one is lost, because its 5 Boons go with it.
+  - **The Stolen Presents:** how long the event has left.
+  - **Wanderer, Every Crown, Well Supplied:** grounds, bosses and supply kinds you haven't done yet. A Player API key makes this more exact.
+- **Hints on the game's pages.** A dot on the Hunting Grounds map marks grounds that are new for Wanderer. On the Marketplace, the sell form tells you when a sale won't count for Stallkeeper (sales must be worth 1,000g in all) and when an item is a new kind for Jack of All Wares. A buy under 1,000g warns that it won't count for Bargain Hunter.
+- **Fix: weekly mission goal.** NullTools said 4 hand-ins make a day count. Since 14 Dec you need all of the day's missions, and it now says so.
+
 ## 0.53.0
 Fixes for wrong numbers.
 - **Fix: Player API numbers in Log › Stats were added up when they shouldn't be.** *Level reached* showed 74 for a level 20 player, and *Strength › end of day* showed 34.9k for 8k strength, because NullTools added each day's value together. Levels and end-of-day stats now show the latest day. Gains, gold, XP and fights are still totals for the chosen days.
