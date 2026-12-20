@@ -2,6 +2,15 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.54.0
+The same advice wherever you look.
+- **Same "Next up" in the popup, the Items hub and the in-game window.** Each one used to gather what it knows about you in its own way, so they could suggest different things. They now all start from the same picture of you, so for the same data they show the same Next up, sell advice, deals and travel times.
+- **Your horse, Wayfarer Boon and where you are now count everywhere.** Travel times in the popup and the hub used to be on foot. They now use your horse and Wayfarer rank like the in-game window, and say *you're here* when you're already at a hunting ground.
+- **Gold-based advice no longer goes missing.** When your gold wasn't in the last inventory read, only the hub fell back to the gold from your last page. Every view does that now.
+- **Fix: the background suggested selling or flipping items you keep.** Items in the Train Planner Bank or marked ✋ Keep all could still come up as background deals or sell suggestions. They never do now, and the background doesn't spend a price check on them.
+- **Settings and boons apply right away.** Changing a setting, your Haggler or Wayfarer rank, the Bank, keep-all or your tracking list updates the in-game window's advice without a page reload. Changes to things advice doesn't use don't make it recalculate.
+- **Recipes before you've opened the shops.** Until NullTools has read the shops, the popup and the in-game window use the recipes from the wiki, like the hub already did, so boosters and the happy jump are planned from the start.
+
 ## 0.53.1
 Fixes for prices that went missing or stayed when they shouldn't.
 - **Fix: prices you just saw on the Marketplace could be lost.** When a background price check finished at the same time as you opened a Marketplace page, one of them could overwrite the other, so NullTools showed an older price or none at all. Every price NullTools learns, from your page or from the background, is now saved one after the other, so none is lost and deals are built on the latest prices.
