@@ -50,6 +50,13 @@ test('an item in the Bank or on keep-all gets no sell advice and no deal', () =>
   assert.deepStrictEqual(plain(S.NT.findDeals(pc.prices, pc).map((d) => d.p.name)), ['Oak Log']);
 });
 
+test('the Player context says which items are not for sale: on keep-all or set aside in the Bank', () => {
+  const S = fresh();
+  const pc = S.NT.playerContext.build(STOCK());
+  const names = ['Fieldstone', 'Rabbit Pelt', 'Oak Log', 'Unknown Item'];
+  assert.deepStrictEqual(names.filter((n) => pc.notForSale(n)), ['Fieldstone', 'Rabbit Pelt']);
+});
+
 // The background's deal scan: which item pages it reads after a Marketplace read, so a deal it suggests rests on real sales
 const SCAN = () => {
   const price = (id, name, extra) => [id, { id, name, shop: 100, cheapest: 50, ...extra }];

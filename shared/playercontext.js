@@ -11,7 +11,10 @@
  *
  * Advice requires it: NT.planner.plan(pc), NT.items.advise(item, pc), NT.sellPlan(p, inv, pc, qty),
  * NT.sellNow / sellUnit (p, inv, pc), NT.dealFor(p, pc), NT.findDeals(prices, pc), NT.taxRate(pc), NT.marketValue(p, pc),
- * NT.undercutFor(ask, mine, p, pc), NT_BESTIARY.travelLabel / travelMin (region, pc). */
+ * NT.undercutFor(ask, mine, p, pc), NT_BESTIARY.travelLabel / travelMin (region, pc).
+ *
+ * pc.notForSale(name) is the one place that says an item is on keep-all or set aside in the Bank: never suggested for
+ * sale, flip or deal. pc.kept[name] (keep-all) and pc.bankReserved[name] (quantity set aside) are the parts. */
 (function (g) {
   'use strict';
   const NT = g.NT, B = g.NT_BESTIARY;
@@ -50,7 +53,6 @@
       : NT.items.wikiRecipes();
 
     const pc = {
-      isPlayerContext: true,
       cfg, market, boons, snap, inv, catalog, prices, recipes,
       gold: r[K.gold]?.g ?? snap.gold ?? null,
       fights: r[K.fights] || {}, monsters: r[K.mons] || {}, skills: r[K.skills]?.skills || {},
@@ -64,6 +66,8 @@
     // what selling really brings (no inflated asks), and the best market estimate – the planner's two lookups
     pc.valueOf = (n) => NT.sellNow(priceBy[n], invBy[n], pc);
     pc.priceOf = (n) => NT.marketValue(priceBy[n], pc);
+    // an item on keep-all or set aside in the Bank is never suggested for sale, flip or deal
+    pc.notForSale = (n) => !!kept[n] || (bankReserved[n] || 0) > 0;
     return pc;
   }
 

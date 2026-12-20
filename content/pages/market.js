@@ -63,7 +63,7 @@
       const q = it.qty || 1;
       let html;
       // keep-or-sell tier (materials & loot only)
-      let tierHtml = '', routeQty = self.NT.items.keptAll(it.name, pc) ? 0 : q;   // "Keep all" chosen in NullTools: never for sale
+      let tierHtml = '', routeQty = pc.kept[it.name] ? 0 : q;   // "Keep all" chosen in NullTools: never for sale
       if (pc.cfg.mods.items !== false && self.NT.items.isMaterial(it)) {
         const a = self.NT.items.advise(it, pc); routeQty = a.sell || 0;   // only the spare part is for sale
         const [, tl, , tc] = self.NT.items.TIERS.find((t) => t[0] === a.tier);

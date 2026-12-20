@@ -71,7 +71,7 @@
       return age > 24 * 3600000 ? 3 : null;
     };
     return Object.entries(prices || {})
-      .filter(([id, p]) => p?.cheapest && p.name && !ownIds.has(id) && !pc.kept[p.name] && !pc.bankReserved[p.name])
+      .filter(([id, p]) => p?.cheapest && p.name && !ownIds.has(id) && !pc.notForSale(p.name))
       .map(([id, p]) => ({ id, p, r: rank(p) })).filter((x) => x.r != null)
       .sort((x, y) => x.r - y.r || (x.p.viewAt || 0) - (y.p.viewAt || 0)).slice(0, n)
       .map(({ id, p }) => ({ id, p }));

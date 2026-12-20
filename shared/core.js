@@ -535,7 +535,7 @@
   // pc: a Player context – an item in its Bank or on its keep-all list is never a deal
   function dealFor(p, pc) {
     if (!p || !p.cheapest) return null;
-    if (p.name && (pc.kept[p.name] || pc.bankReserved[p.name])) return null;
+    if (p.name && pc.notForSale(p.name)) return null;
     const cfg = pc.cfg;
     const ask = p.cheapest, tax = taxRate(pc), pct = Math.max(1, +(cfg.dealPct ?? 20)) / 100;
     const mer = merchantPrice(p);

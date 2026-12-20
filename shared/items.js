@@ -250,12 +250,10 @@
   }
 
   // Items › Bank: pinned for the next happy jump and "later" items are set aside – never offered for sale
-  // (the Player context sums them per item as bankReserved)
-  const bankReserved = (name, pc) => pc.bankReserved[name] || 0;
+  // (the Player context sums them per item: pc.bankReserved[name])
   const bankJump = (b, name) => (b?.jump || []).find((e) => e.name === name)?.qty || 0;
 
-  // "Keep all" the player chose for an item (nt_keepall: list of item names) – every sell advice leaves it alone
-  const keptAll = (name, pc) => !!pc.kept[name];
+  // "Keep all" the player chose for an item (nt_keepall: list of item names; pc.kept[name]) – every sell advice leaves it alone
   // the new list after switching an item on or off (the caller saves it under KEYS.keepAll)
   function toggleKeepAll(list, name, on) {
     const s = new Set(Array.isArray(list) ? list : []);
@@ -268,9 +266,9 @@
   function advise(invItem, pc) {
     const t = tierOf(invItem.name, invItem, pc);
     const r = reserveOf(invItem.name, invItem, pc);
-    const qty = invItem.qty || 0, banked = bankReserved(invItem.name, pc);
+    const qty = invItem.qty || 0, banked = pc.bankReserved[invItem.name] || 0;
     if (banked) r.why = [`${banked} set aside in your Bank`, ...r.why];
-    if (keptAll(invItem.name, pc)) return { ...t, keep: qty, sell: 0, reserve: qty, all: true, mine: true, why: ['you chose to keep all of these', ...r.why], label: 'Keep all (your choice)' };
+    if (pc.kept[invItem.name]) return { ...t, keep: qty, sell: 0, reserve: qty, all: true, mine: true, why: ['you chose to keep all of these', ...r.why], label: 'Keep all (your choice)' };
     if (t.tier === '?') return { ...t, keep: 0, sell: 0, reserve: 0, all: false, unknown: true, why: r.why, label: 'No known use – your call' };
     const sell = Math.max(0, (t.tier === 'C' ? qty : qty - r.keep) - banked);
     const label = t.tier === 'C' ? 'Safe to sell (boss trophy)' : r.all ? 'Keep all (booster)' : !sell ? `Keep all (${r.keep} useful)` : `Keep ${r.keep}, sell ${sell}`;
@@ -525,5 +523,5 @@
     return out;
   }
 
-  NT.items = { keptAll, toggleKeepAll, bankReserved, bankJump, explain, ownedOf, trackLeft, isObtained, openTracked, trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, trackedNeeds, farmList, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, MEALS, isTrophy, TIERS, usesFor, wikiRecipes, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial };
+  NT.items = { toggleKeepAll, bankJump, explain, ownedOf, trackLeft, isObtained, openTracked, trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, trackedNeeds, farmList, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, MEALS, isTrophy, TIERS, usesFor, wikiRecipes, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial };
 })(typeof self !== 'undefined' ? self : this);

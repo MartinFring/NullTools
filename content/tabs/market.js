@@ -20,7 +20,7 @@
       mer += (pi.mer || 0) * q; real += pi.plan(q).total;
       if (it.equipped) continue;
       // only the spare part of a material is for sale (the keep-or-sell advice); other items count whole
-      const spare = NT.items.keptAll(it.name, pc) ? 0 : pc.cfg.mods.items !== false && NT.items.isMaterial(it) ? NT.items.advise(it, pc).sell || 0 : q;
+      const spare = pc.kept[it.name] ? 0 : pc.cfg.mods.items !== false && NT.items.isMaterial(it) ? NT.items.advise(it, pc).sell || 0 : q;
       if (!spare) continue;
       const pl = pi.plan(spare);
       if (pl.listQty || pl.orderQty) worth.push({ it, pl, gain: Math.round(pl.total - (pl.mer || 0) * spare) });
