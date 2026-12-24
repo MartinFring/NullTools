@@ -2,6 +2,15 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.57.1
+Checked against the live game pages.
+- **Training gains fill themselves in.** The Training Hall shows what a session should give. NullTools now reads that, so the planner, happy jumps and the training calculator show real stats without calibrating by hand. The calibration fields are gone.
+- **The focus bonus is exact** at any amount of focus, also between and above the wiki's steps.
+- **A Train max is rounded up once**, like the game does. The calculator used to round every session up and showed a little too much.
+- **Travel times count the seconds.** "6 min 48s" was read as 6 minutes, so journeys looked shorter than they are.
+- **Fight log places** no longer carry "9h 37m ago" along in lists and exports. Fights already saved are cleaned up.
+- **Archie and Daisy:** the reminder also hides when the game says today's pets are done, for example after petting on your phone.
+
 ## 0.57.0
 Every number NullTools works out was checked against the wiki and the game's own pages. These were off:
 - **Your Bank counts.** The game pays with the gold you carry first, then your Bank. "You can afford it", happy jump kits, tools, tracked recipes and your savings goal now count both. "Bank your gold" still looks only at what you carry. NullTools sees your Bank when you open it, and stops counting it after a week.

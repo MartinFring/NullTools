@@ -634,7 +634,7 @@ function renderPlanner() {
   const trainBuys = (P.crafts || []).filter((c) => c.planned), otherBuys = (P.crafts || []).filter((c) => !c.planned);
   if (P.train || P.jump) {
     const tx = P.train ? NT.planner.trainHtml(P.train, { esc, fmt: fmtNum, href: abs('training-hall'), calcAttr: 'data-view="calc"' }) : { html: '', info: '' };
-    const jx = P.jump ? NT.planner.jumpHtml(P.jump, { esc, fmt: fmtNum, calcAttr: 'data-view="calc"' }) : { html: '', info: '' };
+    const jx = P.jump ? NT.planner.jumpHtml(P.jump, { esc, fmt: fmtNum }) : { html: '', info: '' };
     const info = [tx.info, jx.info].filter(Boolean).join('<hr>');
     h += `<section class="shop ptrain" data-cat="now"><h3><span>🏋 Training</span>${info ? NT.planner.infoHtml(info) : ''}</h3><div class="tpw">`;
     if (tx.html) h += `<div class="tsub">With the energy you have now</div>${tx.html}`;
@@ -733,7 +733,7 @@ function calcMine() {
   return { en: bar('energy'), fo: bar('focus'), prog: tr.prog || 1, disc: data[KEYS.boons]?.ranks?.discipline || 0 };
 }
 function calcState() {
-  if (!calc) { const m = calcMine(); calc = { emax: m.en?.max || 100, focus: m.fo?.cur || 100, per: 2.5, prog: m.prog, disc: m.disc, sweets: {}, calGain: '', calFocus: m.fo?.max || 100 }; }
+  if (!calc) { const m = calcMine(); calc = { emax: m.en?.max || 100, focus: m.fo?.cur || 100, per: 2.5, prog: m.prog, disc: m.disc, sweets: {} }; }
   // 0.56: "Energy to train" became your natural max energy; tonics in the booster list add the rest
   if (calc.emax == null) calc.emax = calcMine().en?.max || calc.energy || 100;
   // 0.56.2: a Dawnbreak Elixir after Train max, like the happy jump counts it – on when you own one
@@ -742,10 +742,6 @@ function calcState() {
 }
 const calcSave = () => {
   try { localStorage.setItem('nt_calc', JSON.stringify(calc)); } catch (e) {}
-  // share the calibration with the planner (window, popup, hub) so it can show real stats
-  const b = calc.calGain ? NT.planner.calibrate(+calc.calGain, +calc.calFocus || 0, +calc.prog, +calc.disc, pc.focusPts) : null;
-  // planner units already include programme × Boon, so store the per-unit stat
-  chrome.storage.local.set({ [KEYS.cal]: b ? { base: b, at: Date.now(), gain: +calc.calGain, focus: +calc.calFocus, prog: +calc.prog } : null });
 };
 // boosters for a training session: tonics (+energy, up to 1,000) and sweets (+focus, no cap), from the shops or the wiki
 function boosterList() {
@@ -768,9 +764,7 @@ function renderCalc() {
     <label for="calc-disc">Discipline Boon rank <small>(+0.5% per rank)</small></label><div class="cr">${num('disc', C.disc, 'min="0" max="10"')}</div>
     <label>Boosters right before training <small>(energy to train = max energy + tonics)</small></label><div class="csw">${bl.length ? grp('energy', 'Tonics · energy, up to 1,000') + grp('focus', 'Sweets · focus, fades at the next quarter hour') : '<div class="muted small">Open the Apothecary and The Honeycomb once so NullTools knows the tonics and sweets.</div>'}</div>
     <label class="celx"><input type="checkbox" data-c="elx" ${C.elx ? 'checked' : ''}> Dawnbreak Elixir after Train max <small>(energy back to max, focus above max kept: train again straight away${(haveMap()['Dawnbreak Elixir'] || 0) > 0 ? ' · you have one' : ''})</small></label>
-    <label>Calibrate with a real session <small>(optional – turns sessions into real stats)</small></label>
-    <div class="cr cal">One session gave + ${num('calGain', C.calGain, 'min="0" step="1" placeholder="e.g. 3" aria-label="Stat gain from one session"')} at focus ${num('calFocus', C.calFocus, 'min="0" aria-label="Focus at that session"')}</div>
-    <div class="muted small">Train 1 session at the Training Hall and note the gain and your focus. Uses the programme above.</div>
+    <div class="muted small">${pc.cal?.gain ? `One session gave about ${pc.cal.gain.toFixed(1)} stats at ${fmtNum(pc.cal.focus)} focus (from your Training Hall).` : 'Open the Training Hall with at least 5 energy to see real stats here.'}</div>
     <div class="cr" style="margin-top:8px"><button data-cmine>Use my numbers</button><button data-creset>Clear boosters</button></div>
   </div><div class="cout" id="cout">${calcOut()}</div></div>`;
   return h;
@@ -781,8 +775,8 @@ function calcOut() {
   for (const x of bl) { const n = +C.sweets[x.r.name] || 0; if (x.k === 'energy') addE += n * x.amt; else addF += n * x.amt; gold += n * x.gold; cd += n * x.cd; }
   const emax = Math.max(0, +C.emax || 0), energy = Math.max(emax, Math.min(1000, emax + addE)), lostE = emax + addE - energy, add = addF;
   const used = addE || addF;
-  const base = C.calGain ? P.calibrate(+C.calGain, +C.calFocus || 0, +C.prog, +C.disc, pc.focusPts) : null;
-  const args = { perSession: +C.per, prog: +C.prog, discipline: +C.disc, base, pts: pc.focusPts };
+  const base = pc.cal?.base || null;
+  const args = { perSession: +C.per, prog: +C.prog, discipline: +C.disc, base };
   // the Elixir round: energy back to your natural max, focus = max focus or what is left above it
   const fmax = Math.max(+C.focus || 0, calcMine().fo?.max || 0), jx = { emax, fmax, elixir: !!C.elx };
   const AJ = P.calcJump(args, { ...jx, energy: emax, focus: +C.focus }), BJ = P.calcJump(args, { ...jx, energy, focus: +C.focus + add });
@@ -821,12 +815,12 @@ function calcOut() {
     ${A.rows.length ? `<polyline points="${pts(A)}" class="pb"/>` : ''}${used && B.rows.length ? `<polyline points="${pts(B)}" class="pa"/>` : ''}<text x="${W - 2}" y="${H + 14}" class="gt" text-anchor="end">session ${B.n}</text></svg></div>`;
   // per-session table
   const pick = B.rows.filter((r, i) => i < 3 || r.i % Math.max(1, Math.ceil(B.n / 12)) === 0 || i === B.n - 1);
-  h += `<details class="cdet"><summary>Session by session</summary><table class="ct2"><tr><th>Session</th><th>Focus</th><th>Multiplier</th><th>${base ? 'Stats' : 'Worth'}</th>${used ? '<th>Without boosters</th>' : ''}</tr>${pick.map((r) => { const a = A.rows[r.i - 1]; return `<tr><td>${r.i}</td><td>${fmtNum(Math.round(r.focus))}</td><td>×${r2(r.mult)}</td><td>${base ? r.stats : r2(r.units)}</td>${used ? `<td>${a ? `×${r2(a.mult)} · ${base ? a.stats : r2(a.units)}` : '–'}</td>` : ''}</tr>`; }).join('')}</table></details>`;
+  h += `<details class="cdet"><summary>Session by session</summary><table class="ct2"><tr><th>Session</th><th>Focus</th><th>Multiplier</th><th>${base ? 'Stats' : 'Worth'}</th>${used ? '<th>Without boosters</th>' : ''}</tr>${pick.map((r) => { const a = A.rows[r.i - 1]; return `<tr><td>${r.i}</td><td>${fmtNum(Math.round(r.focus))}</td><td>×${r2(r.mult)}</td><td>${base ? r1(r.stats) : r2(r.units)}</td>${used ? `<td>${a ? `×${r2(a.mult)} · ${base ? r1(a.stats) : r2(a.units)}` : '–'}</td>` : ''}</tr>`; }).join('')}</table></details>`;
   h += `<details class="cdet"><summary>How it's calculated</summary><div class="cnote">
     Energy to train is your natural max energy plus the tonics (energy stops at 1,000). Each session costs 5 energy and uses ${C.per} focus (the wiki says 2–3). Its gain is multiplied by your focus at that moment – wiki table:
-    ${NT.planner.FOCUS_PTS.map(([f, x]) => `${fmtNum(f)} → ×${x.toFixed(2)}`).join(' · ')}. Between these points the calculator draws a straight line (the wiki gives no values in between; the game's own “×1.31” at 88 focus matches).
+    ${[0, 100, 250, 500, 1000, 2000, 3000].map((f) => `${fmtNum(f)} → ×${NT.focusMult(f).toFixed(2)}`).join(' · ')}. In between, the calculator follows the curve through all of them, which also gives the ×1.80 the Training Hall shows at 395 focus.
     With the Dawnbreak Elixir ticked, a second Train max follows: the Elixir fills energy to your natural max and keeps the focus that is above max, so leftover focus from sweets trains again – the happy jump planner counts it the same way.
-    Programme and Discipline Boon (0.5% per rank) multiply on top. The wiki doesn't publish the base gain, so without calibration results are in “sessions at ×1” (one session at ×1.00 focus). With calibration each session's gain is rounded up to a whole stat, like the game does – at low stats that rounding makes every session count for at least 1.</div></details>`;
+    Programme and Discipline Boon (0.5% per rank) multiply on top. What one session is worth comes from the Training Hall's own estimate under the Train buttons, your level included. Until NullTools has read it (it needs at least 5 energy), results are in “sessions at ×1” (one session at ×1.00 focus). Real gains swing up to 15% either way per session.</div></details>`;
   return h;
 }
 

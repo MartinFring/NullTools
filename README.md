@@ -45,7 +45,7 @@ A full-page companion (opened from the Library button in the window's rail): pla
     <td align="center" width="50%"><img src="docs/images/library-market.webp" alt="Market prices"><br><b>Market prices</b><br><sub>What your items sell for and how fast, grouped by kind, plus a list of items with no known use yet</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><img src="docs/images/library-calc.webp" alt="Training calculator"><br><b>Training calculator</b><br><sub>Check a focus jump session by session, calibrated to your own gains</sub></td>
+    <td align="center" width="50%"><img src="docs/images/library-calc.webp" alt="Training calculator"><br><b>Training calculator</b><br><sub>Check a focus jump session by session, with the gains your own Training Hall shows</sub></td>
     <td align="center" width="50%"><img src="docs/images/library-tools.webp" alt="Tool upgrades"><br><b>Tools</b><br><sub>Every gathering tool upgrade: what you have, what's missing and where to get it</sub></td>
   </tr>
 </table>

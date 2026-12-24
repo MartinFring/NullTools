@@ -137,8 +137,8 @@
     if (hereNode === 'city') {
       const B = self.NT_BESTIARY, shown = {};
       for (const node of Object.values(B.NODE)) {
-        for (const el of document.querySelectorAll(`[data-open-node="${node}"], .map-node[data-node="${node}"]`)) {
-          const m = (el.textContent || '').match(/(\d+)\s*min/i); if (m) { shown[node] = +m[1]; break; }
+        for (const el of document.querySelectorAll(`.map-card[data-card="${node}"], [data-open-node="${node}"], .map-node[data-node="${node}"]`)) {
+          const min = B.minutesIn(el.textContent); if (min) { shown[node] = min; break; }
         }
       }
       const f = B.travelFactor(shown);
@@ -155,7 +155,7 @@
     const mark = () => {
       // you're already there: mark the monster's card; otherwise the place on the map and in the list
       const card = mon && [...document.querySelectorAll('.monster')].find((c) => (c.querySelector('h3')?.textContent || '').trim().startsWith(mon));
-      const els = card ? [card] : [...document.querySelectorAll(`[data-open-node="${node}"], .map-node[data-node="${node}"]`)];
+      const els = card ? [card] : [...document.querySelectorAll(`.map-card[data-card="${node}"], [data-open-node="${node}"], .map-node[data-node="${node}"]`)];
       if (!els.length) return false;
       for (const el of els) { el.style.outline = '3px solid #e3b65c'; el.style.outlineOffset = '3px'; el.style.borderRadius = el.style.borderRadius || '8px'; }
       els[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); return true;
@@ -174,7 +174,7 @@
     if (/^\/gathering/.test(path)) { const sk = self.NT.parseGathering(html); if (sk) save(KEYS.skills, sk); }
     if (/^\/bank/.test(path)) { const b = self.NT.deedNudges.parseBank(html); if (b != null) save('nt_bankgold', { g: b, at: Date.now(), src: 'page' }); }
     if (/^\/boons/.test(path)) { const bo = self.NT.parseBoons(html); if (bo) save(KEYS.boons, bo); }
-    if (/^\/training-hall/.test(path)) { const tr = self.NT.parseTraining(html); if (tr) { save(KEYS.train, tr); if (tr.focus > 0 && tr.focusMult) save(KEYS.focusPts, { ...load(KEYS.focusPts, {}), [tr.focus]: tr.focusMult }); } }
+    if (/^\/training-hall/.test(path)) { const tr = self.NT.parseTraining(html); if (tr) { save(KEYS.train, tr); const cal = self.NT.calFromTraining(tr); if (cal) save(KEYS.cal, cal); } }
   });
   if (C.cfg.mods.items !== false) { safe(shopPage); safe(gatheringPage); }
   safe(lodgingsPage);

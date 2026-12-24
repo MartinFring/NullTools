@@ -44,7 +44,7 @@
   function trainCtx() {
     const t = NT.now(), snap = C.snap || load(KEYS.snap) || {}, bars = snap.bars || {};
     const pb = (k) => (bars[k] ? { ...projectBar(bars[k], t), max: bars[k].max } : null);
-    const boons = load(KEYS.boons)?.ranks || {}, tr = load(KEYS.train) || {}, cal = load(KEYS.cal);
+    const boons = load(KEYS.boons)?.ranks || {}, tr = load(KEYS.train) || {}, cal = C.pc().cal;
     const prog = tr.prog || 1, disc = boons.discipline || 0;
     return { t, bars, E: pb('energy'), Cg: pb('courage'), F: pb('focus'), prog, disc, iron: boons.ironstomach || 0,
       statPer: cal?.base ? cal.base * prog * (1 + 0.005 * disc) : null,
@@ -64,7 +64,7 @@
    * 3 What you get (bars after the kit, sessions, one status line) → Start jump. The order is automatic. */
   function todayStrip(X) {
     if (!X.E) return '<div class="note">Open any game page once so NullTools can read your bars.</div>';
-    const n = Math.floor(X.E.cur / 5), m = X.F ? NT.planner.focusMult(X.F.cur, C.pc().focusPts) : 1;
+    const n = Math.floor(X.E.cur / 5), m = X.F ? NT.focusMult(X.F.cur) : 1;
     const chip = (t, title) => `<span class="tp-chip" title="${esc(title)}">${t}</span>`;
     return `<div class="tp-today">${chip(`⚡ <b>${fmtNum(X.E.cur)}</b>/${fmtNum(X.E.max)}`, X.E.cur >= X.E.max ? 'Energy is full' : `Energy full at ${hhmm(X.E.fullAt)}`)}
       ${X.F ? chip(`🕯 <b>${fmtNum(Math.round(X.F.cur))}</b>/${fmtNum(X.F.max)} ×${m.toFixed(2)}`, 'Focus and its bonus to training gains') : ''}
@@ -115,7 +115,7 @@
     const full = C.ui.bkFrom === 'full' || !X.E;
     const start = full ? {} : { energy: X.E.cur, courage: X.Cg?.cur, focus: X.F?.cur };
     const max = { energy: X.E?.max || 100, courage: X.Cg?.max || 50, focus: X.F?.max || 100 };
-    const R = NT.planner.kitAfter({ items, start, max, prog: X.prog, discipline: X.disc, statPer: X.statPer, energyDay: NT.barPerDay(X.bars.energy), pts: C.pc().focusPts });
+    const R = NT.planner.kitAfter({ items, start, max, prog: X.prog, discipline: X.disc, statPer: X.statPer, energyDay: NT.barPerDay(X.bars.energy) });
     const cd = (n) => { const it = cat[n]; return it ? NT.items.cooldownMin(it.stats) || 0 : 0; };
     const mins = items.flatMap((x) => Array(Math.min(x.qty, 200)).fill(cd(x.name))).filter(Boolean);
     const kitMin = mins.reduce((a, b) => a + b, 0) - (mins.length ? Math.min(...mins) : 0);

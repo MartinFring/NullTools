@@ -44,7 +44,7 @@ test('the Dawnbreak Elixir gives a second Train max and keeps extra focus', () =
   assert.equal(R.round2.focus, 1100 - 20 * 2.5);
   assert.equal(R.sessions, 40);
 });
-test('stats when the training calculator is calibrated', () => {
+test('stats when NullTools knows what a session gives', () => {
   const R = P.kitAfter({ max, items: [{ name: 'Stamina Tonic', qty: 4, energy: 25 }], prog: 1.25, statPer: 10 * 1.25 });
   assert.ok(R.stats > 0);
   const plain = P.calcTraining({ energy: 200, focus: 100, prog: 1.25 });

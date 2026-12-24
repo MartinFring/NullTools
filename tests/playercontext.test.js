@@ -93,7 +93,7 @@ test('a key outside the key list leaves the Player context as it was; every key 
   const changed = {
     nt_cfg: { haggler: 4 }, nt_boons: { ranks: { haggler: 2 } }, nt_prices: {}, nt_inventory: { items: [] },
     nt_shops: { at: 7, items: { 9: { id: 9, name: 'Honey Cake', needs: [], stats: [], price: '50g', desc: '+100 focus' } } },
-    nt_bank: null, nt_keepall: [], nt_tracked: { x: { name: 'Honey Cake', qty: 1, needs: [] } }, nt_focus_pts: { 150: 1.5 },
+    nt_bank: null, nt_keepall: [], nt_tracked: { x: { name: 'Honey Cake', qty: 1, needs: [] } },
     nt_snap: { level: 21, bars: {} }, nt_fights: { 1: { id: 1, monster: 'Owlbear', won: true } }, nt_monsters: {}, nt_gold: { g: 9 },
     nt_skills: { skills: { Mining: { level: 3 } } }, nt_guild: { at: 1 }, nt_train: { prog: 1.25 }, nt_cal: { base: 2 },
     nt_goals: { prio: ['gold'] }, nt_travel: { f: 0.5 }, nt_here: { node: 'wildwood' }, nt_bankgold: { g: 500, at: 1796479200000 },
@@ -107,9 +107,6 @@ test('the shared scripts keep no advice state: there is nothing to prime, so no 
   const gone = { NT: [S.NT, ['setMarketOpts', 'MKT']], items: [I, ['useCatalog', 'USES', 'setBank', 'setKeepAll', 'setTracked', 'setHave', 'TRACKED']],
     NT_BESTIARY: [B, ['setTravel']], planner: [P, ['setFocusPoints']] };
   for (const [where, [mod, names]] of Object.entries(gone)) for (const n of names) assert.ok(!(n in mod), `${where}.${n} is gone`);
-  // advice needs nothing but its input: without seen points the focus multiplier is the wiki table's
-  assert.equal(P.focusMult(150).toFixed(3), '1.443');   // 1.35 + 50/150 × 0.28
-  assert.equal(P.focusMult(150, S.NT.playerContext.build({ nt_focus_pts: { 150: 2.9 } }).focusPts), 2.9);
 });
 
 test('the Haggler rank counts from the setting or the Boons page, whichever is higher, in tax and sell advice', () => {

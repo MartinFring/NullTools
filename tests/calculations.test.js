@@ -159,3 +159,51 @@ test('the tables work without a price lookup (every object inherits a valueOf th
   assert.equal(P.huntTable({ fights, monsters: { 'Field Rat': { courage: 5, win: 1, gMin: 10, gMax: 10, xp: 1 } } })[0].lootFight, 0);
   assert.ok(P.gatherTable({})[0].vpc > 0);
 });
+
+/* ---------- read from the live game pages (24 Dec 2026) ---------- */
+// the real Training Hall at level 22: 395 focus, Battlefield Conditioning 3.5×, 15 energy; the page says "≈ +24"
+const HALL = (est) => `<a data-bar="focus" data-label="Focus" data-cur="395" data-max="465"></a>
+  <div class="gym-meta"><div><b class="focus-mult">×1.80</b><span>Focus</span></div><div><b>3.5×</b><span>gains</span></div></div>
+  <section class="card amount-picker" data-train-est="${est.replace(/"/g, '&quot;')}"></section>
+  <div class="train-est small" data-train-mult="1.0251" data-train-stat="Strength">≈ <b>+24</b> Strength</div>`;
+const EST = '{"m":[0,7.685,15.361,23.024],"s":[0,59.054,117.976,176.698],"w":0.0866}';
+test('the focus curve matches every value in the wiki table and the Training Hall', () => {
+  for (const [f, x] of [[0, 1], [100, 1.35], [250, 1.63], [500, 1.9], [1000, 2.2], [2000, 2.52], [3000, 2.72], [395, 1.8]]) assert.equal(NT.focusMult(f).toFixed(2), x.toFixed(2), `focus ${f}`);
+  assert.equal(P.focusMult(-5), 1);
+});
+test('the Training Hall tells NullTools what a session gives, so nobody has to calibrate', () => {
+  const t = NT.parseTraining(HALL(EST));
+  near(t.gain, 7.685 * 1.0251, 0.0001);
+  const base = NT.calBase(NT.calFromTraining(t), 1);
+  // worked back to a whole Train max it must say what the game says: 23.6, shown as 24
+  const R = P.calcTraining({ energy: 15, focus: 395, prog: 3.5, discipline: 1, base });
+  assert.equal(R.stats, 24);
+  near(R.rows.reduce((a, r) => a + r.stats, 0), 23.024 * 1.0251, 0.001);
+});
+test('no energy, or an older page: no gain is read and what was known stays', () => {
+  assert.equal(NT.calFromTraining(NT.parseTraining(HALL('{"m":[0],"s":[0],"w":0.0866}'))), null);
+  assert.equal(NT.calFromTraining(NT.parseTraining(HALL('null'))), null);
+  assert.equal(NT.calFromTraining(null), null);
+});
+test('Discipline read after the Training Hall is not counted twice', () => {
+  const pc = build({ nt_cal: NT.calFromTraining(NT.parseTraining(HALL(EST))), nt_boons: { ranks: { discipline: 10 } } });
+  near(pc.cal.base * 1.05 * 3.5 * NT.focusMult(395), 7.685 * 1.0251, 0.0001);
+});
+test('a Train max is rounded up once, not once per session', () => {
+  assert.equal(P.calcTraining({ energy: 500, focus: 0, prog: 1, base: 1.1 }).stats, 110);
+});
+test('the fight log place is only the place, not how long ago', () => {
+  const row = `<table class="table fight-table"><tr><td><img src="a.png" title="Dryad Warden"> Dryad Warden<div class="muted small">Whispering Wildwood<span class="show-sm"> · 9h 37m ago</span></div></td>
+    <td>Won</td><td>1,454g · 58 XP</td><td title="24 Dec 2026, 13:19">9h 37m ago</td><td><a href="fight?b=1">Report</a></td></tr></table>`;
+  assert.equal(NT.parseFightLog(row).rows[0].region, 'Whispering Wildwood');
+  const old = { 1: { id: '1', region: 'Whispering Wildwood · 9h 37m ago', gold: 5, items: [] } };
+  NT.repairFights(old); assert.equal(old[1].region, 'Whispering Wildwood');
+});
+test('journey times count the seconds: 6 min 48s is 15% quicker than 8 min, not 25%', () => {
+  const B = S.NT_BESTIARY;
+  assert.equal(B.minutesIn('Travel · 6 min 48s'), 6.8);
+  assert.equal(B.minutesIn('Travel · 17 min'), 17);
+  assert.equal(B.minutesIn('Walk out · no travel time'), null);
+  const shown = { wildwood: B.minutesIn('6 min 48s'), coast: B.minutesIn('10 min 12s') };
+  assert.equal(B.travelFactor(shown), 0.85);
+});

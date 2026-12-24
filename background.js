@@ -209,7 +209,7 @@ async function syncTraining(force) {
   if (!force && cur && Date.now() - cur.at < 60 * 60000) return;
   try {
     const t = NT.parseTraining(await getPage('training-hall'));
-    if (t) { const pts = (await get(KEYS.focusPts))[KEYS.focusPts] || {}; if (t.focus > 0 && t.focusMult) pts[t.focus] = t.focusMult; await set({ [KEYS.train]: t, [KEYS.focusPts]: pts }); }
+    if (t) { const cal = NT.calFromTraining(t); await set({ [KEYS.train]: t, ...(cal ? { [KEYS.cal]: cal } : {}) }); }
   }
   catch (e) { console.warn('[NullTools] training sync failed', e); }
 }

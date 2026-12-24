@@ -117,11 +117,15 @@
     return Math.round(v - ((m[2].toLowerCase() === 'k' ? 1e3 : 1e6) / 10 ** (m[1] || '').length) / 2);
   }
 
+  // on phones the fight log adds the age to the place: "Whispering Wildwood · 9h 37m ago"
+  const placeOnly = (s) => (typeof s === 'string' ? s.replace(/\s*·[^·]*\bago\s*$/i, '') : s);
   /* Fights stored before 0.49 read "11.7k g" as a loot item (the game shortened big gold amounts on 13 Dec 2026).
    * Moves those back into gold / XP. Returns true if it changed anything. */
   function repairFight(f) {
     if (!f || !Array.isArray(f.items)) return false;
     let changed = false;
+    const place = placeOnly(f.region);
+    if (place !== f.region) { f.region = place; changed = true; }
     f.items = f.items.filter((it) => {
       const m = String(it.name || '').trim().match(/^([\d,.]+\s*[km]?)\s*(g|XP)?$/i);
       if (!m || !/\d/.test(m[1])) return true;
@@ -144,7 +148,7 @@
       const tds = [...tr.matchAll(/<td([^>]*)>([\s\S]*?)<\/td>/g)];
       const id = (tr.match(/fight\?b=(\d+)/) || [])[1];
       if (tds.length < 4 || !id) continue;
-      const region = stripTags((tds[0][2].match(/<div[^>]*>([\s\S]*?)<\/div>/) || [])[1] || '');
+      const region = placeOnly(stripTags((tds[0][2].match(/<div[^>]*>([\s\S]*?)<\/div>/) || [])[1] || ''));
       const boss = /class="tag[^"]*"[^>]*>\s*Boss\s*</.test(tds[0][2]);
       const monster = stripTags(tds[0][2].replace(/<div[\s\S]*?<\/div>/, '').replace(/<span class="tag[\s\S]*?<\/span>/g, ''));
       const img = tds[0][2].match(/<img[^>]*src="([^"]+)"[^>]*title="([^"]+)"/) || tds[0][2].match(/<img[^>]*title="([^"]+)"[^>]*src="([^"]+)"/);
@@ -485,10 +489,20 @@
       const r = new RegExp('<h3>\\s*' + st + '\\s*</h3>\\s*<div class="stat-value"[^>]*>\\s*([\\d,]+)');
       if ((m = html.match(r))) out.stats[st] = num(m[1]);
     }
+    // what one session gives right now, every bonus counted: the game's own estimate (data-train-est m[1] × data-train-mult)
+    const est = decode((html.match(/data-train-est="([^"]*)"/) || [])[1] || ''), one = +(est.match(/"m":\[[^,\]]+,([\d.]+)/) || [])[1];
+    if (one > 0) out.gain = one * (+(html.match(/data-train-mult="([\d.]+)"/) || [])[1] || 1);
     out.total = Object.values(out.stats).reduce((a, b) => a + b, 0) || null;
     if ((m = html.match(/data-bar="focus"[^>]*data-cur="(\d+)"/))) out.focus = +m[1];
     return out.prog ? out : null;
   }
+  /* What focus does to a session's gain. This curve gives every value in the wiki's table (0 to 3,000 focus) and the
+   * Training Hall's own ×1.80 at 395 focus (checked 24 Dec 2026). */
+  const focusMult = (f) => (f > 0 ? 1 + 0.5 * Math.log(1 + f / 100) : 1);
+  // what the Training Hall said a session gives (nt_cal); null without energy, so the last known gain stays
+  const calFromTraining = (t) => (t?.gain > 0 && t.focus >= 0 && t.prog ? { gain: t.gain, focus: t.focus, prog: t.prog, at: t.at } : null);
+  // stats per session at ×1 focus, before programme and Discipline. Worked out when needed: the Boons page may be read later.
+  const calBase = (cal, discipline = 0) => (cal?.gain > 0 && cal.prog ? cal.gain / (focusMult(cal.focus) * cal.prog * (1 + 0.005 * discipline)) : cal?.base || null);
   // what selling an item really brings: merchants and buy orders are certain, a market price only counts
   // when there are enough real trades and it isn't flagged as inflated
   function sellNow(p, inv, pc) { return Math.max(0, Math.floor(sellPlan(p, inv, pc, 1).each)); }
@@ -803,13 +817,13 @@
     cfg: 'nt_cfg', snap: 'nt_snap', ui: 'nt_ui', fights: 'nt_fights', mons: 'nt_monsters',
     missions: 'nt_missions', icons: 'nt_icons', lastSync: 'nt_lastsync',
     prices: 'nt_prices', inventory: 'nt_inventory', fullImport: 'nt_fullimport', syncStatus: 'nt_syncstatus',
-    marketAt: 'nt_market_at', guild: 'nt_guild', shops: 'nt_shops', skills: 'nt_skills', gold: 'nt_gold', tracked: 'nt_tracked', train: 'nt_train', cal: 'nt_cal', focusPts: 'nt_focus_pts', boons: 'nt_boons', goals: 'nt_goals', home: 'nt_home', keepAll: 'nt_keepall',
+    marketAt: 'nt_market_at', guild: 'nt_guild', shops: 'nt_shops', skills: 'nt_skills', gold: 'nt_gold', tracked: 'nt_tracked', train: 'nt_train', cal: 'nt_cal', boons: 'nt_boons', goals: 'nt_goals', home: 'nt_home', keepAll: 'nt_keepall',
   };
 
   g.NT = {
     ORIGIN, DEFAULT_CFG, KEYS,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
-    exactGold, askPrice, barPerDay, SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, viewReadCandidates, viewBackedOff, mergeMarketView, VERDICTS, parseGold, shopOf, parseGuild, parseFightLog, repairFight, repairFights, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice, undercutFor,
+    exactGold, askPrice, barPerDay, SHOP_PAGES, parseShop, parseTraining, focusMult, calFromTraining, calBase, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, viewReadCandidates, viewBackedOff, mergeMarketView, VERDICTS, parseGold, shopOf, parseGuild, parseFightLog, repairFight, repairFights, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice, undercutFor,
     fmtDur, clock, esc, fmtNum, fmtGold, abs, slug, num, decode, stripTags, textOf, now,
   };
 })(typeof self !== 'undefined' ? self : this);

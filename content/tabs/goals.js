@@ -16,7 +16,7 @@
     const pc = C.pc(), P = C.plannerNow(), snap = C.snap || load(KEYS.snap) || {}, bars = snap.bars || {}, G = self.NT.goals;
     const home = load(KEYS.home), train = load(KEYS.train), jb = P.jump?.cur || P.jump?.best;
     const stat = G.statOptions({ maxFocus: home?.maxFocus || bars.focus?.max, home: home?.name, prog: train?.prog || 1, energyMax: bars.energy?.max,
-      energyDay: G.perDay(bars.energy), jump: jb ? { extra: jb.extra, cost: jb.cost } : null, gold: pc.funds, pts: pc.focusPts });
+      energyDay: G.perDay(bars.energy), jump: jb ? { extra: jb.extra, cost: jb.cost } : null, gold: pc.funds });
     return { level: snap.level, xp: snap.xp, bars, gold: pc.funds, hunts: P.hunts, region: P.region, nextRegion: P.nextRegion, stat, home, train, pc };
   }
 

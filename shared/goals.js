@@ -33,13 +33,12 @@
 
   /* Where gold buys the most training: the next training programme, a better home, or a happy jump every day.
    * Everything is in "sessions' worth" per day: one training session at ×1 focus and your current programme = 1.
-   * in: { maxFocus, home (name), prog (×), energyMax, energyDay, jump (planner's best kit: { extra, cost }), gold,
-   *       pts (the Player context's focus points; without it the wiki table alone) }
+   * in: { maxFocus, home (name), prog (×), energyMax, energyDay, jump (planner's best kit: { extra, cost }), gold }
    * Assumes you train all your energy each day at full natural focus. */
   function statOptions(c) {
     const P = NT.planner; if (!P || !c.maxFocus) return null;
     const k = c.prog || 1, Emax = c.energyMax || 100, sessDay = (c.energyDay || 480) / 5;
-    const pts = c.pts || undefined, avg = (F) => { const t = P.trainGain(Emax, F, pts); return t.n ? t.g / t.n : P.focusMult(F, pts); };
+    const avg = (F) => { const t = P.trainGain(Emax, F); return t.n ? t.g / t.n : P.focusMult(F); };
     const base = sessDay * avg(c.maxFocus) * k;
     const opts = [];
     // the next programme: same focus, bigger multiplier, paid once

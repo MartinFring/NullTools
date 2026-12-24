@@ -120,30 +120,7 @@
    * to 1,000 and that never fades. Sweets and tonics share the 24 h booster cooldown.
    * Same idea as a happy jump in Torn: save a big pile of energy, push focus high, train it all at once.
    * Gains are counted in "sessions' worth" at ×1.00 – the game doesn't publish the stat formula. */
-  const FOCUS_PTS = [[0, 1], [100, 1.35], [250, 1.63], [500, 1.9], [1000, 2.2], [2000, 2.52], [3000, 2.72]];
-  // the game shows your current multiplier on the Training Hall ("×1.31 Focus"); every one NullTools has seen is
-  // remembered and used alongside the wiki table – that's how values the wiki doesn't list get filled in
-  // the wiki table plus every multiplier seen (nt_focus_pts) – plain data; a Player context carries it as focusPts
-  function focusPointsOf(seen) {
-    const m = new Map(FOCUS_PTS.map(([f, x]) => [f, x]));
-    for (const [f, x] of Object.entries(seen || {})) if (+f > 0 && x > 1 && !m.has(+f)) m.set(+f, +x);
-    return [...m.entries()].sort((a, b) => a[0] - b[0]);
-  }
-  // pts (optional): a Player context's focusPts; without it the wiki table alone
-  function focusMult(f, pts = FOCUS_PTS) {
-    const T = pts || FOCUS_PTS;
-    if (f <= 0) return 1;
-    for (let i = 1; i < T.length; i++) {
-      const [f1, m1] = T[i], [f0, m0] = T[i - 1];
-      if (f <= f1) return m0 + ((f - f0) / (f1 - f0)) * (m1 - m0);
-    }
-    // past the last known point: the wiki's 1,000 → 2,000 → 3,000 steps follow a log curve (about +0.47 per
-    // e-fold of focus), so carry it on. An estimate until the Training Hall shows a real value up there.
-    const [fl, ml] = T[T.length - 1];
-    return ml + 0.47 * Math.log(f / fl);
-  }
-  const lastKnown = (pts) => (pts || FOCUS_PTS)[(pts || FOCUS_PTS).length - 1][0];
-  const focusMultKnown = (f, pts) => f <= lastKnown(pts);
+  const focusMult = NT.focusMult;
   const FOCUS_PER_SESSION = 2.5;
   // wiki: Training Hall programmes
   const PROGRAMMES = [['Basic Drills', 1, 0], ['Weighted Drills', 1.25, 2500], ['Sparring Bouts', 1.6, 25e3], ['Combat Forms', 2.1, 90e3], ["Veteran's Regimen", 2.8, 200e3],
@@ -152,18 +129,18 @@
   /* Training calculator: session by session.
    * in: { energy, focus, perSession (focus used), prog, discipline (rank 0–10), base (stat per session at ×1, optional) }
    * Without `base` the result is in "sessions' worth" (gain of one session at ×1.00 focus, before programme).
-   * With `base` each session's gain is rounded up to a whole stat, as the game does. */
-  function calcTraining({ energy = 0, focus = 0, perSession = FOCUS_PER_SESSION, prog = 1, discipline = 0, base = null, pts = FOCUS_PTS }) {
+   * With `base`, rows hold each session's gain and the total is rounded up once, like the game's own estimate. */
+  function calcTraining({ energy = 0, focus = 0, perSession = FOCUS_PER_SESSION, prog = 1, discipline = 0, base = null }) {
     const n = Math.floor(Math.max(0, energy) / 5), k = prog * (1 + 0.005 * Math.min(10, Math.max(0, discipline)));
     const rows = []; let f = focus, units = 0, stats = 0;
     for (let i = 0; i < n; i++) {
-      const m = focusMult(f, pts), u = m * k;
-      const st = base ? Math.ceil(base * u) : null;
+      const m = focusMult(f), u = m * k;
+      const st = base ? base * u : null;
       units += u; if (st != null) stats += st;
       rows.push({ i: i + 1, focus: f, mult: m, units: u, stats: st });
       f = Math.max(0, f - perSession);
     }
-    return { n, rows, units, stats: base ? stats : null, endFocus: f, avgMult: n ? rows.reduce((a, r) => a + r.mult, 0) / n : 0, k };
+    return { n, rows, units, stats: base ? Math.ceil(stats - 1e-6) : null, endFocus: f, avgMult: n ? rows.reduce((a, r) => a + r.mult, 0) / n : 0, k };
   }
   /* A Train max, and with a Dawnbreak Elixir a second one straight after: the Elixir fills energy to your natural max
    * but keeps focus above max (seen in game, 5 Dec 2026). The happy jump planner counts that second round when you own
@@ -173,11 +150,9 @@
     const X = elixir ? calcTraining({ ...args, energy: emax, focus: Math.max(fmax, R.endFocus) }) : null;
     return { R, X, units: R.units + (X ? X.units : 0), stats: R.stats == null ? null : R.stats + (X ? X.stats : 0), n: R.n + (X ? X.n : 0) };
   }
-  // calibrate: you saw +gain on one session at this focus (and programme) → stat per session at ×1
-  const calibrate = (gain, focus, prog = 1, discipline = 0, pts = FOCUS_PTS) => (gain > 0 ? gain / (focusMult(focus, pts) * prog * (1 + 0.005 * discipline)) : null);
-  function trainGain(energy, focus, pts = FOCUS_PTS) {   // sum of multipliers over every session, focus draining as you go
+  function trainGain(energy, focus) {   // sum of multipliers over every session, focus draining as you go
     const n = Math.floor(Math.max(0, energy) / 5); let g = 0, f = focus;
-    for (let i = 0; i < n; i++) { g += focusMult(f, pts); f = Math.max(0, f - FOCUS_PER_SESSION); }
+    for (let i = 0; i < n; i++) { g += focusMult(f); f = Math.max(0, f - FOCUS_PER_SESSION); }
     return { n, g };
   }
   // cheapest mix of sweets that adds at least `need` focus within the booster-cooldown room (in 30-min units)
@@ -262,7 +237,7 @@
   }
 
   // a normal day's training: all the energy a day gives back (480 when the refill rate is unknown), a full bar at a time at full focus
-  const dayGain = (Emax, Fmax, energyDay, pts) => trainGain(Emax, Fmax, pts).g * ((energyDay || 480) / Emax);
+  const dayGain = (Emax, Fmax, energyDay) => trainGain(Emax, Fmax).g * ((energyDay || 480) / Emax);
   // boosters stop at this much tolerance: 5,760, +5% per rank of the Constitution Boon (wiki: boons)
   const tolLimit = (ranks) => Math.round(5760 * (1 + 0.05 * Math.min(10, Math.max(0, ranks?.constitution || 0))));
 
@@ -274,7 +249,7 @@
     if (!en || !input.recipes?.length) return null;
     const Emax = en.max || 100, Fmax = fo?.max || 100;
     const boons = input.boons?.ranks || {}, iron = boons.ironstomach || 0, disc = boons.discipline || 0;
-    const SL = slotsFor(iron), pts = input.focusPts || FOCUS_PTS;
+    const SL = slotsFor(iron);
     const valueOf = input.valueOf || (() => 0);
     const effOf = (r) => String(r.effect || NT.items.shortEffect(r));
     const mats = (r) => (r.needs || []).filter((n) => !/^(Worn|Journeyman's|Artisan's|Master's) /.test(n.name));
@@ -315,9 +290,9 @@
     // That makes sweets worth twice as much, and it's part of every kit (and of the normal day it's compared with).
     const elx = (have['Dawnbreak Elixir'] || 0) > 0;
     const endF = (E, F) => Math.max(0, F - Math.floor(E / 5) * FOCUS_PER_SESSION);
-    const jg = (E, F) => trainGain(E, F, pts).g + (elx ? trainGain(Emax, Math.max(Fmax, endF(E, F)), pts).g : 0);
+    const jg = (E, F) => trainGain(E, F).g + (elx ? trainGain(Emax, Math.max(Fmax, endF(E, F))).g : 0);
     const base = jg(Emax, Fmax);   // what the same start gives without a kit: a full bar at full focus (and the Elixir at full focus)
-    const day = dayGain(Emax, Fmax, NT.barPerDay(input.snap?.bars?.energy), pts);   // a normal day: every energy point you get back
+    const day = dayGain(Emax, Fmax, NT.barPerDay(input.snap?.bars?.energy));   // a normal day: every energy point you get back
     const G = new Map(), gain = (e, f) => { const k = e * 10000 + f; if (!G.has(k)) G.set(k, jg(Emax + e * STEP, Fmax + f * STEP)); return G.get(k); };
     const cands = [];
     for (let ts = 0; ts <= SL; ts++) for (let e = 0; e <= (TD ? NE : 0); e++) {
@@ -336,7 +311,7 @@
     // best value = the jump that beats spending the same gold on plain energy (cheapest tonic, trained at full
     // natural focus) by the most. A single cake is cheaper per stat, but it's a nibble, not a jump.
     const tb = [...tonics].sort((a, b) => a.cost / a.energy - b.cost / b.energy)[0];
-    const bench = tb ? (tb.cost / (tb.energy / 5)) / focusMult(Fmax, pts) : null;
+    const bench = tb ? (tb.cost / (tb.energy / 5)) / focusMult(Fmax) : null;
     const pickBest = (list) => {
       if (!list.length) return null;
       if (bench) { const b = [...list].sort((a, c) => (c.extra - c.cost / bench) - (a.extra - a.cost / bench))[0]; if (b.extra - b.cost / bench > 0) return b; }
@@ -417,8 +392,8 @@
     return { why, Emax, Fmax, base, day, bench, best, cur, follow, elixir, stepUp, overBudget: !!(budget && gold != null && chosen.cost > gold), biggest: big, affordable: affordable && affordable !== cheapest ? spell(affordable) : null,
              gold, cdLeftMin, ownsAll, roomOk, barsFull, ready: !!(ownsAll && roomOk && barsFull), statPer, prog: input.train?.prog || null,
              slots: SL, iron, disc, boonsKnown: !!input.boons, tolLimit: tolLimit(boons),
-             // jumpHtml shows these: the tracked list and focus points it was planned with
-             tracked: input.tracked || {}, pts };
+             // jumpHtml shows these: the tracked list it was planned with
+             tracked: input.tracked || {} };
   }
 
   /* ---------- Train Planner: what a kit leaves you with ----------
@@ -432,7 +407,7 @@
     const m = String(effect || '').match(/\+\s*([\d,]+)\s*(energy|courage|focus)/i);
     return m ? { k: m[2].toLowerCase(), n: +m[1].replace(/,/g, '') } : null;
   };
-  function kitAfter({ items = [], start = {}, max = {}, energyDay = null, prog = 1, discipline = 0, statPer = null, pts = FOCUS_PTS }) {
+  function kitAfter({ items = [], start = {}, max = {}, energyDay = null, prog = 1, discipline = 0, statPer = null }) {
     const Emax = max.energy || 100, Cmax = max.courage || 50, Fmax = max.focus || 100;
     const E0 = Math.max(0, start.energy ?? Emax), C0 = Math.max(0, start.courage ?? Cmax), F0 = Math.max(0, start.focus ?? Fmax);
     let addE = 0, addC = 0, addF = 0, tol = 0;
@@ -440,16 +415,16 @@
     for (const x of items) { if (x.name === 'Dawnbreak Elixir') continue; addE += (x.energy || 0) * x.qty; addC += (x.courage || 0) * x.qty; addF += (x.focus || 0) * x.qty; tol += (x.tol || 0) * x.qty; }
     const capE = Math.max(1000, E0), capC = Math.max(2 * Cmax, C0);
     const E = Math.min(capE, E0 + addE), Cr = Math.min(capC, C0 + addC), F = F0 + addF;
-    const r1 = calcTraining({ energy: E, focus: F, prog, discipline, pts });
+    const r1 = calcTraining({ energy: E, focus: F, prog, discipline });
     // the Elixir comes straight after the first Train max: energy back to max, focus kept if it's still above max
     const elF = elixir ? Math.max(Fmax, r1.endFocus) : null;
-    const r2 = elixir ? calcTraining({ energy: Emax, focus: elF, prog, discipline, pts }) : null;
-    const units = r1.units + (r2 ? r2.units : 0), dayUnits = dayGain(Emax, Fmax, energyDay, pts) * r1.k;
+    const r2 = elixir ? calcTraining({ energy: Emax, focus: elF, prog, discipline }) : null;
+    const units = r1.units + (r2 ? r2.units : 0), dayUnits = dayGain(Emax, Fmax, energyDay) * r1.k;
     return {
       start: { energy: E0, courage: C0, focus: F0 }, max: { energy: Emax, courage: Cmax, focus: Fmax },
       add: { energy: addE, courage: addC, focus: addF }, after: { energy: E, courage: Cr, focus: F },
       lost: { energy: E0 + addE - E, courage: C0 + addC - Cr },
-      focusMult: focusMult(F, pts), overFocus: Math.max(0, F - Fmax), tol, elixir,
+      focusMult: focusMult(F), overFocus: Math.max(0, F - Fmax), tol, elixir,
       round1: { sessions: r1.n, endFocus: r1.endFocus, avgMult: r1.avgMult, units: r1.units },
       round2: r2 ? { sessions: r2.n, focus: elF, endFocus: r2.endFocus, avgMult: r2.avgMult, units: r2.units } : null,
       sessions: r1.n + (r2 ? r2.n : 0), units, dayUnits, vsNormal: dayUnits ? units / dayUnits : null,
@@ -519,7 +494,7 @@
     return n;
   }
 
-  function jumpHtml(J, { esc, fmt, calcAttr = 'data-tl="calc"' }) {
+  function jumpHtml(J, { esc, fmt }) {
     if (!J?.best) return { html: '<div class="tp-n">Open the Apothecary and The Honeycomb once so NullTools knows the tonics and sweets.</div>', info: '' };
     const B = J.best, C = J.cur || B, G = (n) => fmtG(fmt, n);
     const unit = J.statPer ? 'stats' : 'sessions at ×1';
@@ -561,7 +536,6 @@
       const rows = W.kits.map((k) => `<li class="${k.chosen ? 'chosen' : ''}"><span>${esc(k.label)}</span><b>${esc(k.kit)}</b><small>${fmt(Math.round(k.F))} focus · +${n(k.extra)} · ${G(k.gold)} · ${g(k.per)}g per ${unit}${k.marg ? ` · the extra +${n(k.dExtra)} cost ${g(k.marg)}g each` : k.dExtra != null && k.dExtra <= 0 ? ` · ${k.dCost > 0 ? G(Math.round(k.dCost)) + ' more' : G(Math.round(-k.dCost)) + ' less'} for ${k.dExtra < 0 ? n(-k.dExtra) + ' fewer' : 'the same'}` : ''}</small></li>`).join('');
       const plain = J.bench ? g(J.bench) : null;
       return `<p><b>Why this kit</b></p><ul class="why-s">${sw}</ul>
-        ${!focusMultKnown(C.F, J.pts) ? `<p>Above ${fmt(lastKnown(J.pts))} focus the multiplier is an estimate (the wiki table stops there); it firms up as the Training Hall shows NullTools real values.</p>` : ''}
       <p>Every sweet costs the same cooldown slot whatever its size, so bigger sweets only win when cooldown is the limit. Tonics of different kinds can be mixed to reach the 1,000-energy cap. Each kit below is checked against a plain full bar; "plain energy" (more tonics at your normal focus) costs ${plain ? plain + 'g per ' + unit : '–'}. The chosen kit beats spending its gold on plain energy by the most – anything beyond it costs more per extra ${unit} than plain energy would.</p>
         <ul class="why-k">${rows}</ul>`;
     };
@@ -577,12 +551,12 @@
       ${whyHtml()}
       <p><b>Extra</b> is counted in sessions at ×1 (one session at ×1.00 focus), on top of the ${fmt(J.Emax)} energy and ${fmt(J.Fmax)} focus you'd train without a kit. A normal day is all the energy you get back in 24 hours. It's worked out again whenever your bars, programme, prices or the shops change.</p>
       <p><b>Boons:</b> ${J.boonsKnown ? `Iron stomach rank ${J.iron}${J.iron ? ` (${J.slots} slots instead of 49)` : ''}, Discipline rank ${J.disc} (+${(J.disc * 0.5).toFixed(1)}% gains) are counted.` : 'open your Boons page once so Iron stomach and Discipline are counted.'} Tolerance: this kit adds ${fmt(C.tol || 0)}; boosters stop working at ${fmt(J.tolLimit)}${J.tolLimit > 5760 ? ' (with your Constitution)' : ''} until you cleanse at the Temple. Tolerance fades by ${fmt(Math.round(J.tolLimit * 0.1))} a day, so ${jumps === Infinity ? 'a jump every day never reaches the limit' : `you can do this jump every day about ${fmt(jumps)} times in a row from zero`}.</p>
-      <p>${J.statPer ? 'Stats come from your calibration in the training calculator.' : `<a href="#" ${calcAttr}>Calibrate in the training calculator</a> to see stats instead of extra sessions.`} Cleansing is free below level 10.</p>`;
+      <p>${J.statPer ? 'Stats come from what your Training Hall says a session gives.' : 'Open the Training Hall with at least 5 energy to see stats instead of extra sessions.'} Cleansing is free below level 10.</p>`;
     return { html: h, info };
   }
 
   function trainingPlan(input, { have = {}, gold = null, en, fo }) {
-    const tr = input.train || null, pts = input.focusPts || FOCUS_PTS;
+    const tr = input.train || null;
     if (!en) return null;
     const E = en.cur, Emax = en.max || 100, F = fo ? fo.cur : 0, Fmax = fo ? fo.max : 100;
     const now = Math.floor((input.now || Date.now()) / 1000);
@@ -612,28 +586,28 @@
     const tonic = (input.recipes || []).filter((r) => /\+\s*\d+\s*energy/i.test(r.effect || NT.items.shortEffect(r)) && NT.items.goldOf(r.price) != null && !(r.needs || []).length)
       .map((r) => ({ r, per: NT.items.goldOf(r.price) / (+String(r.effect || NT.items.shortEffect(r)).match(/(\d+)\s*energy/i)[1] / 5) }))
       .sort((a, b) => a.per - b.per)[0];
-    const bench = (tonic ? tonic.per : 120) / focusMult(Fmax, pts);
+    const bench = (tonic ? tonic.per : 120) / focusMult(Fmax);
     // energy: the pile you'd train; extraGold: what it cost to get there (tonics); vs: what you'd train without the plan
     // energy: the pile you'd train; extraGold: what it cost to get there (tonics); vs: what you'd train without the plan;
     // lostFor(minutesOfSweets): energy regen lost while you sit above max waiting for booster room (Torn: stacking wastes regen)
     const option = (energy, extraGold = 0, vsEnergy = energy, { roomUnits = units, lostFor = () => 0 } = {}) => {
-      const plain = trainGain(energy, F, pts);
+      const plain = trainGain(energy, F);
       const opts = [];
       for (const T of [250, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, 7500].filter((x) => x > F).concat(F >= 3000 ? [F + 500, F + 1000, F + 2500] : [])) {
         if (T <= F + 25) continue;
         const sol = roomUnits ? cheapestSweets(sweets, T - F, roomUnits) : null;
         if (!sol || !sol.picks) continue;
         const lost = lostFor(sol.picks.reduce((a, p) => a + p.units * p.n * 30, 0));
-        const base = trainGain(vsEnergy + lost, F, pts);
-        const g = trainGain(energy, T, pts), extra = g.g - base.g;
+        const base = trainGain(vsEnergy + lost, F);
+        const g = trainGain(energy, T), extra = g.g - base.g;
         if (extra <= 0) continue;
         const gold = sol.picks.reduce((a, p) => a + (p.gold || 0) * p.n, 0) + extraGold;
-        opts.push({ T, cost: sol.cost + extraGold, gold, picks: sol.picks, extra, lost, pct: (g.g - plain.g) / plain.g, perExtra: (sol.cost + extraGold) / extra, mult: focusMult(T, pts) });
+        opts.push({ T, cost: sol.cost + extraGold, gold, picks: sol.picks, extra, lost, pct: (g.g - plain.g) / plain.g, perExtra: (sol.cost + extraGold) / extra, mult: focusMult(T) });
       }
       const affordable = opts.filter((o) => gold == null || o.gold <= gold);
       const good = affordable.filter((o) => o.perExtra <= bench);
       const best = good.sort((a, b) => b.extra - a.extra)[0] || null;
-      return { energy, extraGold, sessions: plain.n, base: trainGain(vsEnergy, F, pts).g, opts, best, cheapest: [...affordable].sort((a, b) => a.perExtra - b.perExtra)[0] || null };
+      return { energy, extraGold, sessions: plain.n, base: trainGain(vsEnergy, F).g, opts, best, cheapest: [...affordable].sort((a, b) => a.perExtra - b.perExtra)[0] || null };
     };
     const nowO = option(E);
     // saving up: a full bar plus a day of tonics (12 × 25 energy) – their price counts against the jump
@@ -650,7 +624,7 @@
     let prog = null;
     if (tr?.next && tr.prog) {
       const gain = tr.next.mult / tr.prog - 1;                     // +28% for Weighted → Sparring
-      const weekly = ((NT.barPerDay(input.snap?.bars?.energy) || 480) / 5) * 7 * focusMult(Fmax, pts) * gain;   // all your energy, at full natural focus
+      const weekly = ((NT.barPerDay(input.snap?.bars?.energy) || 480) / 5) * 7 * focusMult(Fmax) * gain;   // all your energy, at full natural focus
       prog = { ...tr.next, cur: tr.prog, gain, perExtra: tr.next.price / weekly, canBuy: gold != null && gold >= tr.next.price };
     }
     let verdict;
@@ -658,7 +632,7 @@
     else if (saveO?.best) verdict = 'save';
     else if (E >= 5) verdict = 'train';
     else verdict = 'wait';
-    return { E, Emax, F, Fmax, mult: focusMult(F, pts), cdLeftMin, units, sweets, bench, tonic, now: nowO, save: saveO, saved, prog, verdict, tonicN, tonicGold, stats: tr?.stats || null, total: tr?.total || null, progMult: tr?.prog || null };
+    return { E, Emax, F, Fmax, mult: focusMult(F), cdLeftMin, units, sweets, bench, tonic, now: nowO, save: saveO, saved, prog, verdict, tonicN, tonicGold, stats: tr?.stats || null, total: tr?.total || null, progMult: tr?.prog || null };
   }
 
   function trainHtml(T, { esc, fmt, href, calcAttr = 'data-tl="calc"' }) {
@@ -1004,5 +978,5 @@
 .nt-where{display:block;color:var(--soft);font-weight:600;font-size:.92em;margin:1px 0}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
-  NT.planner = { monsterCard, tolLimit, bonusChance, gatherCourage, kitKey, fmtG, jumpsBeforeLimit, kitPresets, kitAfter, boosterOf, jumpReadyAt, PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, focusPointsOf, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calcJump, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  NT.planner = { monsterCard, tolLimit, bonusChance, gatherCourage, kitKey, fmtG, jumpsBeforeLimit, kitPresets, kitAfter, boosterOf, jumpReadyAt, PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, calcTraining, calcJump, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);

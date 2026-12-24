@@ -20,7 +20,7 @@
   const NT = g.NT, B = g.NT_BESTIARY;
   const K = NT.KEYS;
 
-  const KEYS = [K.cfg, K.boons, K.prices, K.inventory, K.shops, 'nt_bank', K.keepAll, K.tracked, K.focusPts, K.snap, K.fights,
+  const KEYS = [K.cfg, K.boons, K.prices, K.inventory, K.shops, 'nt_bank', K.keepAll, K.tracked, K.snap, K.fights,
     K.mons, K.gold, K.skills, K.guild, K.train, K.cal, K.goals, 'nt_travel', 'nt_here', 'nt_bankgold'];
 
   function build(record) {
@@ -61,10 +61,9 @@
       cfg, market, boons, snap, inv, catalog, prices, recipes,
       gold, bankGold, funds: gold == null && bankGold == null ? null : (gold || 0) + (bankGold || 0),   // gold = carried only
       fights: r[K.fights] || {}, monsters: r[K.mons] || {}, skills: r[K.skills]?.skills || {},
-      guild: r[K.guild] || null, train: r[K.train] || null, cal: r[K.cal] || null, goals: r[K.goals] || null,
+      guild: r[K.guild] || null, train: r[K.train] || null, cal: r[K.cal] ? { ...r[K.cal], base: NT.calBase(r[K.cal], r[K.boons]?.ranks?.discipline) } : null, goals: r[K.goals] || null,
       here: r.nt_here || null, travelSpeed: B.speedOf(r.nt_travel, boons),
       tracked: r[K.tracked] || {}, have, bank, bankReserved, keepAll, kept,
-      focusPts: NT.planner ? NT.planner.focusPointsOf(r[K.focusPts]) : null,
       uses: NT.items.usesFor(catalog),
       priceBy, invBy,
     };
