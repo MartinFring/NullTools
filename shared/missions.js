@@ -45,7 +45,7 @@
     };
   }
 
-  /* what a mission needs. ctx: { monsters (nt_monsters), inv } */
+  /* what a mission needs. ctx: { monsters (nt_monsters), inv, boons } */
   function plan(m, ctx) {
     const left = Math.max(0, m.need - m.liveHave);
     if (m.handed) return { text: 'Handed in', courage: 0 };
@@ -53,7 +53,7 @@
     if (m.kind === 'hunt') {
       const card = ctx.monsters?.[m.target];
       const mon = B.findMonster(m.target);
-      const win = card?.win;
+      const win = card?.winFull ?? card?.win;   // at full health
       const cost = card?.courage || null;
       const fights = win ? left / Math.max(win, 0.01) : left;
       const courage = cost ? Math.ceil(fights * cost) : null;
@@ -64,10 +64,10 @@
       return { text: bits.join(' · '), courage, warn: win != null && win < 0.5, href: 'hunting-grounds' };
     }
     if (m.kind === 'gather') {
-      const gi = B.findMaterial(m.target);
+      const gi = B.findMaterial(m.target), P = NT.planner;
       if (!gi) return { text: `${left} more to gather`, courage: null, href: 'gathering' };
       return { text: `${left} more · ${gi.skill} at ${gi.spot}${gi.bonus ? ' (bonus find)' : ''} · ${gi.courage} courage/gather`,
-               courage: gi.bonus ? null : left * gi.courage, href: 'gathering', note: gi.bonus ? 'Bonus materials are random extra finds' : '' };
+               courage: P ? P.gatherCourage(gi, left, P.bonusChance(ctx?.boons?.ranks)) : null, href: 'gathering', note: gi.bonus ? 'Bonus materials are random extra finds' : '' };
     }
     if (m.kind === 'collect') {
       const it = (ctx.inv?.items || []).find((i) => i.name === m.target);

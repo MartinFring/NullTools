@@ -2,6 +2,18 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.57.0
+Every number NullTools works out was checked against the wiki and the game's own pages. These were off:
+- **Your Bank counts.** The game pays with the gold you carry first, then your Bank. "You can afford it", happy jump kits, tools, tracked recipes and your savings goal now count both. "Bank your gold" still looks only at what you carry. NullTools sees your Bank when you open it, and stops counting it after a week.
+- **Win chances follow you as you grow.** Old losses used to keep a monster looking hard long after you had outgrown it. Now the game's own win chance at full health leads, and your fights since then adjust it.
+- **Looking at Hunting Grounds while hurt** no longer makes monsters look too hard. NullTools remembers your chance at full health.
+- **Spend courage: hunt or gather?** Gathering was compared with a hunt's gold only. It now counts the loot too.
+- **Loot and gathering are priced for the whole haul.** One buyer who wanted a single piece at a high price used to set the price for all of them.
+- **"A normal day" is a real day.** Happy jumps were compared with one full energy bar and looked up to five times better than they are. They are now compared with all the energy you get back in 24 hours, also at the faster supporter refill.
+- **Exact gold.** Amounts the game shortens ("15.4k") are read in full where the page has them, and some big prices that were missed are now read. Undercutting a shortened price goes low enough to really be cheaper.
+- **Courage for gathering missions** was twice too high (a gather gives 2 on average). Bonus finds now get an estimate too.
+- **Constitution Boon** raises the tolerance limit shown for kits.
+
 ## 0.56.3
 Small fixes from a design review.
 - **Gold per hour is the same everywhere.** Log › Fights divided your gold by all the time between your first and last fight, sleep included, so it showed far too little. It now counts hunting time only, like Stats does.

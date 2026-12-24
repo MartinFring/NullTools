@@ -30,7 +30,7 @@ test('tonics, ales and sweets add to the right bars, with the wiki caps', () => 
   assert.equal(R.after.focus, 750);              // sweets have no cap
   assert.equal(R.round1.sessions, 60);
   assert.equal(R.round2, null);
-  assert.ok(R.vsNormal > 3);
+  assert.ok(R.vsNormal > 0.8 && R.vsNormal < 1.1);   // 60 sessions at high focus: about what a whole day (96 sessions) gives
 });
 test('energy stops at 1,000', () => {
   const R = P.kitAfter({ max, start: { energy: 100 }, items: [{ name: 'Phoenixfire Tonic', qty: 12, energy: 150 }] });

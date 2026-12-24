@@ -11,7 +11,7 @@
   const DEED_GROUP_LABEL = Object.fromEntries(self.NT.deeds.GROUPS.map(([k, l]) => [k, l]));
   function deedCtx() {
     const mons = {};
-    for (const [name, m] of Object.entries(load(KEYS.mons, {}))) if (m && m.win != null) mons[name] = { win: m.win };
+    for (const [name, m] of Object.entries(load(KEYS.mons, {}))) if (m && m.win != null) mons[name] = { win: m.winFull ?? m.win };
     return { level: (C.snap || load(KEYS.snap))?.level || 1, monsters: mons, fights: self.NT.deeds.fightRecord(C.fights) };
   }
   function deedGroups() {

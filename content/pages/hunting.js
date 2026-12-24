@@ -5,6 +5,10 @@
   const { KEYS, esc, num } = NT;
   const { $, $$, load, path, save } = C;
 
+  // the page's own health bar when it loaded: the cards' win chances are for that health
+  const LOADED = Date.now(), hpEl = document.querySelector('[data-bar="health"][data-cur]');
+  const HP = hpEl && num(hpEl.dataset.max) ? num(hpEl.dataset.cur) / num(hpEl.dataset.max) : null;
+
   function parseMonsterCard(card) {
     const h3 = card.querySelector('h3');
     const lvl = +(h3?.querySelector('span')?.textContent.match(/\d+/) || [0])[0];
@@ -28,25 +32,19 @@
     const list = $('.monster-list');
     const cards = $$('.monster', list || document);
     if (!cards.length) return;
-    const { per } = C.lootStats('all');
     const L = self.NT.missions.live(load(KEYS.guild), C.fights, load(KEYS.inventory));
     const missions = L && !L.stale
       ? L.missions.filter((m) => m.kind === 'hunt' && !m.handed && !m.ready).map((m) => ({ monster: m.target, done: false, left: m.need - m.liveHave }))
       : load(KEYS.missions, []);
     const mons = load(KEYS.mons, {});
-    const parsed = cards.map((card) => { const m = parseMonsterCard(card); mons[m.name] = { ...mons[m.name], ...m, seen: Date.now() }; return m; });
+    const parsed = cards.map((card) => { const m = parseMonsterCard(card); mons[m.name] = { ...self.NT.planner.monsterCard(mons[m.name], m, { hp: HP, at: LOADED }), seen: Date.now() }; return m; });
     // the same numbers as Next up: one table (NT.planner.huntTable) for both, so "best gold" never disagrees
-    const HT = {}; try { for (const r of self.NT.planner.huntTable({ fights: C.fights, monsters: mons })) HT[r.name] = r; } catch (e) { /* planner not loaded */ }
+    const HT = {}; for (const r of self.NT.planner.huntTable({ ...C.pc(), fights: C.fights, monsters: mons })) HT[r.name] = r;
     const rows = cards.map((card, i) => {
       const m = parsed[i];
-      const hist = per[m.name];
-      const useHist = hist && hist.n >= 5;
-      const avgGold = useHist && hist.w ? hist.gold / hist.w : (m.gMin + m.gMax) / 2;
-      const winP = useHist ? hist.w / hist.n : m.win;
-      const avgXp = useHist && hist.w ? hist.xp / hist.w : m.xp;
       if (!card.dataset.ntIdx) card.dataset.ntIdx = String(i);
-      const t = HT[m.name];
-      return { card, m, gpc: t ? t.gpc : (avgGold * winP) / m.courage, xpc: t ? t.xpc : (avgXp * winP) / m.courage, win: t ? t.win : winP, useHist: t ? t.useHist : useHist, n: t ? t.n : hist?.n || 0,
+      const t = HT[m.name] || { gpc: 0, xpc: 0, win: 0, useHist: false, n: 0 };
+      return { card, m, gpc: t.gpc, xpc: t.xpc, win: t.win, useHist: t.useHist, n: t.n,
                isMission: m.mission || missions.some((x) => x.monster === m.name && !x.done) };
     });
     save(KEYS.mons, mons);
@@ -65,7 +63,7 @@
         `<span title="${esc(title)}" style="padding:1px 7px;border-radius:10px;border:1px solid ${color};color:${color};background:rgba(0,0,0,.25)">${txt}</span>`;
       const src = r.useHist ? `your ${r.n} fights` : 'card estimate';
       const html =
-        pill(`≈ ${r.gpc.toFixed(1)} g / courage`, r === bestG ? '#f0c060' : '#c9b894', `Expected gold per courage (avg gold × win chance ÷ courage), from ${src}`) +
+        pill(`≈ ${r.gpc.toFixed(1)} g / courage`, r === bestG ? '#f0c060' : '#c9b894', `Expected gold per courage: gold per win (from ${src}) × ${Math.round(r.win * 100)}% win chance at full health ÷ courage`) +
         pill(`≈ ${r.xpc.toFixed(2)} XP / courage`, r === bestX ? '#8fd16f' : '#c9b894', `Expected XP per courage, from ${src}`) +
         (r === bestG ? pill('★ best gold', '#f0c060', 'Best gold/courage with ≥60% win') : '') +
         (r === bestX ? pill('★ best XP', '#8fd16f', 'Best XP/courage with ≥60% win') : '') +

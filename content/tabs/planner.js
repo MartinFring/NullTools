@@ -78,7 +78,7 @@
           <td class="${x.win >= 0.8 ? 'good' : x.win >= 0.6 ? '' : 'bad'}">${Math.round(x.win * 100)}%</td><td class="${plSort === 'gold' ? 'k' : ''}">${x.gpc.toFixed(1)}</td><td class="${plSort === 'xp' ? 'k' : ''}">${x.xpc.toFixed(2)}</td></tr>`;
       }
       t += `</table>`;
-      var monInfo = `<b>Best monsters</b><p>Gold and XP per courage, including what the loot sells for (merchants, buy orders or proven market prices). ${list.some((x) => x.useHist) ? 'Numbers come from your own fights' : 'These are estimates from the monster cards – fight a few times for real numbers'}. A monster under 60% win is shown dimmed with its win chance in red.</p><p>The 📜 tag shows how many kills your open guild missions still need.</p>`;
+      var monInfo = `<b>Best monsters</b><p>Gold and XP per courage. Gold only, like the Hunting Grounds page: what the loot sells for is not in this number. Win is your chance at full health. ${list.some((x) => x.useHist) ? 'Numbers come from your own fights' : 'These are estimates from the monster cards – fight a few times for real numbers'}. A monster under 60% win is shown dimmed with its win chance in red.</p><p>The 📜 tag shows how many kills your open guild missions still need.</p>`;
       t += P.recs.filter((r) => r.cat === 'hunt' && (r.icon === '🧭' || r.icon === '🎯' || r.icon === '💀')).slice(0, 2).map(row).join('');
       h += sec('hunt', 'Best monsters', '', t, typeof monInfo !== 'undefined' ? monInfo : '');
     }

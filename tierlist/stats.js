@@ -29,11 +29,15 @@
   function compute(fights, opts = {}) {
     const { range = '7d', courageOf = () => null, now = Date.now() } = opts;
     // own property only: every object inherits a valueOf(), so a default in the destructuring would never apply
-    const valueOf = Object.prototype.hasOwnProperty.call(opts, 'valueOf') ? opts.valueOf : () => 0;
+    const valueFn = Object.prototype.hasOwnProperty.call(opts, 'valueOf') ? opts.valueOf : () => 0;
     const span = (RANGES.find((r) => r[0] === range) || RANGES[1])[2];
     const minTs = span ? now - span : 0;
     const all = Object.values(fights || {});
     const list = all.filter((f) => !minTs || (f.ts && f.ts >= minTs));
+    // what a drop is worth: priced for a day's worth of it, so a buyer who wants one piece doesn't price them all
+    const got = {}, dayN = new Set(list.filter((f) => f.ts).map((f) => dayKey(f.ts))).size || 1, worth = {};
+    for (const f of list) for (const it of f.items || []) got[it.name] = (got[it.name] || 0) + it.n;
+    const valueOf = (n) => (worth[n] ??= valueFn(n, Math.max(1, Math.round((got[n] || 0) / dayN))) || 0);
     const { timed, typical, sessions } = timeFights(list);
     const durOf = new Map(timed.map((x) => [x.f, x.dur]));
     const blank = () => ({ n: 0, w: 0, gold: 0, xp: 0, loot: 0, ms: 0 });

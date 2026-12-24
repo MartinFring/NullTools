@@ -105,6 +105,18 @@
     return Math.round(v);
   }
 
+  /* The game shortens big amounts ("15.4k g") but keeps the exact one in the title: <span title="15,412g">15.4k</span>.
+   * Puts the exact amount in the text, so every parser below reads 15,412 instead of 15,400. */
+  const exactGold = (html) => String(html ?? '').replace(/<(\w+)([^>]*\btitle="([\d,]+)\s*g(?:old)?"[^>]*)>\s*[\d.,]+\s*[km]?\s*g?\s*<\/\1>(?:\s*g\b)?/gi, '<$1$2>$3g</$1>');
+  /* Someone else's ask, to undercut: the exact amount from a title when there is one. "15.4k" alone can mean anything from
+   * 15,350 up, so take the lowest: a price just under it is cheaper than theirs for certain. */
+  function askPrice(text, title) {
+    if (/^\s*[\d,]+\s*g?/i.test(title || '') && /\d/.test(title)) return parseGold(String(title).match(/[\d,]+/)[0]);
+    const v = parseGold(text), m = String(text ?? '').replace(/,/g, '').match(/\d+(?:\.(\d+))?\s*([km])/i);
+    if (v == null || !m) return v;
+    return Math.round(v - ((m[2].toLowerCase() === 'k' ? 1e3 : 1e6) / 10 ** (m[1] || '').length) / 2);
+  }
+
   /* Fights stored before 0.49 read "11.7k g" as a loot item (the game shortened big gold amounts on 13 Dec 2026).
    * Moves those back into gold / XP. Returns true if it changed anything. */
   function repairFight(f) {
@@ -123,6 +135,7 @@
 
   /* ---------- Fight log (/fight-log/pve) ---------- */
   function parseFightLog(html) {
+    html = exactGold(html);
     const rows = [];
     // raw HTML has no <tbody> (browsers add it) – take everything after </thead>
     const table = (html.match(/<table class="table fight-table">([\s\S]*?)<\/table>/) || [])[1] || '';
@@ -161,6 +174,7 @@
    * <div class="item-row" id="item-97" data-type="material" data-suggest-name="Copper Trinket"
    *      data-suggest-icon="assets/icons/gold.png" data-suggest-meta="×9 · Loot"> … Sell to merchants (58g each) */
   function parseInventory(html) {
+    html = exactGold(html);
     const items = [];
     const parts = html.split(/<div class="item-row\b/).slice(1);
     for (const p of parts) {
@@ -172,7 +186,7 @@
       const body = p.slice(0, 6000);
       const meta = attr(tag, 'data-suggest-meta') || '';
       const qty = +(meta.match(/×\s*([\d,]+)/) || [0, 1])[1].toString().replace(/,/g, '') || 1;
-      const merchant = parseGold((body.match(/Sell to merchants \(([\d,.]+[km]?)g each\)/) || [])[1]);
+      const merchant = parseGold((stripTags(body).match(/Sell to merchants \(\s*([\d,.]+\s*[km]?)\s*g each\s*\)/) || [])[1]);
       items.push({
         id, name, qty, type: attr(tag, 'data-type') || '', category: meta.split('·')[1]?.trim() || '',
         icon: attr(tag, 'data-suggest-icon'),
@@ -201,6 +215,7 @@
    * <tr data-type data-suggest-name data-suggest-icon> <td><a href="market?view=271">…Shop value 90g</td>
    *   <td><b>179g</b></td> <td class="num">10<div>2 sellers</div></td> <td>Up to 5,000g<div>wants 1</div></td> */
   function parseMarketList(html) {
+    html = exactGold(html);
     const out = {};
     for (const m of html.matchAll(/<tr data-type="([^"]*)" data-suggest-name="([^"]*)" data-suggest-icon="([^"]*)"[^>]*>([\s\S]*?)<\/tr>/g)) {
       const id = (m[4].match(/market\?view=(\d+)/) || [])[1];
@@ -215,7 +230,7 @@
         cheapest,
         forSale: +(sale.match(/^(\d[\d,]*)/) || [0, 0])[1].toString().replace(/,/g, ''),
         sellers: +(sale.match(/(\d+) sellers?/) || [0, 0])[1],
-        buyOrder: /Up to/i.test(buy) ? parseGold((buy.match(/Up to ([\d,.]+[km]?)g/i) || [])[1]) : null,
+        buyOrder: /Up to/i.test(buy) ? parseGold((buy.match(/Up to ([\d,.]+\s*[km]?)\s*g/i) || [])[1]) : null,
         wants: +(buy.match(/wants (\d+)/) || [0, 0])[1],
       };
     }
@@ -225,6 +240,7 @@
   /* ---------- Market item page (/market?view=ID) ----------
    * <div class="card tile"><div class="tile-value">752g</div><div class="muted small">Average sold, last 7 days</div></div> */
   function parseMarketView(html) {
+    html = exactGold(html);
     const r = {};
     for (const t of html.matchAll(/<div class="tile-value">([\s\S]*?)<\/div>\s*<div class="muted small">([\s\S]*?)<\/div>/g)) {
       const v = stripTags(t[1]), label = stripTags(t[2]);
@@ -245,7 +261,7 @@
     const ls = html.indexOf('Latest sales');
     if (ls > 0) {
       const tb = html.slice(ls, html.indexOf('</table>', ls) + 8);
-      r.sales = [...tb.matchAll(/<tr>\s*<td[^>]*title="([^"]+)"[^>]*>[\s\S]*?<\/td>\s*<td[^>]*>\s*([\d,]+)\s*<\/td>\s*<td[^>]*>\s*([\d,.]+[km]?)g/g)]
+      r.sales = [...tb.matchAll(/<tr>\s*<td[^>]*title="([^"]+)"[^>]*>[\s\S]*?<\/td>\s*<td[^>]*>\s*([\d,]+)\s*<\/td>\s*<td[^>]*>\s*(?:<\w+[^>]*>\s*)*([\d,.]+\s*[km]?)\s*g/g)]
         .map((m) => ({ ts: Date.parse(decode(m[1]).replace(',', '')) || null, qty: num(m[2]), price: parseGold(m[3]) }))
         .filter((x) => x.price > 0).slice(0, 25);
     }
@@ -373,6 +389,7 @@
    *   <b>Bring in 3 × <img src="assets/icons/gold.png"> Copper Trinket (dropped by monsters)</b>
    *   <div class="small">3 / 3 owned · <b>Ready to hand in</b> · <span class="tag">700g</span> <span class="tag">14 XP</span> <span class="tag tag-gold">6 rank points</span> */
   function parseGuild(html) {
+    html = exactGold(html);
     const text = stripTags(html);
     const g = { at: Date.now(), missions: [] };
     let m;
@@ -399,7 +416,7 @@
         need: prog ? num(prog[2]) : n, have: prog ? num(prog[1]) : 0, owned: /owned/.test(small),
         ready: /\bready\b/.test(cls) || /Ready to hand in/i.test(small),
         handed: /handed|turned-in|claimed/.test(cls) || /Handed in/i.test(small),
-        gold: parseGold((small.match(/([\d,.]+[km]?)g\b/) || [])[1]) || 0,
+        gold: parseGold((small.match(/([\d,.]+\s*[km]?)\s*g\b/) || [])[1]) || 0,
         xp: num((small.match(/([\d,]+) XP/) || [])[1]), pts: num((small.match(/([\d,]+) rank points/) || [])[1]),
       });
     }
@@ -423,6 +440,7 @@
       .map((k) => ['blacksmith', `shops/blacksmith?forge=tools&skill=${k}`, `Brannoc's Forge (${k} tools)`]),
   ];
   function parseShop(html, page) {
+    html = exactGold(html);
     const out = [];
     for (const part of html.split(/<form[^>]*class="card shop-item/).slice(1)) {
       const body = part.slice(0, part.indexOf('</form>') > 0 ? part.indexOf('</form>') : 4000);
@@ -454,6 +472,7 @@
   }
   /* Training Hall: focus multiplier, current programme, next programme and trained stats */
   function parseTraining(html) {
+    html = exactGold(html);
     if (!/class="gym-meta"/.test(html)) return null;
     const num = (x) => +String(x).replace(/[^\d.]/g, '');
     const kg = (x) => { const m = String(x).trim().match(/([\d.,]+)\s*(k|m)?/i); return m ? num(m[1]) * (m[2] ? (m[2].toLowerCase() === 'k' ? 1e3 : 1e6) : 1) : null; };
@@ -461,7 +480,7 @@
     let m;
     if ((m = html.match(/class="focus-mult">\s*×\s*([\d.]+)/))) out.focusMult = +m[1];
     if ((m = html.match(/<b>\s*([\d.]+)\s*×\s*<\/b>\s*<span>\s*gains/))) out.prog = +m[1];
-    if ((m = html.match(/Next:\s*(?:<b>)?\s*([^·<]+?)\s*(?:<\/b>)?\s*·\s*([\d.]+)\s*×\s*·\s*([\d.,]+\s*[km]?)/i))) out.next = { name: m[1].trim(), mult: +m[2], price: kg(m[3]) };
+    if ((m = html.match(/Next:\s*(?:<b>)?\s*([^·<]+?)\s*(?:<\/b>)?\s*·\s*([\d.]+)\s*×\s*·\s*(?:<[^>]+>\s*)*([\d.,]+\s*[km]?)/i))) out.next = { name: m[1].trim(), mult: +m[2], price: kg(m[3]) };
     for (const st of ['Strength', 'Defense', 'Accuracy', 'Evasion']) {
       const r = new RegExp('<h3>\\s*' + st + '\\s*</h3>\\s*<div class="stat-value"[^>]*>\\s*([\\d,]+)');
       if ((m = html.match(r))) out.stats[st] = num(m[1]);
@@ -606,7 +625,7 @@
     return Object.keys(skills).length ? { at: Date.now(), skills } : null;
   }
   // "3,457g on hand" is shown on the Marketplace and shop pages
-  const parseGoldOnHand = (html) => { const m = stripTags(html).match(/([\d,.]+\s*[km]?)\s*g on hand/i); return m ? parseGold(m[1]) : null; };
+  const parseGoldOnHand = (html) => { const m = stripTags(exactGold(html)).match(/([\d,.]+\s*[km]?)\s*g on hand/i); return m ? parseGold(m[1]) : null; };
 
 
   /* ---------- look: themes & fonts shared by the in-game window, popup, hub and settings ----------
@@ -756,6 +775,8 @@
     };
     return { cur, fullAt, nextTick, over: Math.max(0, cur - b.max), reachAt };
   }
+  // what a bar gives back in a day at the game's own rate (energy: 480, or 720 for supporters)
+  const barPerDay = (bar) => (bar?.per && bar?.every ? bar.per * (86400 / bar.every) : null);
   const nextQuarterHour = (t = now()) => (Math.floor(t / 900) + 1) * 900;
 
   /* ---------- formatting ---------- */
@@ -788,7 +809,7 @@
   g.NT = {
     ORIGIN, DEFAULT_CFG, KEYS,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
-    SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, viewReadCandidates, viewBackedOff, mergeMarketView, VERDICTS, parseGold, shopOf, parseGuild, parseFightLog, repairFight, repairFights, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice, undercutFor,
+    exactGold, askPrice, barPerDay, SHOP_PAGES, parseShop, parseTraining, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, viewReadCandidates, viewBackedOff, mergeMarketView, VERDICTS, parseGold, shopOf, parseGuild, parseFightLog, repairFight, repairFights, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice, undercutFor,
     fmtDur, clock, esc, fmtNum, fmtGold, abs, slug, num, decode, stripTags, textOf, now,
   };
 })(typeof self !== 'undefined' ? self : this);

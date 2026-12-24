@@ -67,10 +67,10 @@
       if (pc.cfg.mods.items !== false && self.NT.items.isMaterial(it)) {
         const a = self.NT.items.advise(it, pc); routeQty = a.sell || 0;   // only the spare part is for sale
         const [, tl, , tc] = self.NT.items.TIERS.find((t) => t[0] === a.tier);
-        const best = Math.floor(pi.plan(1).each);
+        const brings = a.sell ? pi.plan(a.sell).total : 0;
         const uses = a.uses.length ? 'Used for: ' + [...new Set(a.uses.map((u) => u.use))].slice(0, 5).join(', ') : tl;
         tierHtml = `<span${self.NT.itemTip.attr(it.name, id)} style="${pillCss};border-color:${tc};color:#1d1712;background:${tc};font-weight:700">${a.tier}</span>` + ((C.ui.tags === false || C.ui.tags === 'nt') ? '' :
-          pill(a.label + (a.sell && best ? ` (~${G(best * a.sell)})` : ''), a.unknown ? '#9c8b6c' : a.sell ? (a.tier === 'C' ? '#e07560' : '#e0a03a') : '#8fd16f', a.unknown ? 'NullTools knows no use for this yet. It may get one later, so no sell or keep advice.' : a.why.length ? 'Keeping for ' + a.why.join('; ') : tl));
+          pill(a.label + (brings ? ` (~${G(brings)})` : ''), a.unknown ? '#9c8b6c' : a.sell ? (a.tier === 'C' ? '#e07560' : '#e0a03a') : '#8fd16f', a.unknown ? 'NullTools knows no use for this yet. It may get one later, so no sell or keep advice.' : a.why.length ? 'Keeping for ' + a.why.join('; ') : tl));
       }
       if (mv == null && !(pi.p && (pi.p.cheapest || pi.p.buyOrder))) {
         missing++;
@@ -250,7 +250,7 @@
       const inputs = [...row.querySelectorAll('input')].filter((i) => !/^(hidden|checkbox|radio|submit|button)$/i.test(i.type));
       const input = inputs.find((i) => /price/i.test([i.name, i.id, i.getAttribute('aria-label'), i.placeholder, i.className].join(' '))) || inputs[inputs.length - 1];
       if (!input) continue;
-      out.push({ note, row, input, ask: self.NT.parseGold(m[1].replace(/\s+/g, '')) });
+      out.push({ note, row, input, ask: self.NT.askPrice(m[1], note.querySelector('[title]')?.getAttribute('title')) });
     }
     return out;
   }

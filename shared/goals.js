@@ -29,7 +29,7 @@
     return need;
   }
   // what a bar gives back per day (energy 5 per 15 min, courage per the game's own numbers)
-  const perDay = (bar) => (bar?.per && bar?.every ? bar.per * (86400 / bar.every) : null);
+  const perDay = NT.barPerDay;
 
   /* Where gold buys the most training: the next training programme, a better home, or a happy jump every day.
    * Everything is in "sessions' worth" per day: one training session at ×1 focus and your current programme = 1.
@@ -68,7 +68,7 @@
   }
 
   /* the main goal, spelled out. g = { type: 'zone' | 'level' | 'gold', level, gold, label }
-   * ctx = { level, xp, bars, gold (on hand), hunts, region, nextRegion, stat (statOptions result), pc (the Player context: travel) } */
+   * ctx = { level, xp, bars, gold (carried + Bank), hunts, region, nextRegion, stat (statOptions result), pc (the Player context: travel) } */
   function plan(g, ctx) {
     const out = { type: g?.type || null, steps: [], facts: [], unknown: [] };
     const cDay = perDay(ctx.bars?.courage);

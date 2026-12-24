@@ -11,7 +11,7 @@
   function gatheringPage() {
     if (!/^\/gathering\/?$/.test(path)) return;
     const plans = self.NT.items.toolPlan({ catalog: load(KEYS.shops), skills: load(KEYS.skills)?.skills, inv: load(KEYS.inventory),
-      gold: load(KEYS.gold)?.g ?? C.snap?.gold ?? null, priceOf: (n) => C.pc().priceOf(n) });
+      gold: C.pc().funds, priceOf: (n) => C.pc().priceOf(n) });
     for (const tile of document.querySelectorAll('.skill-tile')) {
       const name = tile.querySelector('b')?.textContent.trim();
       const p = plans.find((x) => x.skill === name);

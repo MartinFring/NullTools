@@ -21,7 +21,7 @@
   const K = NT.KEYS;
 
   const KEYS = [K.cfg, K.boons, K.prices, K.inventory, K.shops, 'nt_bank', K.keepAll, K.tracked, K.focusPts, K.snap, K.fights,
-    K.mons, K.gold, K.skills, K.guild, K.train, K.cal, K.goals, 'nt_travel', 'nt_here'];
+    K.mons, K.gold, K.skills, K.guild, K.train, K.cal, K.goals, 'nt_travel', 'nt_here', 'nt_bankgold'];
 
   function build(record) {
     const r = record || {};
@@ -52,9 +52,14 @@
       ? Object.values(catalog.items).map((it) => ({ ...it, effect: NT.items.shortEffect(it) }))
       : NT.items.wikiRecipes();
 
+    // what you can spend: the game takes the gold you carry first, then your Bank (wiki: shops, lodgings, training hall,
+    // marketplace). NullTools only sees the Bank when you open it, so an amount older than a week no longer counts.
+    const gold = r[K.gold]?.g ?? snap.gold ?? null, bg = r.nt_bankgold;
+    const bankGold = bg?.g != null && Date.now() - (bg.at || 0) < 7 * 86400e3 ? bg.g : null;
+
     const pc = {
       cfg, market, boons, snap, inv, catalog, prices, recipes,
-      gold: r[K.gold]?.g ?? snap.gold ?? null,
+      gold, bankGold, funds: gold == null && bankGold == null ? null : (gold || 0) + (bankGold || 0),   // gold = carried only
       fights: r[K.fights] || {}, monsters: r[K.mons] || {}, skills: r[K.skills]?.skills || {},
       guild: r[K.guild] || null, train: r[K.train] || null, cal: r[K.cal] || null, goals: r[K.goals] || null,
       here: r.nt_here || null, travelSpeed: B.speedOf(r.nt_travel, boons),
@@ -64,7 +69,8 @@
       priceBy, invBy,
     };
     // what selling really brings (no inflated asks), and the best market estimate – the planner's two lookups
-    pc.valueOf = (n) => NT.sellNow(priceBy[n], invBy[n], pc);
+    // qty: how many you'd sell at once, so one buyer who wants a single piece doesn't set the price of a whole haul
+    pc.valueOf = (n, qty = 1) => (qty > 1 ? Math.max(0, NT.sellPlan(priceBy[n], invBy[n], pc, qty).each) : NT.sellNow(priceBy[n], invBy[n], pc));
     pc.priceOf = (n) => NT.marketValue(priceBy[n], pc);
     // an item on keep-all or set aside in the Bank is never suggested for sale or as a flip (a buy deal still counts)
     pc.notForSale = (n) => !!kept[n] || (bankReserved[n] || 0) > 0;

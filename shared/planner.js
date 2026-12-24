@@ -19,15 +19,37 @@
   const BOSS_OUTGROWN = 15;
 
   /* ---------- hunting: expected value per courage for every monster you've seen ---------- */
+  // A monster card's win chance is close to the real odds, but it is for your health right now. Keep the last one read at
+  // (nearly) full health beside it: that is what you can beat. hp: health share when the card was read, null = unknown.
+  function monsterCard(old, card, { hp = null, at = Date.now() } = {}) {
+    const m = { ...old, ...card };
+    if (card.win != null && ((hp != null && hp >= 0.9) || (old?.winFull != null && card.win > old.winFull))) { m.winFull = card.win; m.winFullAt = at; }
+    return m;
+  }
+  /* Your win chance now. The card at full health leads, and the fights since it was read adjust it (it counts as 10 fights).
+   * Without one: your last 20 fights, then the card, then whatever fights there are. All-time numbers would keep old
+   * losses against a monster you have long outgrown. list: fights against it, newest first */
+  function winNow(m, list) {
+    if (m.winFull != null) {
+      const since = list.filter((f) => (f.ts || 0) > (m.winFullAt || 0)), w = since.filter((f) => f.won).length;
+      return (10 * m.winFull + w) / (10 + since.length);
+    }
+    const last = list.slice(0, 20), share = last.length ? last.filter((f) => f.won).length / last.length : null;
+    return last.length >= 5 ? share : m.win ?? share;
+  }
+  // the caller's price lookup. Own property only: every object inherits a valueOf(), so a default would never apply
+  const valueFn = (o) => (Object.prototype.hasOwnProperty.call(o, 'valueOf') ? o.valueOf : () => 0);
+  // how many times a full courage bar pays for something that costs `cost`
+  const perBar = (input, cost) => Math.max(1, Math.floor((input.snap?.bars?.courage?.max || 50) / Math.max(1, cost)));
+
   function huntTable(input) {
-    const { fights = {}, monsters = {}, valueOf = () => 0, level } = input;
+    const { fights = {}, monsters = {}, level } = input, valueOf = valueFn(input);
     const hist = {};
     for (const f of Object.values(fights)) {
       if (f.boss) continue;
-      const h = (hist[f.monster] ||= { n: 0, w: 0, gold: 0, xp: 0, loot: 0, drops: {} });
-      h.n++; if (f.won) h.w++;
-      h.gold += f.gold || 0; h.xp += f.xp || 0;
-      for (const it of f.items || []) { h.loot += (valueOf(it.name) || 0) * it.n; h.drops[it.name] = (h.drops[it.name] || 0) + it.n; }
+      const h = (hist[f.monster] ||= { n: 0, list: [], drops: {} });
+      h.n++; h.list.push(f);
+      for (const it of f.items || []) { h.drops[it.name] = (h.drops[it.name] || 0) + it.n; }
     }
     const rows = [];
     const names = new Set([...Object.keys(monsters), ...Object.keys(hist)]);
@@ -37,12 +59,16 @@
       const bm = B.findMonster(name);
       const courage = m.courage || null;
       if (!courage) continue;                         // need the card (Hunting Grounds) to know the courage cost
-      const useHist = h && h.n >= 5;
-      const win = useHist ? h.w / h.n : m.win ?? (h ? h.w / h.n : null);
+      const list = h ? h.list.sort((a, b) => (b.ts || 0) - (a.ts || 0)) : [];
+      const win = winNow(m, list);
       if (win == null) continue;
-      const goldFight = useHist ? h.gold / h.n : win * ((m.gMin || 0) + (m.gMax || 0)) / 2;
-      const lootFight = h && h.n ? h.loot / h.n : 0;   // what you'd get selling the drops
-      const xpFight = useHist ? h.xp / h.n : win * (m.xp || 0);
+      // what a win pays: your last 20 wins, else the middle of the card's range
+      const wins = list.filter((f) => f.won).slice(0, 20), useHist = wins.length >= 5, avg = (k) => wins.reduce((a, f) => a + (f[k] || 0), 0) / wins.length;
+      const goldFight = win * (useHist ? avg('gold') : ((m.gMin || 0) + (m.gMax || 0)) / 2);
+      const xpFight = win * (useHist ? avg('xp') : m.xp || 0);
+      // what the drops sell for, a full courage bar of them at a time
+      const bar = perBar(input, courage);
+      const lootFight = h ? Object.entries(h.drops).reduce((a, [k, v]) => a + (v / h.n) * (valueOf(k, Math.max(1, Math.round((v / h.n) * bar))) || 0), 0) : 0;
       rows.push({
         name, level: m.lvl || bm?.level || null, region: bm?.region || m.region || '', courage, win, n: h?.n || 0, useHist,
         goldFight, lootFight, xpFight,
@@ -58,8 +84,8 @@
 
   /* ---------- gathering: value per courage for every spot you can reach ---------- */
   function gatherTable(input) {
-    const { skills = {}, valueOf = () => 0, tn = {} } = input;
-    const bonusP = 0.25 + 0.005 * Math.min(10, input.boons?.ranks?.luck || 0);
+    const { skills = {}, tn = {} } = input, valueOf = valueFn(input);
+    const bonusP = bonusChance(input.boons?.ranks);
     const spots = {};
     for (const gi of Object.values(B.GATHER)) {
       const k = gi.spot + '|' + gi.skill;
@@ -72,14 +98,15 @@
       const lv = sk?.level ?? null;
       const tier = toolTierOf(sk?.tool);
       const fb = ZONE_MERCHANT[s.level] || [0, 0];
-      const mainV = valueOf(s.main) || fb[0];
-      const bonusV = valueOf(s.bonus) || fb[1];
+      const bar = perBar(input, s.courage);   // priced for what a full courage bar brings home
+      const mainV = valueOf(s.main, 2 * bar) || fb[0];
+      const bonusV = valueOf(s.bonus, Math.max(1, Math.round(bonusP * bar))) || fb[1];
       const skillOk = lv != null && lv >= s.level;
       const toolOk = s.level <= toolMaxZone(tier);
       // wiki (Gathering, 19 Dec 2026): each gather gives 1–3 of the main material (2 on average) and a 25% chance of one
       // bonus material, +0.5% per Luck rank. (Until 0.49 this counted one main material and no bonus: far too low.)
       const perGather = 2 * mainV + bonusP * bonusV;
-      out.push({ ...s, skillLevel: lv, mainV, bonusV, perGather, bonusP, vpc: perGather / s.courage, open: skillOk && toolOk, skillOk, toolOk,
+      out.push({ ...s, skillLevel: lv, mainV: Math.round(mainV), bonusV: Math.round(bonusV), perGather, bonusP, vpc: perGather / s.courage, open: skillOk && toolOk, skillOk, toolOk,
                  levelsTo: lv != null ? Math.max(0, s.level - lv) : null,
                  tracked: (tn[s.main] || 0) + (tn[s.bonus] || 0) > 0, needFor: [s.main, s.bonus].filter((x) => tn[x]) });
     }
@@ -234,10 +261,15 @@
     return picks.reverse().reduce((a, p) => { const x = a.find((y) => y.name === p.name); if (x) { x.n += p.n; x.ownN += p.owned ? p.n : 0; } else a.push({ ...p, ownN: p.owned ? p.n : 0 }); return a; }, []);
   }
 
+  // a normal day's training: all the energy a day gives back (480 when the refill rate is unknown), a full bar at a time at full focus
+  const dayGain = (Emax, Fmax, energyDay, pts) => trainGain(Emax, Fmax, pts).g * ((energyDay || 480) / Emax);
+  // boosters stop at this much tolerance: 5,760, +5% per rank of the Constitution Boon (wiki: boons)
+  const tolLimit = (ranks) => Math.round(5760 * (1 + 0.05 * Math.min(10, Math.max(0, ranks?.constitution || 0))));
+
   /* modes for the kit presets (19 Dec 2026, ansjo: "Starter, Mid and Late gave the same kit"):
    *   sunk     – boosters you already own cost nothing (they're paid for), so the kit uses them first
    *   shopOnly – leave out boosters that need materials, unless you already own some
-   *   budget   – only kits whose shopping fits the gold you carry */
+   *   budget   – only kits whose shopping fits your gold (carried + Bank) */
   function jumpPlanner(input, { have = {}, gold = null, en, fo, sunk = false, shopOnly = false, budget = false }) {
     if (!en || !input.recipes?.length) return null;
     const Emax = en.max || 100, Fmax = fo?.max || 100;
@@ -284,7 +316,8 @@
     const elx = (have['Dawnbreak Elixir'] || 0) > 0;
     const endF = (E, F) => Math.max(0, F - Math.floor(E / 5) * FOCUS_PER_SESSION);
     const jg = (E, F) => trainGain(E, F, pts).g + (elx ? trainGain(Emax, Math.max(Fmax, endF(E, F)), pts).g : 0);
-    const base = jg(Emax, Fmax);   // a normal day: full bar at full focus (and the Elixir at full focus)
+    const base = jg(Emax, Fmax);   // what the same start gives without a kit: a full bar at full focus (and the Elixir at full focus)
+    const day = dayGain(Emax, Fmax, NT.barPerDay(input.snap?.bars?.energy), pts);   // a normal day: every energy point you get back
     const G = new Map(), gain = (e, f) => { const k = e * 10000 + f; if (!G.has(k)) G.set(k, jg(Emax + e * STEP, Fmax + f * STEP)); return G.get(k); };
     const cands = [];
     for (let ts = 0; ts <= SL; ts++) for (let e = 0; e <= (TD ? NE : 0); e++) {
@@ -381,9 +414,9 @@
     const elixir = { owned: have['Dawnbreak Elixir'] || 0, sessions: Math.floor(Emax / 5) };
     // the best-value kit that gives at least `minExtra` (used to step Mid up when it equals Starter)
     const stepUp = (minExtra) => spell(pickBest(cands.filter((c) => c.extra >= minExtra)));
-    return { why, Emax, Fmax, base, bench, best, cur, follow, elixir, stepUp, overBudget: !!(budget && gold != null && chosen.cost > gold), biggest: big, affordable: affordable && affordable !== cheapest ? spell(affordable) : null,
+    return { why, Emax, Fmax, base, day, bench, best, cur, follow, elixir, stepUp, overBudget: !!(budget && gold != null && chosen.cost > gold), biggest: big, affordable: affordable && affordable !== cheapest ? spell(affordable) : null,
              gold, cdLeftMin, ownsAll, roomOk, barsFull, ready: !!(ownsAll && roomOk && barsFull), statPer, prog: input.train?.prog || null,
-             slots: SL, iron, disc, boonsKnown: !!input.boons, tolLimit: 5760,
+             slots: SL, iron, disc, boonsKnown: !!input.boons, tolLimit: tolLimit(boons),
              // jumpHtml shows these: the tracked list and focus points it was planned with
              tracked: input.tracked || {}, pts };
   }
@@ -394,12 +427,12 @@
    * Elixir fills every bar to its max (no cooldown); extra focus above max stays (seen in game, 5 Dec 2026).
    * in:  items [{ name, qty, energy, courage, focus, tol }] (amounts per item), start { energy, courage, focus }, max { energy,
    *      courage, focus }, prog, discipline, statPer (stat per session at ×1 incl. programme, optional)
-   * out: the bars after the kit, what the caps cut off, both Train max rounds, and the gain against a normal day. */
+   * out: the bars after the kit, what the caps cut off, both Train max rounds, and the gain against a normal day (energyDay: energy your bar gives back in a day). */
   const boosterOf = (effect) => {
     const m = String(effect || '').match(/\+\s*([\d,]+)\s*(energy|courage|focus)/i);
     return m ? { k: m[2].toLowerCase(), n: +m[1].replace(/,/g, '') } : null;
   };
-  function kitAfter({ items = [], start = {}, max = {}, prog = 1, discipline = 0, statPer = null, pts = FOCUS_PTS }) {
+  function kitAfter({ items = [], start = {}, max = {}, energyDay = null, prog = 1, discipline = 0, statPer = null, pts = FOCUS_PTS }) {
     const Emax = max.energy || 100, Cmax = max.courage || 50, Fmax = max.focus || 100;
     const E0 = Math.max(0, start.energy ?? Emax), C0 = Math.max(0, start.courage ?? Cmax), F0 = Math.max(0, start.focus ?? Fmax);
     let addE = 0, addC = 0, addF = 0, tol = 0;
@@ -411,8 +444,7 @@
     // the Elixir comes straight after the first Train max: energy back to max, focus kept if it's still above max
     const elF = elixir ? Math.max(Fmax, r1.endFocus) : null;
     const r2 = elixir ? calcTraining({ energy: Emax, focus: elF, prog, discipline, pts }) : null;
-    const normal = calcTraining({ energy: Emax, focus: Fmax, prog, discipline, pts });
-    const units = r1.units + (r2 ? r2.units : 0);
+    const units = r1.units + (r2 ? r2.units : 0), dayUnits = dayGain(Emax, Fmax, energyDay, pts) * r1.k;
     return {
       start: { energy: E0, courage: C0, focus: F0 }, max: { energy: Emax, courage: Cmax, focus: Fmax },
       add: { energy: addE, courage: addC, focus: addF }, after: { energy: E, courage: Cr, focus: F },
@@ -420,7 +452,7 @@
       focusMult: focusMult(F, pts), overFocus: Math.max(0, F - Fmax), tol, elixir,
       round1: { sessions: r1.n, endFocus: r1.endFocus, avgMult: r1.avgMult, units: r1.units },
       round2: r2 ? { sessions: r2.n, focus: elF, endFocus: r2.endFocus, avgMult: r2.avgMult, units: r2.units } : null,
-      sessions: r1.n + (r2 ? r2.n : 0), units, normalUnits: normal.units, vsNormal: normal.units ? units / normal.units : null,
+      sessions: r1.n + (r2 ? r2.n : 0), units, dayUnits, vsNormal: dayUnits ? units / dayUnits : null,
       stats: statPer ? Math.round(units * statPer / (r1.k || 1)) : null,
       end: { energy: r2 ? Emax - r2.n * 5 : E - r1.n * 5, courage: elixir ? Math.max(Cmax, Cr) : Cr, focus: r2 ? r2.endFocus : r1.endFocus },
     };
@@ -439,7 +471,7 @@
   }
 
   /* Kit presets (ansjo, 10 Dec 2026; reworked 19 Dec 2026 so the three really differ and fit the player):
-   *   Starter – from what you have: boosters you own are free, the rest only from shop gold and within the gold you carry
+   *   Starter – from what you have: boosters you own are free, the rest only from shop gold and within your gold (carried + Bank)
    *   Mid     – the best extra training per gold (materials counted at what they'd sell for). If that is the Starter kit,
    *             it steps up to the best-value kit that trains at least a quarter more
    *   Late    – the biggest jump one booster cooldown holds, whatever it costs
@@ -459,7 +491,7 @@
       if (up && kitKey(up) !== kitKey(starter)) { mid = up; midWhy = 'A step up from Starter: the best value per gold for at least a quarter more training.'; }
     }
     const out = [
-      { key: 'starter', name: 'Starter kit', why: S?.overBudget ? 'From what you have, but even the smallest kit costs more than the gold you carry.' : 'From what you have: boosters you own first, the rest from shop gold you carry.', kit: starter, over: !!S?.overBudget },
+      { key: 'starter', name: 'Starter kit', why: S?.overBudget ? 'From what you have, but even the smallest kit costs more than your gold.' : 'From what you have: boosters you own first, the rest from shop gold you have.', kit: starter, over: !!S?.overBudget },
       { key: 'mid', name: 'Mid kit', why: midWhy, kit: mid },
       { key: 'late', name: 'Late game kit', why: 'The biggest jump one booster cooldown holds, whatever it costs.', kit: M.biggest },
     ].filter((p) => p.kit);
@@ -506,7 +538,7 @@
     if (J.biggest && kitKey(J.biggest) !== kitKey(B)) opts.push(['Biggest', 'most training one cooldown holds', J.biggest]);
     if (J.affordable && !opts.some((o) => kitKey(o[2]) === kitKey(J.affordable))) opts.push(['With your gold now', 'the best you can buy today', J.affordable]);
     const card = ([label, sub, c]) => `<div class="hj-kit${c === C && opts.length > 1 ? ' cur' : ''}"><span class="hj-lbl2"><b>${label}</b> · ${sub}</span><b class="hj-k">${kit(c)}</b>
-      <div class="hj-gain"><b>+${fmt(Math.round(J.statPer ? c.extra * J.statPer : c.extra))}</b><span>${unit} · ${each(c)}${J.base ? ` · +${Math.round((c.extra / J.base) * 100)}% on a normal day` : ''}</span></div>
+      <div class="hj-gain"><b>+${fmt(Math.round(J.statPer ? c.extra * J.statPer : c.extra))}</b><span>${unit} · ${each(c)}${J.day ? ` · +${Math.round((c.extra / J.day) * 100)}% on a normal day` : ''}</span></div>
       <small>${c.toBuyGold ? `${G(c.toBuyGold)} to buy` : 'All in your inventory'} · ${fmt(c.E)} energy, ${fmt(Math.round(c.F))} focus</small>${trackBtn(c)}</div>`;
     let h = `<div class="hj-opts">${opts.map(card).join('')}</div>`;
     if (opts.length > 1) h += `<div class="tp-n">Track a kit to make it your plan: the steps and shopping follow it.${J.follow === 'biggest' ? '' : ' Best value gets the most per gold; Biggest trains more, but each extra costs more.'}</div>`;
@@ -516,7 +548,7 @@
       <ol class="hj-steps">${C.items.map((p) => `<li>Use <b>${p.n}</b>× ${esc(p.name)}</li>`).join('')}<li><b>Train max</b></li>${C.elixirFocus != null ? `<li>Dawnbreak Elixir, then <b>Train max</b> again</li>` : ''}</ol>
       <div class="tp-n hj-warn">Tonics and sweets share one booster cooldown. Type the exact number; <b>Max</b> fills the whole cooldown with one item.</div>`;
     if (J.ready) h += `<div class="tp-v">Ready. Start right after :00, :15, :30 or :45 and finish before the next one.</div>`;
-    else h += `<div class="hj-gold"><span>${C.toBuyGold ? `Kit costs <b>${G(C.toBuyGold)}</b>` : 'Kit is in your inventory'}${C.matNeeds.length ? ` + ${C.matNeeds.map((m) => `${m.qty}× ${esc(m.name)}`).join(', ')}` : ''}</span>${have != null && C.toBuyGold ? `<span class="nt-pb"><i style="width:${have}%"></i></span><span>${G(J.gold)} on hand</span>` : ''}</div>`;
+    else h += `<div class="hj-gold"><span>${C.toBuyGold ? `Kit costs <b>${G(C.toBuyGold)}</b>` : 'Kit is in your inventory'}${C.matNeeds.length ? ` + ${C.matNeeds.map((m) => `${m.qty}× ${esc(m.name)}`).join(', ')}` : ''}</span>${have != null && C.toBuyGold ? `<span class="nt-pb"><i style="width:${have}%"></i></span><span>you have ${G(J.gold)}</span>` : ''}</div>`;
     if (J.elixir && !J.elixir.owned) h += `<div class="tp-n hj-elixir">Hand in a full day of Guild missions first: the Dawnbreak Elixir gives a second <b>Train max</b> at jump focus.</div>`;
     h += '</div>';
     const jumps = jumpsBeforeLimit(C.tol || 0, J.tolLimit);
@@ -530,7 +562,7 @@
       const plain = J.bench ? g(J.bench) : null;
       return `<p><b>Why this kit</b></p><ul class="why-s">${sw}</ul>
         ${!focusMultKnown(C.F, J.pts) ? `<p>Above ${fmt(lastKnown(J.pts))} focus the multiplier is an estimate (the wiki table stops there); it firms up as the Training Hall shows NullTools real values.</p>` : ''}
-      <p>Every sweet costs the same cooldown slot whatever its size, so bigger sweets only win when cooldown is the limit. Tonics of different kinds can be mixed to reach the 1,000-energy cap. Each kit below is checked against a normal day; "plain energy" (more tonics at your normal focus) costs ${plain ? plain + 'g per ' + unit : '–'}. The chosen kit beats spending its gold on plain energy by the most – anything beyond it costs more per extra ${unit} than plain energy would.</p>
+      <p>Every sweet costs the same cooldown slot whatever its size, so bigger sweets only win when cooldown is the limit. Tonics of different kinds can be mixed to reach the 1,000-energy cap. Each kit below is checked against a plain full bar; "plain energy" (more tonics at your normal focus) costs ${plain ? plain + 'g per ' + unit : '–'}. The chosen kit beats spending its gold on plain energy by the most – anything beyond it costs more per extra ${unit} than plain energy would.</p>
         <ul class="why-k">${rows}</ul>`;
     };
     const info = `<b>A happy jump, Nullvald style</b>
@@ -543,8 +575,8 @@
         <li>Then, still before the quarter hour, drink a Dawnbreak Elixir if you have one (the Guild's reward for a full day of missions). It refills energy to ${fmt(J.Emax)} and keeps your extra focus, so Train max again: ${fmt(J.elixir.sessions)} more boosted sessions. When you have one, the kit is chosen with it counted.</li>
       </ol>
       ${whyHtml()}
-      <p><b>Extra</b> is counted in sessions at ×1 (one session at ×1.00 focus), on top of a normal day: ${fmt(J.Emax)} energy at ${fmt(J.Fmax)} focus. It's worked out again whenever your bars, programme, prices or the shops change.</p>
-      <p><b>Boons:</b> ${J.boonsKnown ? `Iron stomach rank ${J.iron}${J.iron ? ` (${J.slots} slots instead of 49)` : ''}, Discipline rank ${J.disc} (+${(J.disc * 0.5).toFixed(1)}% gains) are counted.` : 'open your Boons page once so Iron stomach and Discipline are counted.'} Tolerance: this kit adds ${fmt(C.tol || 0)}; boosters stop working at ${fmt(J.tolLimit)} (more with Constitution) until you cleanse at the Temple. Tolerance fades by ${fmt(Math.round(J.tolLimit * 0.1))} a day, so ${jumps === Infinity ? 'a jump every day never reaches the limit' : `you can do this jump every day about ${fmt(jumps)} times in a row from zero`}.</p>
+      <p><b>Extra</b> is counted in sessions at ×1 (one session at ×1.00 focus), on top of the ${fmt(J.Emax)} energy and ${fmt(J.Fmax)} focus you'd train without a kit. A normal day is all the energy you get back in 24 hours. It's worked out again whenever your bars, programme, prices or the shops change.</p>
+      <p><b>Boons:</b> ${J.boonsKnown ? `Iron stomach rank ${J.iron}${J.iron ? ` (${J.slots} slots instead of 49)` : ''}, Discipline rank ${J.disc} (+${(J.disc * 0.5).toFixed(1)}% gains) are counted.` : 'open your Boons page once so Iron stomach and Discipline are counted.'} Tolerance: this kit adds ${fmt(C.tol || 0)}; boosters stop working at ${fmt(J.tolLimit)}${J.tolLimit > 5760 ? ' (with your Constitution)' : ''} until you cleanse at the Temple. Tolerance fades by ${fmt(Math.round(J.tolLimit * 0.1))} a day, so ${jumps === Infinity ? 'a jump every day never reaches the limit' : `you can do this jump every day about ${fmt(jumps)} times in a row from zero`}.</p>
       <p>${J.statPer ? 'Stats come from your calibration in the training calculator.' : `<a href="#" ${calcAttr}>Calibrate in the training calculator</a> to see stats instead of extra sessions.`} Cleansing is free below level 10.</p>`;
     return { html: h, info };
   }
@@ -609,15 +641,16 @@
     const tonicGold = tonic ? tonicN * NT.items.goldOf(tonic.r.price) : 0;
     const saved = Math.min(1000, Math.max(Emax, E) + tonicN * 25);
     // drink the tonics in one go (bulk use stops once the 24 h booster cooldown is full), then wait for room for the
-    // sweets – energy above max doesn't refill meanwhile: 5 per 15 min lost
+    // sweets – energy above max doesn't refill meanwhile: that refill is lost
     const cdAfter = Math.min(cdLeftMin + tonicN * 120, 1440 + 119);
-    const lostFor = (sweetMin) => { const wait = Math.max(0, cdAfter + sweetMin - 1440 - 29); return Math.floor(wait / 15) * 5; };
+    const eb = input.snap?.bars?.energy || {};
+    const lostFor = (sweetMin) => { const wait = Math.max(0, cdAfter + sweetMin - 1440 - 29); return Math.floor((wait * 60) / (eb.every || 900)) * (eb.per || 5); };
     const saveO = saved > E + 50 ? option(saved, tonicGold, Math.max(E, Emax), { roomUnits: 48, lostFor }) : null;
     // programme upgrade: a permanent multiplier – worth more than any single jump
     let prog = null;
     if (tr?.next && tr.prog) {
       const gain = tr.next.mult / tr.prog - 1;                     // +28% for Weighted → Sparring
-      const weekly = 96 * 7 * focusMult(Fmax, pts) * gain;               // 480 energy a day at full natural focus
+      const weekly = ((NT.barPerDay(input.snap?.bars?.energy) || 480) / 5) * 7 * focusMult(Fmax, pts) * gain;   // all your energy, at full natural focus
       prog = { ...tr.next, cur: tr.prog, gain, perExtra: tr.next.price / weekly, canBuy: gold != null && gold >= tr.next.price };
     }
     let verdict;
@@ -657,7 +690,11 @@
   const FAM_ORDER = ['focus', 'energy', 'courage', 'health', 'temple'];
   const FAM_ICON = { focus: '🎯', energy: '⚡', courage: '🔥', health: '❤', temple: '🧪' };
   const FAM_LABEL = { focus: 'Focus', energy: 'Energy', courage: 'Courage', health: 'Health', temple: 'Temple time' };
+  // courage to gather `miss` of a material: a gather gives 2 of the main one on average, a bonus find only now and then
+  const bonusChance = (ranks) => 0.25 + 0.005 * Math.min(10, ranks?.luck || 0);
+  const gatherCourage = (gi, miss, bonusP = 0.25) => Math.ceil(miss / (gi.bonus ? bonusP : 2)) * gi.courage;
   function materialPlan(name, miss, { hunts, gathers, level }) {
+    const bonusP = gathers[0]?.bonusP;
     const src = hunts.filter((h) => h.win >= 0.5 && h.drops.some((d) => d.name === name))
       .map((h) => ({ h, per: h.drops.find((d) => d.name === name).per })).sort((a, b) => b.per / b.h.courage - a.per / a.h.courage)[0];
     if (src) return { kind: 'hunt', where: `drops from ${src.h.name} (${Math.round(src.per * 100)}% per fight, ${Math.round(src.h.win * 100)}% win)`,
@@ -667,7 +704,7 @@
       const s = gathers.find((x) => x.spot === gi.spot && x.skill === gi.skill);
       const open = s ? s.open : null;
       return { kind: 'gather', where: `${gi.bonus ? 'bonus find' : 'gather'} at ${gi.spot} (${gi.skill} ${gi.level}${open === false ? (s && !s.skillOk ? ' – skill too low' : ' – needs a better tool') : ''})`,
-        courage: gi.bonus ? null : miss * gi.courage, link: 'gathering', open };
+        courage: gatherCourage(gi, miss, bonusP), link: 'gathering', open };
     }
     const ls = NT.items.sourceOf(name);
     const far = ls.level != null && level != null && ls.level > level + 5;
@@ -761,7 +798,8 @@
     const at = (region, mon) => { const node = B.NODE?.[region]; if (!node) return {}; const m = B.travelLabel ? B.travelLabel(region, input) : B.TRAVEL_MIN?.[region] + ' min';
       const here = input.here?.node === node;
       return { link: 'hunting-grounds#nt-go=' + node + (mon ? '&nt-m=' + encodeURIComponent(mon) : ''), where: region, walk: here ? 'you’re here' : m ? `${m} from the city` : 'no travel time' }; };
-    const { snap = {}, gold, inv, now = Date.now() } = input;
+    // gold = what you carry (can be taken); funds = what you can spend, Bank included
+    const { snap = {}, gold, funds = gold, inv, now = Date.now() } = input;
     const level = snap.level ?? null;
     const bars = snap.bars || {};
     const bar = (k) => { const b = bars[k]; if (!b) return null; const p = NT.projectBar ? NT.projectBar(b) : { cur: b.cur }; return { cur: p.cur ?? b.cur, max: b.max, pct: b.max ? (p.cur ?? b.cur) / b.max : 0 }; };
@@ -777,9 +815,9 @@
 
     /* 1. bars – use what's full (wiki: daily routine = train with energy, hunt with courage) */
     const en = bar('energy'), co = bar('courage'), fo = bar('focus'), he = bar('health');
-    const tp = trainingPlan(input, { have, gold, en, fo });
-    const hj = jumpPlanner(input, { have, gold, en, fo });
-    if (hj) hj.presets = kitPresets(input, { have, gold, en, fo }, hj);
+    const tp = trainingPlan(input, { have, gold: funds, en, fo });
+    const hj = jumpPlanner(input, { have, gold: funds, en, fo });
+    if (hj) hj.presets = kitPresets(input, { have, gold: funds, en, fo }, hj);
     if (hj?.ready) add({ cat: 'now', icon: '🎯', title: `Happy jump ready: ${hj.cur.items.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then Train max`,
       why: `Everything's in your inventory, bars are full and the booster cooldown has room. Right after a quarter hour, use exactly these counts (tonics and sweets share one cooldown, so don't press Max), then Train max – ${hj.cur.sessions} sessions.${hj.elixir?.owned ? ` Then drink your Dawnbreak Elixir before the quarter hour (it keeps your extra focus) and Train max again: ${hj.elixir.sessions} more sessions.` : ''}`, link: 'inventory', score: 97 });
     if (tp?.verdict === 'jump') {
@@ -791,7 +829,7 @@
     if (co && co.pct >= 0.8) {
       const sk = input.goals?.skip || {};   // what you don't do is never the target
       const g0 = sk.hunt ? null : bestGold, s0 = sk.gather ? null : bestSpot;
-      const target = g0 && s0 && s0.vpc > g0.gpc ? `gather at ${s0.spot}` : g0 ? `hunt ${g0.name}` : s0 ? (sk.hunt ? `gather at ${s0.spot}` : `hunt, or gather at ${s0.spot}`) : sk.gather ? 'hunt' : sk.hunt ? 'gather' : 'hunt or gather';
+      const target = g0 && s0 && s0.vpc > g0.tpc ? `gather at ${s0.spot}` : g0 ? `hunt ${g0.name}` : s0 ? (sk.hunt ? `gather at ${s0.spot}` : `hunt, or gather at ${s0.spot}`) : sk.gather ? 'hunt' : sk.hunt ? 'gather' : 'hunt or gather';
       add({ cat: 'now', icon: '🔥', title: `Spend courage – ${co.cur}/${co.max}: ${target}`, why: 'Courage refills every 5 minutes; a full bar is wasted regen.', link: /gather/.test(target) ? 'gathering' : 'hunting-grounds', score: 90 - (1 - co.pct) * 30, ...(/^hunt /.test(target) && g0 ? at(g0.region) : {}) });
     }
     if (he && he.pct < 0.4 && co && co.cur >= 5) add({ cat: 'now', icon: '❤', title: `Heal before hunting – health ${he.cur}/${he.max}`, why: 'A loss sends you to the Temple to wait. Drink a draught or wait for regen.', link: 'inventory', score: 80 });
@@ -803,7 +841,7 @@
       // the last mission or two of the day come first: all 8 handed in = a Dawnbreak Elixir (a second full Train max)
       const todo = L.missions.filter((x) => !x.handed && !x.ready);
       if (todo.length && todo.length <= 2 && L.total) {
-        const m = todo[0], mp = NT.missions.plan(m, { monsters: input.monsters, inv });
+        const m = todo[0], mp = NT.missions.plan(m, { monsters: input.monsters, inv, boons: input.boons });
         const mon = m.kind === 'hunt' ? B.findMonster(m.target) : null, gi = m.kind === 'gather' ? B.findMaterial(m.target) : null;
         const loc = mon ? at(mon.region, m.target) : gi ? { ...at(gi.region), where: `${gi.spot} (${gi.region})`, link: 'gathering' } : { link: mp.href || 'adventurers-guild' };
         const what = m.kind === 'hunt' ? `slay ${m.need - m.liveHave} more ${m.target}` : m.kind === 'train' ? `${m.need - m.liveHave} more energy of training` : `${m.need - m.liveHave} more ${m.target}`;
@@ -872,7 +910,7 @@
 
     /* 6. tools */
     if (input.catalog) {
-      const plans = NT.items.toolPlan({ catalog: input.catalog, skills, inv, gold, priceOf: input.priceOf });
+      const plans = NT.items.toolPlan({ catalog: input.catalog, skills, inv, gold: funds, priceOf: input.priceOf });
       for (const p of plans) {
         if (!p.next) continue;
         if (p.ready) add({ cat: 'upgrade', icon: '🛠', title: `Forge ${p.next.name}`, why: `You have every material and ${NT.fmtGold(p.goldNeed)}. Opens ${p.skill} zones ${p.next.zoneMin}–${p.next.zoneMax}${p.zoneGap ? ` (useful from ${p.skill} ${p.next.zoneMin})` : ''}.`, link: `shops/blacksmith?forge=tools&skill=${p.skill.toLowerCase()}`, score: p.zoneGap > 5 ? 45 : 72 });
@@ -886,7 +924,7 @@
       for (const it of inv.items) {
         if (it.tradable === false || !(/materials|loot/i.test(it.category || '') || it.dropFrom)) continue;
         const a = NT.items.advise(it, input);
-        if (a.sell) { sellN += a.sell; sellG += (input.valueOf(it.name) || 0) * a.sell; }
+        if (a.sell) { sellN += a.sell; sellG += NT.sellPlan(input.priceBy?.[it.name], it, pc, a.sell).total; }
       }
       if (sellG >= 100) add({ cat: 'money', icon: '🪙', title: `Sell ${sellN} spare items for ~${NT.fmtGold(sellG)}`, why: "What merchants and buy orders pay, or a market price backed by real trades. Nothing you track, craft or need for missions – see the Materials tab's “Safe to sell”.", link: 'tierlist', score: 50 + Math.min(20, sellG / 500) });
     }
@@ -899,7 +937,7 @@
       if (!t.needs?.length) continue;
       const n = Math.min(...t.needs.map((x) => Math.floor((have[x.name] || 0) / x.qty)));
       const g0 = NT.items.goldOf(t.price) || 0;
-      if (n >= 1 && (gold == null || gold >= g0)) add({ cat: 'upgrade', icon: '✅', title: `Make ${t.name} – materials ready`, why: `Tracked · you can make ×${n}${g0 ? ` · ${NT.fmtGold(g0)} each` : ''}`, link: t.path + (t.id ? '#nt-item-' + t.id : ''), score: 68 });
+      if (n >= 1 && (funds == null || funds >= g0)) add({ cat: 'upgrade', icon: '✅', title: `Make ${t.name} – materials ready`, why: `Tracked · you can make ×${n}${g0 ? ` · ${NT.fmtGold(g0)} each` : ''}`, link: t.path + (t.id ? '#nt-item-' + t.id : ''), score: 68 });
     }
 
     /* 9. craft targets – which consumables are worth making, and where their materials come from */
@@ -966,5 +1004,5 @@
 .nt-where{display:block;color:var(--soft);font-weight:600;font-size:.92em;margin:1px 0}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
-  NT.planner = { kitKey, fmtG, jumpsBeforeLimit, kitPresets, kitAfter, boosterOf, jumpReadyAt, PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, focusPointsOf, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calcJump, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  NT.planner = { monsterCard, tolLimit, bonusChance, gatherCourage, kitKey, fmtG, jumpsBeforeLimit, kitPresets, kitAfter, boosterOf, jumpReadyAt, PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, focusPointsOf, focusMultKnown, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, FOCUS_PTS, calcTraining, calcJump, calibrate, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);

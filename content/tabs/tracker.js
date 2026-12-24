@@ -23,7 +23,7 @@
   function renderTrackTab() {
     const T = load(KEYS.tracked, {}) || {}, list = Object.values(T);
     const have = {}; for (const it of load(KEYS.inventory)?.items || []) have[it.name] = (have[it.name] || 0) + (it.qty || 0);
-    const goldOf = self.NT.items.goldOf, gold = load(KEYS.gold)?.g ?? C.snap?.gold ?? null;
+    const goldOf = self.NT.items.goldOf, gold = C.pc().funds;
     const star = self.NT.ICONS ? self.NT.ICONS.span('xp') : '';
     let h = `<section class="pls" data-cat="craft"><h6><span>Tracking list</span>${self.NT.planner.infoHtml(`<b>Your tracking list</b><p>Things you want to buy or craft. Add items with <b>Add to tracking list</b> next to Buy on any shop page, or <b>Add kit to tracking list</b> in the planner's Happy jump.</p><p>"Still to get" subtracts what's already in your inventory. Materials for everything on the list show up below and in the planner's Shopping &amp; crafting and gathering suggestions. The same list is in the Items hub under Tracked.</p>`)}</h6>`;
     if (!list.length) h += `<div class="empty">Nothing tracked yet. Press ${star} <b>Add to tracking list</b> next to Buy on a shop page, or <b>Add kit to tracking list</b> in the Planner's Happy jump.</div>`;
@@ -38,7 +38,7 @@
     const open = list.filter((t) => !isDone(t)), done = list.filter(isDone);
     for (const t of open) { total += Math.max(0, (t.qty || 1) - (have[t.name] || 0)) * (goldOf(t.price) || 0); h += row(t, false); }
     if (list.length && !open.length) h += `<div class="empty">Everything on your list is in your inventory.</div>`;
-    if (open.length) h += `<div class="trk-tot"><span>Still to buy: <b>${NT.fmtGold(total)}</b></span>${gold != null ? `<span>${NT.fmtGold(gold)} on hand</span>` : ''}</div>`;
+    if (open.length) h += `<div class="trk-tot"><span>Still to buy: <b>${NT.fmtGold(total)}</b></span>${gold != null ? `<span>you have ${NT.fmtGold(gold)}</span>` : ''}</div>`;
     if (trkUndo && Date.now() - trkUndo.at < 10000) h += `<div class="trk-undo" role="status">Cleared ${trkUndo.n} obtained item${trkUndo.n === 1 ? '' : 's'}<button type="button" data-trkundo>Undo</button></div>`;
     if (done.length) h += `<h6 class="trk-dh"><span>Obtained (done) · ${done.length}</span><button type="button" class="fold-b" data-trkclear title="Take everything obtained off the list">Clear</button></h6>${done.map((t) => row(t, true)).join('')}`;
     // materials for everything still to get: the Player context with only the open part of the list

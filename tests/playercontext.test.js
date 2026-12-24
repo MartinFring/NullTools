@@ -96,7 +96,7 @@ test('a key outside the key list leaves the Player context as it was; every key 
     nt_bank: null, nt_keepall: [], nt_tracked: { x: { name: 'Honey Cake', qty: 1, needs: [] } }, nt_focus_pts: { 150: 1.5 },
     nt_snap: { level: 21, bars: {} }, nt_fights: { 1: { id: 1, monster: 'Owlbear', won: true } }, nt_monsters: {}, nt_gold: { g: 9 },
     nt_skills: { skills: { Mining: { level: 3 } } }, nt_guild: { at: 1 }, nt_train: { prog: 1.25 }, nt_cal: { base: 2 },
-    nt_goals: { prio: ['gold'] }, nt_travel: { f: 0.5 }, nt_here: { node: 'wildwood' },
+    nt_goals: { prio: ['gold'] }, nt_travel: { f: 0.5 }, nt_here: { node: 'wildwood' }, nt_bankgold: { g: 500, at: 1796479200000 },
   };
   assert.deepStrictEqual([...PC.KEYS].sort(), Object.keys(changed).sort());
   for (const k of PC.KEYS) assert.notDeepStrictEqual(plain(PC.build({ ...record, [k]: changed[k] })), base, k);

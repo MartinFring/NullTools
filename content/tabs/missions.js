@@ -38,7 +38,7 @@
    * =================================================================== */
   const MSN = self.NT.missions;
   const missionLive = () => MSN.live(load(KEYS.guild), C.fights, load(KEYS.inventory));
-  const missionOpts = (compact) => ({ compact, icon: abs, link: abs, ctx: { monsters: load(KEYS.mons, {}), inv: load(KEYS.inventory) } });
+  const missionOpts = (compact) => ({ compact, icon: abs, link: abs, ctx: { monsters: load(KEYS.mons, {}), inv: load(KEYS.inventory), boons: load(KEYS.boons) } });
   function guildPage() {
     if (!/^\/adventurers-guild\/?$/.test(path)) return;
     const g = self.NT.parseGuild(document.documentElement.outerHTML);

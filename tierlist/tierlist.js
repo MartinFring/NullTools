@@ -135,7 +135,7 @@ function stageChips() {
   return NT.items.STAGES.map(([k, l, , d, c]) => `<button data-stage="${k}" class="${stageOn.has(k) ? 'on' : ''}" title="${esc(d)}" style="${stageOn.has(k) ? `border-color:${c};color:${c}` : ''}">${esc(l)}</button>`).join('');
 }
 const stagePill = (st) => `<span class="stg" style="color:${st.color};border-color:${st.color}" title="${esc(st.desc)}${st.level ? ` (needs level ${st.level} sources)` : ''}">${esc(st.label)}</span>`;
-const goldNow = () => pc.gold;
+const goldNow = () => pc.funds;   // carried + Bank: the game pays from both
 function haveMap() { const h = {}; for (const it of data[KEYS.inventory]?.items || []) h[it.name] = (h[it.name] || 0) + it.qty; return h; }
 // what a material is worth to you if sold (best of market after tax and merchants)
 const sellValueFn = () => pc.valueOf;   // merchants, buy orders, or a market price backed by real trades
@@ -621,7 +621,7 @@ function renderPlanner() {
   const snap = data[KEYS.snap] || {};
   const b = (k) => snap.bars?.[k] ? `${NT.projectBar(snap.bars[k]).cur}/${snap.bars[k].max}` : '?';
   $('#sum').innerHTML = `<div><i>Level</i><b>${P.level ?? '?'}</b> <span class="muted">${esc(P.region?.name || '')}</span></div>
-    <div><i>Gold on hand</i><b style="color:var(--gold2)">${goldNow() != null ? NT.fmtGold(goldNow()) : '?'}</b></div>
+    <div><i>Gold to spend</i><b style="color:var(--gold2)">${goldNow() != null ? NT.fmtGold(goldNow()) : '?'}</b></div>
     <div><i>Energy · Courage</i><b>${b('energy')}</b> <span class="muted">· ${b('courage')}</span></div>
     <div><i>Based on</i><b class="small">${Object.keys(data[KEYS.fights] || {}).length} fights · ${Object.keys(data[KEYS.mons] || {}).length} monsters · ${data[KEYS.inventory]?.items?.length || 0} items</b></div>`;
   const card = (r, big) => { const rp = NT.planner.recParts(r, { noCat: !big }); return `<a class="pr ${big ? 'big' : ''}" href="#" data-open="${esc(r.link || '')}" data-cat="${esc(r.cat)}">${rp.icon}<span class="pm">${rp.title}${rp.why}</span><span class="go">→</span></a>`; };
@@ -665,7 +665,7 @@ function renderPlanner() {
   // gathering table
   const gs = P.gathers.filter((s) => s.open || (s.levelsTo != null && s.levelsTo <= 20))
     .sort((a, b) => (b.open - a.open) || (a.open ? b.vpc - a.vpc : (a.levelsTo ?? 99) - (b.levelsTo ?? 99) || b.vpc - a.vpc));
-  h += `<section class="shop"><h3>⛏ Gathering spots <span class="muted small">value per courage of the main material (market, else merchant price) · bonus finds are extra (3× value)</span></h3>
+  h += `<section class="shop"><h3>⛏ Gathering spots <span class="muted small">value per courage: 2 of the main material on average, plus the chance of a bonus find</span></h3>
     <table class="pt"><tr><th>Spot</th><th>Skill</th><th>Main / bonus</th><th>Courage</th><th>g / courage</th><th>Status</th></tr>${gs.map((s) => `<tr class="${s.open ? '' : 'locked'}">
       <td><a href="#" data-open="gathering">${esc(s.spot)}</a></td><td>${esc(s.skill)} ${s.level}</td><td>${img(iconUrl(s.main))}${esc(s.main)} <span class="muted">/ ${esc(s.bonus)}</span>${s.tracked ? ' <span class="tagm">🎯</span>' : ''}</td>
       <td>${s.courage}</td><td><b>${s.vpc.toFixed(1)}</b></td><td>${s.open ? '<span class="g">open</span>' : !s.skillOk ? `${s.levelsTo} levels to go` : `<a href="#" data-open="tool">needs better tool</a>`}</td></tr>`).join('')}</table></section>`;
@@ -680,7 +680,7 @@ function renderTools() {
   const plans = NT.items.toolPlan({ catalog: cat, skills: sk?.skills, inv: data[KEYS.inventory], gold, priceOf: pc.priceOf });
   $('#filters').innerHTML = '';
   const ready = plans.filter((p) => p.ready).length;
-  $('#sum').innerHTML = `<div><i>Gold on hand</i><b style="color:var(--gold2)">${gold != null ? NT.fmtGold(gold) : '?'}</b></div>
+  $('#sum').innerHTML = `<div><i>Gold to spend</i><b style="color:var(--gold2)">${gold != null ? NT.fmtGold(gold) : '?'}</b></div>
     <div><i>Upgrades ready</i><b style="color:var(--good)">${ready}</b> <span class="muted">of ${plans.filter((p) => p.next).length}</span></div>
     <div><i>Skills read</i><b class="small">${sk?.at ? new Date(sk.at).toLocaleString() : 'open Gathering once'}</b></div>`;
   if (!plans.some((p) => p.ladder.length)) return `<div class="empty">Tool data not read yet – press <b>Sync now</b> under ⚙ → Item tier list, or open <a href="#" data-open="shops/blacksmith?forge=tools&skill=foraging">Brannoc's Forge → Tools</a> once.</div>`;
