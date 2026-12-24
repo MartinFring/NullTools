@@ -26,7 +26,10 @@
     return { timed: out, typical, sessions };
   }
 
-  function compute(fights, { range = '7d', valueOf = () => 0, courageOf = () => null, now = Date.now() } = {}) {
+  function compute(fights, opts = {}) {
+    const { range = '7d', courageOf = () => null, now = Date.now() } = opts;
+    // own property only: every object inherits a valueOf(), so a default in the destructuring would never apply
+    const valueOf = Object.prototype.hasOwnProperty.call(opts, 'valueOf') ? opts.valueOf : () => 0;
     const span = (RANGES.find((r) => r[0] === range) || RANGES[1])[2];
     const minTs = span ? now - span : 0;
     const all = Object.values(fights || {});

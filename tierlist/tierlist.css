@@ -234,7 +234,7 @@ html.nt-embed #opts { display: none; } /* over the game the top bar has Settings
 .tagt { font-size: 10px; font-weight: 600; color: var(--cdeed); background: color-mix(in srgb, var(--cdeed) 14%, transparent); padding: 0 6px; border-radius: 8px; }
 
 /* planner: training */
-.tpw { max-width: 900px; }
+.tpw { max-width: 900px; padding: 10px 12px; } .pcraft > .crg { padding: 10px 12px; }
 .tp-st { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 8px; } .tp-st span { font-size: 12px; color: var(--soft2); background: rgba(0,0,0,.22); border: 1px solid var(--line); border-radius: 10px; padding: 2px 9px; } .tp-st b { color: var(--text); }
 .tp-v { border-left: 3px solid var(--cc); background: color-mix(in srgb, var(--cc) 9%, transparent); border-radius: 0 8px 8px 0; padding: 8px 10px; font-size: 13px; line-height: 1.45; margin-bottom: 8px; } .tp-v b { color: var(--cc); }
 .tp-v.no { --cc: var(--dim); } .tp-v small { display: block; color: var(--soft2); font-size: 12px; margin-top: 3px; }

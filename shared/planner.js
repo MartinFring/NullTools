@@ -962,7 +962,7 @@
 .nt-tt{color:var(--text);font-weight:600} .nt-pc{color:var(--cc);font-weight:700;font-variant-numeric:tabular-nums}
 .nt-pb{display:block;height:3px;border-radius:2px;background:var(--line2);margin:3px 0 2px;overflow:hidden;max-width:180px} .nt-pb i{display:block;height:100%;background:var(--cc);border-radius:2px}
 .nt-why{color:var(--soft2)} .nt-why .nt-gd{color:var(--soft);font-weight:600}
-.nt-tag{display:inline-block;margin-right:5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:0 5px;border-radius:6px;color:var(--soft2);border:1px solid var(--line2);vertical-align:1px}
+.nt-tag{display:inline-block;align-self:flex-start;margin-right:5px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:0 5px;border-radius:6px;color:var(--soft2);border:1px solid var(--line2);vertical-align:1px}
 .nt-where{display:block;color:var(--soft);font-weight:600;font-size:.92em;margin:1px 0}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 

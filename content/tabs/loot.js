@@ -20,7 +20,7 @@
   const syncMsgText = () => load(KEYS.syncStatus, {}).fights?.msg || '';
   function lootStats(range = C.cfg.lootRange) {
     const minTs = range === '24h' ? Date.now() - 86400000 : range === '7d' ? Date.now() - 7 * 86400000 : 0;
-    const per = {}; const tot = { n: 0, w: 0, gold: 0, xp: 0, first: Infinity, last: 0 };
+    const per = {}; const tot = { n: 0, w: 0, gold: 0, xp: 0 };
     for (const f of Object.values(C.fights)) {
       if (minTs && (!f.ts || f.ts < minTs)) continue;
       const m = (per[f.monster] ||= { n: 0, w: 0, gold: 0, xp: 0, drops: {}, region: f.region });
@@ -28,7 +28,6 @@
       if (f.won) { m.w++; tot.w++; }
       m.gold += f.gold; m.xp += f.xp; tot.gold += f.gold; tot.xp += f.xp;
       for (const it of f.items) m.drops[it.name] = (m.drops[it.name] || 0) + it.n;
-      if (f.ts) { tot.first = Math.min(tot.first, f.ts); tot.last = Math.max(tot.last, f.ts); }
     }
     return { per, tot };
   }
@@ -45,20 +44,21 @@
   function renderLoot() {
     const { per, tot } = lootStats();
     let h = `<div class="row-btns">
-        <select data-cfg="lootRange"><option value="all">All time</option><option value="7d">Last 7 days</option><option value="24h">Last 24h</option></select>
+        <select data-cfg="lootRange" aria-label="Which fights to show"><option value="all">All time</option><option value="7d">Last 7 days</option><option value="24h">Last 24h</option></select>
         <button data-act="sync" ${syncing ? 'disabled' : ''} title="Check for new fights now">Sync now</button>
         <button data-act="syncall" ${syncing ? 'disabled' : ''} title="Re-read every page of your Fight log">Re-import all</button>
         <button data-act="csv">CSV</button></div>
       <div class="note">${esc(syncMsgText() || `${Object.keys(C.fights).length} fights stored.`)} Imported automatically.</div>`;
     if (!tot.n) return h + '<div class="empty">No fights yet – the first import runs automatically in the background.</div>';
-    const hours = tot.last > tot.first ? (tot.last - tot.first) / 3600000 : 0;
+    // the same hunting time as Stats (time in sessions, not the hours between them), so both views show one gold / hour
+    const goldH = NT.stats.compute(C.fights, { range: C.cfg.lootRange }).tot.goldH;
     h += `<div class="grid">
       <div class="stat"><i>Fights</i><b>${tot.n}</b></div>
       <div class="stat"><i>Win rate</i><b>${Math.round((tot.w / tot.n) * 100)}%</b></div>
       <div class="stat"><i>Gold</i><b>${ic('item', '', FALLBACK.gold)}${NT.fmtGold(tot.gold)}</b></div>
       <div class="stat"><i>XP</i><b>${fmtNum(tot.xp)}</b></div>
       <div class="stat"><i>Avg gold/fight</i><b>${(tot.gold / tot.n).toFixed(1)}g</b></div>
-      <div class="stat"><i>Gold/h (active)</i><b>${hours > 0.05 ? fmtNum(tot.gold / hours) : '–'}</b></div></div>`;
+      <div class="stat"><i>Gold / hour</i><b>${goldH == null ? '–' : fmtNum(Math.round(goldH)) + 'g'}</b></div></div>`;
     const allDrops = {};
     for (const m of Object.values(per)) for (const [d, c] of Object.entries(m.drops)) allDrops[d] = (allDrops[d] || 0) + c;
     const dl = Object.entries(allDrops).sort((a, b) => b[1] - a[1]);

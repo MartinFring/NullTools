@@ -755,20 +755,21 @@ function boosterList() {
 }
 function renderCalc() {
   const C = calcState(), m = calcMine(), bl = boosterList();
-  const num = (k, v, extra = '') => `<input type="number" data-c="${k}" value="${esc(v)}" ${extra}>`;
+  const calcId = (k) => 'calc-' + k;   // <label for> points at these
+  const num = (k, v, extra = '') => `<input type="number" id="${esc(calcId(k))}" data-c="${k}" value="${esc(v)}" ${extra}>`;
   const quick = (k, list) => list.filter(([, v]) => v != null).map(([l, v]) => `<button data-cset="${k}" data-v="${v}">${l}</button>`).join('');
-  const row = (x) => `<div class="cs"><span><b>${esc(x.r.name)}</b> <small>+${x.amt} ${x.k} · ${NT.planner.fmtG(fmtNum, x.gold)}${(x.r.needs || []).length ? ' + ' + x.r.needs.map((n) => `${n.qty}× ${esc(n.name)}`).join(', ') : ''}</small></span>${num('sw:' + x.r.name, C.sweets[x.r.name] || 0, 'min="0" max="100"')}</div>`;
+  const row = (x) => `<div class="cs"><span><b>${esc(x.r.name)}</b> <small>+${x.amt} ${x.k} · ${NT.planner.fmtG(fmtNum, x.gold)}${(x.r.needs || []).length ? ' + ' + x.r.needs.map((n) => `${n.qty}× ${esc(n.name)}`).join(', ') : ''}</small></span>${num('sw:' + x.r.name, C.sweets[x.r.name] || 0, `min="0" max="100" aria-label="How many ${esc(x.r.name)}"`)}</div>`;
   const grp = (k, label) => { const l = bl.filter((x) => x.k === k); return l.length ? `<div class="csg">${label}</div>${l.map(row).join('')}` : ''; };
   let h = `<div class="calc"><div class="cin">
-    <label>Natural max energy <small>(your energy bar)</small></label><div class="cr">${num('emax', C.emax, 'min="0" step="5"')}<span class="cq">${quick('emax', [['Mine', m.en?.max]])}</span></div>
-    <label>Focus when you start <small>(before sweets)</small></label><div class="cr">${num('focus', C.focus, 'min="0"')}<span class="cq">${quick('focus', [['Now', m.fo?.cur], ['Max', m.fo?.max]])}</span></div>
-    <label>Focus used per session <small>(wiki: 2–3)</small></label><div class="cr"><select data-c="per">${[2, 2.5, 3].map((v) => `<option value="${v}" ${+C.per === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-    <label>Programme</label><div class="cr"><select data-c="prog">${NT.planner.PROGRAMMES.map(([n, x]) => `<option value="${x}" ${+C.prog === x ? 'selected' : ''}>${esc(n)} · ${x}×${m.prog === x ? ' (yours)' : ''}</option>`).join('')}</select></div>
-    <label>Discipline Boon rank <small>(+0.5% per rank)</small></label><div class="cr">${num('disc', C.disc, 'min="0" max="10"')}</div>
+    <label for="calc-emax">Natural max energy <small>(your energy bar)</small></label><div class="cr">${num('emax', C.emax, 'min="0" step="5"')}<span class="cq">${quick('emax', [['Mine', m.en?.max]])}</span></div>
+    <label for="calc-focus">Focus when you start <small>(before sweets)</small></label><div class="cr">${num('focus', C.focus, 'min="0"')}<span class="cq">${quick('focus', [['Now', m.fo?.cur], ['Max', m.fo?.max]])}</span></div>
+    <label for="calc-per">Focus used per session <small>(wiki: 2–3)</small></label><div class="cr"><select id="calc-per" data-c="per">${[2, 2.5, 3].map((v) => `<option value="${v}" ${+C.per === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <label for="calc-prog">Programme</label><div class="cr"><select id="calc-prog" data-c="prog">${NT.planner.PROGRAMMES.map(([n, x]) => `<option value="${x}" ${+C.prog === x ? 'selected' : ''}>${esc(n)} · ${x}×${m.prog === x ? ' (yours)' : ''}</option>`).join('')}</select></div>
+    <label for="calc-disc">Discipline Boon rank <small>(+0.5% per rank)</small></label><div class="cr">${num('disc', C.disc, 'min="0" max="10"')}</div>
     <label>Boosters right before training <small>(energy to train = max energy + tonics)</small></label><div class="csw">${bl.length ? grp('energy', 'Tonics · energy, up to 1,000') + grp('focus', 'Sweets · focus, fades at the next quarter hour') : '<div class="muted small">Open the Apothecary and The Honeycomb once so NullTools knows the tonics and sweets.</div>'}</div>
     <label class="celx"><input type="checkbox" data-c="elx" ${C.elx ? 'checked' : ''}> Dawnbreak Elixir after Train max <small>(energy back to max, focus above max kept: train again straight away${(haveMap()['Dawnbreak Elixir'] || 0) > 0 ? ' · you have one' : ''})</small></label>
     <label>Calibrate with a real session <small>(optional – turns sessions into real stats)</small></label>
-    <div class="cr cal">One session gave + ${num('calGain', C.calGain, 'min="0" step="1" placeholder="e.g. 3"')} at focus ${num('calFocus', C.calFocus, 'min="0"')}</div>
+    <div class="cr cal">One session gave + ${num('calGain', C.calGain, 'min="0" step="1" placeholder="e.g. 3" aria-label="Stat gain from one session"')} at focus ${num('calFocus', C.calFocus, 'min="0" aria-label="Focus at that session"')}</div>
     <div class="muted small">Train 1 session at the Training Hall and note the gain and your focus. Uses the programme above.</div>
     <div class="cr" style="margin-top:8px"><button data-cmine>Use my numbers</button><button data-creset>Clear boosters</button></div>
   </div><div class="cout" id="cout">${calcOut()}</div></div>`;
@@ -905,7 +906,7 @@ function renderStats() {
 
   // trends over days
   if (S.days.length >= 2) {
-    h += `<section class="shop"><h3><span>📅 Day by day <span class="muted small">days follow your computer's clock${sRange === 'all' && S.days.length >= 60 ? ' · last 60 days' : ''}</span></span></h3><div class="scharts">
+    h += `<section class="shop"><h3><span>📅 Day by day</span><span class="muted small">days follow your computer's clock${sRange === 'all' && S.days.length >= 60 ? ' · last 60 days' : ''}</span></h3><div class="scharts">
       ${barChart(S.days, 'gold', 'Gold per day', g)}${barChart(S.days, 'xp', 'XP per day', x)}${barChart(S.days, 'n', 'Fights per day', x)}</div>
       <details class="cdet sdays"><summary>As a table</summary><table class="pt"><tr><th>Day</th><th>Fights</th><th>Won</th><th>Gold</th><th>Loot*</th><th>XP</th><th>Hunting time*</th><th>Gold / h*</th></tr>
       ${[...S.days].reverse().map((d) => `<tr><td>${d.key}</td><td>${d.n || ''}</td><td>${d.n ? Math.round((d.w / d.n) * 100) + '%' : ''}</td><td>${d.n ? g(d.gold) : ''}</td><td>${d.n ? g(d.loot) : ''}</td><td>${d.n ? x(d.xp) : ''}</td><td>${d.n ? Math.round(d.ms / 60000) + ' min' : ''}</td><td>${d.ms ? g(d.gold / (d.ms / 3600000)) : ''}</td></tr>`).join('')}</table></details></section>`;
@@ -929,7 +930,7 @@ function renderStats() {
 
   // most valuable drops
   if (S.drops.length) {
-    h += `<section class="shop"><h3><span>🎒 Loot collected <span class="muted small">most valuable first</span></span></h3><div class="sscroll"><table class="pt"><tr><th>Item</th><th>Got</th><th>Worth each*</th><th>Total*</th><th>From</th></tr>
+    h += `<section class="shop"><h3><span>🎒 Loot collected</span><span class="muted small">most valuable first</span></h3><div class="sscroll"><table class="pt"><tr><th>Item</th><th>Got</th><th>Worth each*</th><th>Total*</th><th>From</th></tr>
       ${S.drops.slice(0, 40).map((d) => `<tr><td>${img(iconUrl(d.name))}<a href="#" data-open="${esc(itemLink(d.name, invItem(d.name)))}">${esc(d.name)}</a></td><td>${fmtNum(d.n)}</td><td>${d.value ? g(d.value) : '–'}</td><td>${d.value ? `<b style="color:var(--gold2)">${g(d.value * d.n)}</b>` : '–'}</td>
       <td class="muted small">${Object.entries(d.from).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${esc(k)} ${v}`).join(' · ')}</td></tr>`).join('')}</table></div>${S.drops.length > 40 ? `<div class="note">${S.drops.length - 40} more items not shown.</div>` : ''}</section>`;
   }

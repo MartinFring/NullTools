@@ -2,6 +2,13 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.56.3
+Small fixes from a design review.
+- **Gold per hour is the same everywhere.** Log › Fights divided your gold by all the time between your first and last fight, sleep included, so it showed far too little. It now counts hunting time only, like Stats does.
+- **Readable links in the in-game window.** *Settings* and *Hide* in Log › Stats and *Open Lodgings once* in My goals were dark blue on dark brown. They now follow your theme.
+- **Tidier Library.** Titles in Hunting stats all start on the left, the Training and Shopping cards in Plan have space around their text, and the *Daily* tag is as wide as its word again.
+- **Labels for screen readers** on the Training calculator's fields, the fight range in Log › Fights and *Restore a backup* in Settings.
+
 ## 0.56.2
 - **Gold reads "670.4k", not "670.4kg".** Big gold amounts everywhere (Hunting stats, Training calculator, Plan, market pages, the in-game window) now end in just *k*. Small amounts still read "600g".
 - **Training calculator counts the Dawnbreak Elixir, like the happy jump does.** The happy jump's *Biggest* kit (8 Stamina Tonics + 17 Candied Figs) looked worse in the calculator than 10 + 9. Both sums were right, but the planner counted a second Train max after drinking a Dawnbreak Elixir (it keeps your extra focus), and the calculator didn't. The calculator now has a *Dawnbreak Elixir after Train max* box, ticked when you own one, so the two give the same answer.

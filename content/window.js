@@ -39,6 +39,7 @@
   // older versions saved one of eight tab names; they all still exist as views
   const CSS = `
   *{box-sizing:border-box}
+  :where(a){color:#e3c17a} /* links without a style of their own (else the browser's dark blue); :where = any rule wins over it */
   .w{position:fixed;width:300px;max-height:78vh;display:flex;flex-direction:column;background:linear-gradient(#2c231b,#221a14);
     border:1px solid #7a5f36;border-radius:10px;color:#e9dcc4;font:12.5px/1.4 Inter,system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.6);user-select:none}
   .t{display:flex;align-items:center;gap:6px;padding:8px 10px;cursor:move;border-bottom:1px solid #4a3a25;background:rgba(0,0,0,.18);border-radius:10px 10px 0 0}
