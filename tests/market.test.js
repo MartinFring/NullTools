@@ -118,3 +118,20 @@ test('market: "Merchants pay 6g" (since 9 Dec 2026) gives the shop value, "Shop 
   const r = NT.parseMarketList(html)['7'];
   assert.equal(r.shop, 30); assert.equal(r.merchant, 6); assert.equal(r.cheapest, 12);
 });
+
+test('Latest sales: many tags before a price read fast (CodeQL alert 6, slow regex)', () => {
+  const row = (price) => `<tr><td title="4 Dec 2026, 02:43">x</td><td class="num">3</td><td><span><b>${price}g</b></span></td></tr>`;
+  const ok = NT.parseMarketView(`<h3>Latest sales</h3><table>${row('1,250')}</table>`);
+  assert.equal(JSON.stringify(ok.sales.map((s) => [s.qty, s.price])), '[[3,1250]]');
+  const evil = `<h3>Latest sales</h3><table><tr><td title="x">a</td><td>1</td><td>${'<a0>'.repeat(40)}!</td></tr></table>`;
+  const t = Date.now(); NT.parseMarketView(evil);
+  assert.ok(Date.now() - t < 500, 'reading took too long');
+});
+
+test('Latest sales: a row without a gold price does not swallow the next sale (Graphify review of PR 19)', () => {
+  const html = '<h3>Latest sales</h3><table>'
+    + '<tr><td title="4 Dec 2026, 01:00">a</td><td class="num">5</td><td>—</td></tr>'
+    + '<tr><td title="4 Dec 2026, 02:00">b</td><td class="num">2</td><td><b>300g</b></td></tr></table>';
+  const s = NT.parseMarketView(html).sales;
+  assert.equal(JSON.stringify(s.map((x) => [x.qty, x.price, new Date(x.ts).getUTCHours()])), '[[2,300,2]]');
+});
