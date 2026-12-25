@@ -491,7 +491,9 @@
     }
     // what one session gives right now, every bonus counted: the game's own estimate (data-train-est m[1] × data-train-mult)
     const est = decode((html.match(/data-train-est="([^"]*)"/) || [])[1] || ''), one = +(est.match(/"m":\[[^,\]]+,([\d.]+)/) || [])[1];
-    if (one > 0) out.gain = one * (+(html.match(/data-train-mult="([\d.]+)"/) || [])[1] || 1);
+    // (the average of the four stats, in case a player's bonuses differ per stat)
+    const mults = [...html.matchAll(/data-train-mult="([\d.]+)"/g)].map((x) => +x[1]).filter((x) => x > 0);
+    if (one > 0) out.gain = one * (mults.length ? mults.reduce((a, b) => a + b, 0) / mults.length : 1);
     out.total = Object.values(out.stats).reduce((a, b) => a + b, 0) || null;
     if ((m = html.match(/data-bar="focus"[^>]*data-cur="(\d+)"/))) out.focus = +m[1];
     return out.prog ? out : null;

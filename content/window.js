@@ -457,7 +457,7 @@
     C.launcher.addEventListener('click', () => { ui.closed = false; saveUi(); applyVis(); redraw(true); });
     C.root.appendChild(C.launcher);
 
-    // v0.50 (ansjo): one Settings, at the bottom of the rail next to the Library. It opens the one settings page
+    // v0.50: one Settings, at the bottom of the rail next to the Library. It opens the one settings page
     // (look, window, features, market numbers, backup) over the game, the same page the Library's Settings opens.
     C.win.querySelector('[data-a="settings"]').addEventListener('click', () => msg({ type: 'options' }));
     if (viewOf(ui.tab)?.sec === 'settings') { ui.tab = ui.back && viewOf(ui.back)?.sec !== 'settings' ? ui.back : 'meters'; saveUi(); }

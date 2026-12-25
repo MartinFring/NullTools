@@ -76,7 +76,7 @@
   }
 
   /* Each nudge is either timed (Don't miss: a deadline – day reset, upkeep, event end – or progress you'd lose) or a
-   * tip (tip: true: progress with no hurry, like a new ground for Wanderer). ansjo, 20 Dec 2026: only what you can
+   * tip (tip: true: progress with no hurry, like a new ground for Wanderer). 20 Dec 2026: only what you can
    * really miss belongs under Don't miss; tips are listed below the deeds. */
   function list(state, now = Date.now()) {
     const st = state || {}, seen = fill(st.seen), out = [];

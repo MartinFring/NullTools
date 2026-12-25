@@ -1,4 +1,4 @@
-/* Happy jump audit (v0.56.0): ansjo's real numbers from 20 Dec 2026 – 200 energy, 400 focus, 1 Honey Cake and a
+/* Happy jump audit (v0.56.0): an example player with 200 energy, 400 focus, 1 Honey Cake and a
  * Dawnbreak Elixir in the bag. Wiki: consumables (prices, cooldowns, tolerance fades 10% of the bar a day). */
 'use strict';
 const test = require('node:test');
@@ -72,7 +72,7 @@ test('tolerance fades 576 a day: how many daily jumps before boosters stop', () 
   assert.equal(pl.jumpsBeforeLimit(6000), 0);
 });
 
-/* ansjo, 20 Dec 2026: the happy jump's Biggest kit was 8 Stamina Tonics + 17 Candied Figs, but the Training calculator
+/* 20 Dec 2026: the happy jump's Biggest kit was 8 Stamina Tonics + 17 Candied Figs, but the Training calculator
  * said 10 + 9 trains ~30 more. Neither sum was wrong: with a Dawnbreak Elixir in the bag the planner counts a second
  * Train max after the Elixir (leftover focus above max is kept), and the calculator didn't. Now both count it. */
 test('happy jump and Training calculator agree on the Elixir round', () => {

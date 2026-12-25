@@ -18,7 +18,7 @@
           const dest = r.where || { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[r.link] || (tl ? 'NullTools' : 'it');
           const rp = self.NT.planner.recParts(r, { noCat: true, full: true });
           // ✎ Customise → Now: 1, 3 or 5 suggestions, with or without the why line
-          // v0.50 (ansjo): the other suggestions are one line each; press one and it opens up like Next up – why, and a Go button
+          // v0.50: the other suggestions are one line each; press one and it opens up like Next up – why, and a Go button
           const destOf = (x, xl) => x.where || { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[x.link] || (xl ? 'NullTools' : 'it');
           const more = recs.slice(1, Math.max(1, no.n || 1)).map((x) => { const xl = x.link === 'tool' || x.link === 'tierlist';
             const key = self.NT.planner.recKey ? self.NT.planner.recKey(x) : x.title, open = C.nxOpen === key;

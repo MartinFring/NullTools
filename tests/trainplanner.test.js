@@ -81,7 +81,7 @@ test('kit presets: when Mid equals Starter it says so (the Mid button then picks
   const mid = ps.find((p) => p.key === 'mid');
   assert.equal(mid.same, 'Starter kit');
 });
-test('kit presets: Starter uses what you own and fits your gold, Mid steps up, Late is biggest (ansjo, 19 Dec 2026)', () => {
+test('kit presets: Starter uses what you own and fits your gold, Mid steps up, Late is biggest (19 Dec 2026)', () => {
   const items = [shop('Stamina Tonic', '+25 energy', 600, '2 h'), shop('Heartwood Tonic', '+50 energy', 1500, '2 h', [{ name: 'Heartwood', qty: 2 }]),
     shop('Honey Cake', '+25 focus', 200, '30 min'), shop('Sugared Plums', '+50 focus', 480, '30 min', [{ name: 'Wild Honeycomb', qty: 1 }]),
     shop('Candied Figs', '+75 focus', 900, '30 min', [{ name: 'Wild Blueberries', qty: 1 }])];

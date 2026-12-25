@@ -144,7 +144,7 @@
   }
   /* A Train max, and with a Dawnbreak Elixir a second one straight after: the Elixir fills energy to your natural max
    * but keeps focus above max (seen in game, 5 Dec 2026). The happy jump planner counts that second round when you own
-   * an Elixir, so the calculator must too, or the two disagree on which kit trains more (ansjo, 20 Dec 2026). */
+   * an Elixir, so the calculator must too, or the two disagree on which kit trains more (20 Dec 2026). */
   function calcJump(args, { energy, focus, emax, fmax, elixir = false }) {
     const R = calcTraining({ ...args, energy, focus });
     const X = elixir ? calcTraining({ ...args, energy: emax, focus: Math.max(fmax, R.endFocus) }) : null;
@@ -241,7 +241,7 @@
   // boosters stop at this much tolerance: 5,760, +5% per rank of the Constitution Boon (wiki: boons)
   const tolLimit = (ranks) => Math.round(5760 * (1 + 0.05 * Math.min(10, Math.max(0, ranks?.constitution || 0))));
 
-  /* modes for the kit presets (19 Dec 2026, ansjo: "Starter, Mid and Late gave the same kit"):
+  /* modes for the kit presets (19 Dec 2026: "Starter, Mid and Late gave the same kit"):
    *   sunk     – boosters you already own cost nothing (they're paid for), so the kit uses them first
    *   shopOnly – leave out boosters that need materials, unless you already own some
    *   budget   – only kits whose shopping fits your gold (carried + Bank) */
@@ -336,7 +336,7 @@
     const chosen = budget && gold != null ? (pickBest(cands.filter((c) => c.cost <= gold)) || cheapest) : cheapest;
     const best = spell(chosen), big = spell(biggest);
     // two kits to choose from: best value and biggest. The one whose every item is on your tracking list is the one
-    // the plan follows (steps, shopping, "ready"); best value when neither or both are (ansjo, 20 Dec 2026)
+    // the plan follows (steps, shopping, "ready"); best value when neither or both are (20 Dec 2026)
     const onList = (c) => !!c && c.items.every((p) => NT.items.trackedQty(input.tracked || {}, p.name) >= p.n);
     const follow = big && kitKey(big) !== kitKey(best) && onList(big) && !onList(best) ? 'biggest' : 'best';
     const cur = follow === 'biggest' ? big : best;
@@ -445,7 +445,7 @@
     return { fits: true, at, ready: at <= now, waitFor, startAt: at <= now ? now : (Math.floor((at - 1) / 900) + 1) * 900 };
   }
 
-  /* Kit presets (ansjo, 10 Dec 2026; reworked 19 Dec 2026 so the three really differ and fit the player):
+  /* Kit presets (10 Dec 2026; reworked 19 Dec 2026 so the three really differ and fit the player):
    *   Starter – from what you have: boosters you own are free, the rest only from shop gold and within your gold (carried + Bank)
    *   Mid     – the best extra training per gold (materials counted at what they'd sell for). If that is the Starter kit,
    *             it steps up to the best-value kit that trains at least a quarter more

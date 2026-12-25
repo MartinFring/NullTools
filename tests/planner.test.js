@@ -44,7 +44,7 @@ test('one Guild mission left comes first, with what is still needed and where', 
   assert.equal(recs[0].link, 'gathering');
 });
 test('Best gold = gold per courage only, same as the Hunting Grounds page (loot does not flip it)', () => {
-  // ansjo 2026-12-19: page said Barkskin Troll 284 g/courage best, Next up said Owlbear because loot was added in
+  // 19 Dec 2026: page said Barkskin Troll 284 g/courage best, Next up said Owlbear because loot was added in
   const fights = {};
   let id = 0;
   const add = (monster, gold, loot, n) => { for (let i = 0; i < n; i++) fights[++id] = { id, monster, won: true, gold, xp: 46, items: loot ? [{ name: 'Wisp Lantern', n: 1 }] : [] }; };

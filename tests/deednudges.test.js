@@ -172,7 +172,7 @@ test('bank balance from the API profile needs a bank gold key', () => {
   assert.equal(D.bankFromProfile({ data: { bank_slots: 12 } }), null);
 });
 
-/* ---------- Don't miss is only for what you can miss (ansjo, 20 Dec 2026) ---------- */
+/* ---------- Don't miss is only for what you can miss (20 Dec 2026) ---------- */
 test('progress hints with no hurry are tips, not Don\'t miss', () => {
   const seen = D.emptySeen(); seen.grounds = { 'Nullvald Outskirts': 1, 'Whispering Wildwood': 1 };
   const deeds = deedsOf(deed('grounds', 'Wanderer', { cur: 2, goal: 5 }), deed('boss_kinds', 'Every Crown', { cur: 0, goal: 3 }), deed('supplies', 'Well Supplied'),

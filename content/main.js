@@ -54,7 +54,7 @@
   if (ui.w < 340) ui.w = 340;
   if (!ui.v39) { ui.v39 = 1; ui.nowHidden = [...new Set([...(ui.nowHidden || []), 'bars'])]; if (Array.isArray(ui.nowOrder) && ui.nowOrder.length && !ui.nowOrder.includes('shortcuts')) ui.nowOrder.splice(ui.nowOrder.indexOf('next') + 1, 0, 'shortcuts'); save(KEYS.ui, ui); }   // 0.39: the four meters duplicate the game's top bar – off by default, Customise brings them back   // the labelled section rail needs a little more room than the old icon rail
   if (!ui.subs || typeof ui.subs !== 'object') ui.subs = {};
-  // 0.50 (ansjo): the shortcut buttons go below missions and training, so what to do now comes first
+  // 0.50: the shortcut buttons go below missions and training, so what to do now comes first
   if (!ui.v50) { ui.v50 = 1; if (Array.isArray(ui.nowOrder) && ui.nowOrder.includes('shortcuts')) { ui.nowOrder = ui.nowOrder.filter((k) => k !== 'shortcuts'); const i = ui.nowOrder.indexOf('bars'); ui.nowOrder.splice(i < 0 ? ui.nowOrder.length : i, 0, 'shortcuts'); } if (load(KEYS.ui)) save(KEYS.ui, ui); }
   if (isMobile() && !load(KEYS.ui)) ui.closed = true;   // first run on a phone: start with just the round button, don't cover the game
   // item tooltips – on the game's pages and inside the window (the window's shadow root is open, so one listener covers both)

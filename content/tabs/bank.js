@@ -60,7 +60,7 @@
   const hhmm = (s) => { const d = new Date(s * 1000), today = new Date().toDateString() === d.toDateString();
     return (today ? '' : d.toLocaleDateString([], { weekday: 'short' }) + ' ') + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
   const info = (html, label) => NT.planner.infoHtml(html, label);
-  /* v0.46 (ansjo's redesign): one flow. 1 Pick a kit (presets / saved / custom) → 2 Your kit (the one list you edit) →
+  /* v0.46: one flow. 1 Pick a kit (presets / saved / custom) → 2 Your kit (the one list you edit) →
    * 3 What you get (bars after the kit, sessions, one status line) → Start jump. The order is automatic. */
   function todayStrip(X) {
     if (!X.E) return '<div class="note">Open any game page once so NullTools can read your bars.</div>';

@@ -63,7 +63,7 @@
 
 - [ ] **Step 1: Write failing tests**
   - `supply kinds`: `supplyKind('Greater Healing Draught')==='draught'`, `('Healing Salve')==='salve'`, `('Yuletide Stormbrew Mead')==='ale'`, `('Stamina Tonic')==='tonic'`, `('Candied Figs')==='sweet'`, `('Dawnbreak Elixir')===null`.
-  - `API back-fill`: feed ansjo's real shape — `hunting.data['2026-12-18'] = { slain:{'Barkskin Troll':18,'Hungry Wolf':2,'Stocking Thief':3}, bosses:{'The Thornmother':1} }`, `consumables.data['2026-12-19'] = {'Healing Salve':2,'Liquid Courage':6}` → `grounds` has exactly `Whispering Wildwood` and `Nullvald Outskirts`, `bosses['The Thornmother']`, `kinds` has `salve` and `ale`.
+  - `API back-fill`: feed the real response shape — `hunting.data['2026-12-18'] = { slain:{'Barkskin Troll':18,'Hungry Wolf':2,'Stocking Thief':3}, bosses:{'The Thornmother':1} }`, `consumables.data['2026-12-19'] = {'Healing Salve':2,'Liquid Courage':6}` → `grounds` has exactly `Whispering Wildwood` and `Nullvald Outskirts`, `bosses['The Thornmother']`, `kinds` has `salve` and `ale`.
   - `bad API answers are ignored`: `addApi(emptySeen(), { hunting:{ok:false,error:'bad_key'}, consumables:null })` deep-equals `emptySeen()`.
   - `fight log`: `addFights` with `[{monster:'Field Rat',won:true},{monster:'Grimtusk the Boar King',won:true},{monster:'Grey Wolf',won:false}]` → grounds only Outskirts, bosses Grimtusk.
 - [ ] **Step 2: Run** `node --test tests/deednudges.test.js` → FAIL.
@@ -83,7 +83,7 @@
   - `state = { deeds, seen, guildLive, guildAt, pets, home, gold, level }` (`home` from Task 5, may be null).
   - `Nudge = { id, deed, text, action, link, urgency /*0..3*/, until /*ms|null*/ }`.
   - Ids: `week`, `pet-archie`, `pet-daisy`, `upkeep`, `lost-<deedId>`, `event-<key>`, `wanderer`, `crown`, `supplied`, `open-deeds`.
-  - `NT.deedNudges.EVENTS = [{ key:'stolen-presents', name:'The Stolen Presents', start:'2026-12-17', end:'2026-12-25T00:00:00Z', link:'events' }]` (end from wiki "before Christmas morning"; ansjo to confirm in game).
+  - `NT.deedNudges.EVENTS = [{ key:'stolen-presents', name:'The Stolen Presents', start:'2026-12-17', end:'2026-12-25T00:00:00Z', link:'events' }]` (end from wiki "before Christmas morning"; to confirm in game).
 - Rules. Find deeds by **name** (`deed.name`, e.g. 'Week In, Week Out', 'Wanderer', 'Every Crown', 'Well Supplied', "Archie's Friend", 'Guarded', 'Voice of the Realm', 'Ever Watchful'); the fixture only has `slayer` and `wasps` ids, so real ids are unknown. `lost-<id>` uses whatever id the page gave.
   - No `deeds` → only `open-deeds`.
   - `week`: when Week In, Week Out not fully done, `guildAt` is today (UTC) and `!todayCounts`. Text "`N` hand-ins left today · `H` h left · week `d`/5". Urgency 3 in the last 6 h of the UTC day or when `5 - week.days > days left in week incl. today - 1`; else 1.
@@ -127,7 +127,7 @@
 
 **Files:**
 - Modify: `content/pages/lodgings.js`, `content/main.js` (map hint, next to the travel-speed reader), `content/pages/` inventory hook (where Inventory is decorated today)
-- Real markup: ansjo's local reference `nullvald-webcode-reference-context/html/*.html` (read via device_bash, never copy into the repo). Add only small synthetic fixtures to `tests/fixtures/`.
+- Real markup: saved game pages (keep them local, never copy into the repo). Add only small synthetic fixtures to `tests/fixtures/`.
 
 **Interfaces:**
 - Produces: `KEYS.home` gains `{ upkeepShare, dueAt }` (gold per day for the player's own share; ms of next payment). `NT.deedNudges.parseUpkeep(html) -> { upkeepShare, dueAt } | null` (pure, tested).
@@ -162,5 +162,5 @@
 **Files:** `manifest.json`, `CHANGELOG.md`, `README.md`
 
 - [ ] **Step 1:** Version → `0.53.0`; CHANGELOG entry in plain player words (one line per nudge kind + the weekly-goal fix); README feature list line for "Don't miss".
-- [ ] **Step 2:** `node --test` all pass; `python3 tools/build_firefox.py` → `dist/nulltools-firefox-0.53.0.xpi`; copy to `/mnt/project-files/builds/`.
-- [ ] **Step 3:** Commit, push branch, merge to main per project workflow; tell ansjo to pull and reload, and to upload the .xpi on AMO ("Upload New Version").
+- [ ] **Step 2:** `node --test` all pass; `python3 tools/build_firefox.py` → `dist/nulltools-firefox-0.53.0.xpi`.
+- [ ] **Step 3:** Commit, push branch, merge to main per project workflow; pull and reload, and upload the .xpi on AMO ("Upload New Version").

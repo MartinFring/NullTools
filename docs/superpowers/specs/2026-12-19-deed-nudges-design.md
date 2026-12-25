@@ -1,14 +1,14 @@
 # Deed nudges – design
 
-Date: 2026-12-19 · Status: approved by ansjo 2026-12-19 · Base: v0.52.0 (main 667a230)
+Date: 2026-12-19 · Status: approved 2026-12-19 · Base: v0.52.0 (main 667a230)
 
 ## Why
 
 The cat reminder (v0.52) showed that some deed progress is easy to throw away:
-only 14 pets a day count, so a day you forget is gone for good. ansjo wants the
+only 14 pets a day count, so a day you forget is gone for good. The goal is the
 same kind of help for every deed where a player can miss Boons without noticing,
 both things that expire **and** things that are simply easy to overlook while
-playing. The users are ansjo and his guild; most of the guild are not supporters.
+playing. NullTools is public: most players are not supporters.
 
 ## Goals
 
@@ -44,13 +44,13 @@ playing. The users are ansjo and his guild; most of the guild are not supporters
   must show the Don't miss block.
 - Player API: supporters only, 20 calls/min, answers rebuilt once a minute, key only
   read by background.js `apiCall()` (cache 15 min). History: hunting seen back to
-  5 Dec, consumables from 12 Dec (ansjo's key). No region per kill, no single
+  5 Dec, consumables from 12 Dec (seen with one supporter key). No region per kill, no single
   Marketplace sales, no bars or timers.
 - Days are UTC (game day). Weeks run Monday–Sunday UTC.
 
 ## Approaches considered
 
-1. **Pages for everyone, API fills the gaps** – chosen by ansjo. Every nudge
+1. **Pages for everyone, API fills the gaps** – chosen. Every nudge
    works from page reading; the API back-fills history for supporters.
 2. API only for the "easy to miss" group – less code, but only supporters benefit.
 3. Deeds page counts only – simple, but can never say *which* ground, boss or
@@ -72,7 +72,7 @@ been read, one nudge says "Open the Deeds page once so NullTools knows what's le
 | 4 | Guarded, Voice of the Realm, Ever Watchful | Lost (with 5 Boons each) when 2FA/Discord/app notifications are turned off | "You lost Voice of the Realm – relink Discord to get 5 Boons back" when a deed seen done is no longer done | Deeds page / API `deeds` |
 | 5 | Realm Event | Rewards only during the event | "Stolen Presents ends in 2 days" | Small static table from the wiki (start, end, where) |
 
-Calls made in this doc (marked so ansjo can check them):
+Calls made in this doc (marked so they can be checked):
 - *#3 (my call):* the nudge covers the player's **own share** of upkeep only (each
   side pays its share from their own bank and gold; we can't see the partner's).
   It shows for owners and pledges alike, since either side's unpaid share restarts
@@ -123,7 +123,7 @@ the seen set only says *which*.
 ## Left to the builder
 
 - Exact markup hooks on Marketplace form, History tab, map and Lodgings (real pages
-  not all seen; use `local-sync.md` markup notes and ansjo's in-game check).
+  not all seen; check in the game).
 - How page reading spots kills, boss kills and Use presses (reuse fight-log parsing
   in `tabs/loot.js`/hunting page where it exists).
 - Wording and icons, within the simplify rules: one line per row, action on the right.
