@@ -24,6 +24,8 @@
     marketDays: 14,             // only list on the Marketplace what should sell within this many days; the rest goes to merchants
     undercut: true,             // My market: a button per listing that fills in a price just under the cheaper offer (you save it yourself)
     undercutStep: 1,            // how many gold under the other offer
+    marketAlert: true,          // My market: look every 10 minutes and say so in the game when someone asks less than you
+    marketAlertDesktop: false,  // the same as a desktop notification (asks the browser for permission when turned on)
     lootRange: 'all',
     huntSort: 'default',
   };

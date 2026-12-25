@@ -53,6 +53,10 @@
       else if (L && !L.stale) chips.push(`<a class="chip" href="${abs('adventurers-guild')}">📜 ${L.handed}/${L.total} missions</a>`);
       else if (L?.stale) chips.push(`<a class="chip hot" href="${abs('adventurers-guild')}">📜 New missions</a>`);
     } catch (e) { /* */ }
+    try {
+      const mk = C.myMarketAlerts().length;
+      if (mk) chips.push(`<a class="chip hot" href="${abs(NT.myMarket.PATH)}" title="Someone else asks less than you">⚖ My market <span class="cb">${mk} undercut</span></a>`);
+    } catch (e) { /* */ }
     const pk = C.bag?.slots ? C.bag : load('nt_pack');
     chips.push(`<a class="chip" href="#" data-gotab="bag">🎒 Pack ${pk?.slots ? `${pk.used}/${pk.slots}` : '–'}</a>`);
     const bst = s.cds?.booster; const bLeft = bst?.end ? Math.max(0, bst.end - t) : 0;

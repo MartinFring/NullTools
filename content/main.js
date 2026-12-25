@@ -38,6 +38,7 @@
     });
     if (ch[KEYS.tracked] || ch[KEYS.inventory]) safe(refreshTrackUi);
     if (ch[KEYS.keepAll]) safe(marketEnhance);
+    if (ch[NT.myMarket.KEY] || ch[KEYS.cfg] || ch[KEYS.prices] || ch[KEYS.ui]) safe(() => C.drawMarketAlert());
     if (ch.nt_jumprun) safe(() => C.drawJumpHelper?.());   // the jump helper follows you to other tabs
     if (ch[KEYS.fights]) C.fights = cache[KEYS.fights] || {};
     if (ch[KEYS.icons]) C.icons = normIcons(cache[KEYS.icons]);
@@ -165,6 +166,7 @@
   goMark(); addEventListener('hashchange', goMark);
   safe(readMissions);
   if (C.cfg.mods.loot && /^\/fight-log\/pve/.test(path)) safe(mergeFightsFromPage);
+  safe(() => { C.readMyMarket(); C.drawMarketAlert(); });   // before the ↓ buttons are added to the page
   if (C.cfg.market) { safe(learnMarket); safe(marketEnhance); }
   if (C.cfg.mods.deeds !== false) safe(deedsPage);
   if (C.cfg.mods.missions !== false) safe(guildPage);

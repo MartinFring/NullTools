@@ -2,6 +2,13 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.58.0 – Told when you're undercut
+- **NullTools now watches My market for you.** Every 10 minutes it reads your listings. When another seller asks less, a small note in the corner of the game says which item, their price and yours, with a link to My market. The Now tab shows it too.
+- **You are told once per offer.** Dismiss it or open My market and it stays away until somebody asks a new price.
+- **Same advice as the ↓ button:** when merchants pay more than undercutting would, or the other seller asks far too little, the note says so.
+- **Desktop notification, if you want it:** off by default. Turn it on under Settings › Market values and your browser asks for permission.
+- It only works while your browser is open and you are logged in. It never changes a price; you still do that yourself.
+
 ## 0.57.2
 From a last check of 0.57.0 and 0.57.1 before release.
 - **Hunt or gather** now looks at the hunt that pays most with its loot, not only the best gold hunt. The same goes for a savings goal. *Best gold* still means gold alone, like on the Hunting Grounds page.

@@ -3,7 +3,7 @@
  * - shows a number on the toolbar icon
  */
 // Chrome runs this as a service worker (importScripts); Firefox runs it as an event page with the same files listed in its manifest
-if (typeof importScripts === 'function') importScripts('shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/api.js', 'shared/pricebook.js', 'shared/playercontext.js');
+if (typeof importScripts === 'function') importScripts('shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/api.js', 'shared/pricebook.js', 'shared/playercontext.js', 'shared/mymarket.js');
 // toolbar badge / title and window focus are desktop-only extras: never let a missing API (Android) break the rest
 const ACTION = chrome.action || chrome.browserAction;
 const act = (fn, arg) => { try { const r = ACTION?.[fn]?.(arg); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not available here */ } };
@@ -157,6 +157,73 @@ async function syncPrices(force) {
   } finally { priceSyncing = false; }
 }
 
+/* ---------------- My market: tell the player when someone else asks less ----------------
+ * One page every 10 minutes at most, reading only. The game's page shows the notice (content/pages/marketalert.js);
+ * a desktop notification only when the player turned that on and the browser allowed it. */
+const MM = NT.myMarket;
+let mmWrites = Promise.resolve();
+// one write at a time: the sync, a page the player opened and Dismiss may all come at once
+function editMyMarket(fn) {
+  const job = mmWrites.then(async () => { const rec = { ...((await get(MM.KEY))[MM.KEY] || {}) }; await set({ [MM.KEY]: { ...rec, ...(await fn(rec)) } }); });
+  mmWrites = job.catch(() => {});
+  return job;
+}
+const myMarketPc = async () => NT.playerContext.build(await get(NT.playerContext.KEYS));
+// remember only what is still true, so the same offer coming back later is told again
+const keepKeys = (old, list) => (old || []).filter((k) => list.some((a) => a.key === k));
+let mmSyncing = false;
+async function syncMyMarket() {
+  const rec = (await get(MM.KEY))[MM.KEY];
+  if (mmSyncing || (rec && Date.now() - Math.max(rec.at || 0, rec.tried || 0) < MM.EVERY)) return;
+  mmSyncing = true;
+  try {
+    const listings = MM.parse(await getPage(MM.PATH));
+    if (!listings) throw new Error('could not read My market');
+    const pc = await myMarketPc();
+    let news = [];
+    await editMyMarket((r) => {
+      const now = { at: Date.now(), listings }, list = MM.alerts(now, pc);
+      const seen = keepKeys(r.seen, list), pushed = keepKeys(r.pushed, list);
+      if (pc.cfg.marketAlertDesktop && chrome.notifications?.create) {
+        news = list.filter((a) => !seen.includes(a.key) && !pushed.includes(a.key));
+        pushed.push(...news.map((a) => a.key));
+      }
+      return { ...now, seen, pushed };
+    });
+    if (news.length) desktopNotice(news);
+  } catch (e) {
+    console.warn('[NullTools] My market check failed', e);
+    await editMyMarket(() => ({ tried: Date.now() }));   // try again in 10 minutes, not every minute
+  } finally { mmSyncing = false; }
+}
+// the player opened My market: they have seen what it says
+async function myMarketRead(listings) {
+  const pc = await myMarketPc();
+  await editMyMarket(() => { const now = { at: Date.now(), listings }, keys = MM.alerts(now, pc).map((a) => a.key); return { ...now, seen: keys, pushed: keys }; });
+  clearDesktopNotice();
+}
+async function myMarketSeen(keys) {
+  await editMyMarket((r) => ({ seen: [...new Set([...(r.seen || []), ...keys])] }));
+  clearDesktopNotice();
+}
+const NOTICE = 'nt-mymarket';
+function desktopNotice(list) {
+  try {
+    const r = chrome.notifications.create(NOTICE, { type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon128.png'), title: MM.title(list),
+      message: list.slice(0, 3).map((a) => (list.length > 1 ? a.name + ': ' : '') + MM.text(a)).join('\n') + (list.length > 3 ? `\nand ${list.length - 3} more` : '') });
+    r?.catch?.((e) => console.warn('[NullTools] desktop notification', e));
+  } catch (e) { console.warn('[NullTools] desktop notification', e); }
+}
+function clearDesktopNotice() { try { chrome.notifications?.clear?.(NOTICE)?.catch?.(() => {}); } catch (e) { /* not available here */ } }
+// the permission is optional, so chrome.notifications may only appear once the player allows it
+let noticeWired = false;
+function wireNotice() {
+  if (noticeWired || !chrome.notifications?.onClicked) return; noticeWired = true;
+  chrome.notifications.onClicked.addListener((id) => { if (id === NOTICE) { clearDesktopNotice(); openGame(abs(MM.PATH)); } });
+}
+wireNotice();
+chrome.permissions?.onAdded?.addListener(wireNotice);
+
 /* ---------------- deeds (hourly) ---------------- */
 async function storeDeeds(list) {
   const ts = Date.now();
@@ -269,6 +336,7 @@ async function tick() {
   // fight log: full import once, then check for new fights every few minutes
   if (cfg.mods.loot && (!d[KEYS.fullImport] || Date.now() - (d[KEYS.lastSync] || 0) > cfg.pollMinutes * 60000)) await syncFights(false);
   if (cfg.market && cfg.priceSync) await syncPrices(false);
+  if (cfg.marketAlert !== false) await syncMyMarket();
   if (cfg.mods.deeds !== false) await syncDeeds(false);
   if (cfg.mods.missions !== false) await syncGuild(false);
   if (cfg.mods.items !== false) { await syncShops(false); await syncGathering(false); }
@@ -390,6 +458,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     else if (msg.type === 'syncPrices') { await syncPrices(true); reply({ ok: true }); }
     // what the Marketplace page the player is on shows (PriceBook.pageReading): a List read or a View read, queued with the sync's own
     else if (msg.type === 'priceReading') { const t = msg.reading?.type; if (sender.id === chrome.runtime.id && (t === 'list' || t === 'view')) await priceBook.apply(msg.reading); reply({ ok: true }); }
+    else if (msg.type === 'myMarketRead') { if (sender.id === chrome.runtime.id && Array.isArray(msg.listings)) await myMarketRead(msg.listings); reply({ ok: true }); }
+    else if (msg.type === 'myMarketSeen') { if (sender.id === chrome.runtime.id && Array.isArray(msg.keys)) await myMarketSeen(msg.keys); reply({ ok: true }); }
     else if (msg.type === 'api') { reply(sender.id === chrome.runtime.id ? await apiCall(msg) : { ok: false }); }
     else if (msg.type === 'apiForget') { await set({ [self.NT.api.CACHE]: {} }); reply({ ok: true }); }
     else reply({ ok: false });
