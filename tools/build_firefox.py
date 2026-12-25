@@ -14,7 +14,7 @@ GECKO_ID = 'nulltools@martinfring.github.io'
 def main():
     m = json.load(open(os.path.join(ROOT, 'manifest.json'), encoding='utf-8'))
     sw = m['background'].pop('service_worker')
-    shared = ['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/api.js', 'shared/pricebook.js', 'shared/playercontext.js', 'shared/mymarket.js']
+    shared = ['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/api.js', 'shared/pricebook.js', 'shared/playercontext.js', 'shared/mymarket.js', 'shared/bosses.js', 'shared/reminder.js']
     m['background'] = {'scripts': shared + [sw]}
     m['browser_specific_settings'] = {
         'gecko': {'id': GECKO_ID, 'strict_min_version': '140.0',

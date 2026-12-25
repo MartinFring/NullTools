@@ -55,6 +55,17 @@
     "messages": 3,
     "events": 0
   },
+  "bosses": [
+    {
+      "name": "Grimtusk the Boar King",
+      "region": "Nullvald Outskirts",
+      "level": 3,
+      "left": 3,
+      "total": 5,
+      "end": 1796486400,
+      "href": "hunting-grounds?region=outskirts"
+    }
+  ],
   "name": "Ansj'o",
   "id": "4821",
   "level": 14,

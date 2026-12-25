@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { load } = require('./load');
-const { NT } = load(['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/planner.js']);
+const { NT } = load(['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/bosses.js', 'shared/depths.js', 'shared/nextup.js', 'shared/planner.js']);
 const pl = NT.planner;
 const shop = (name, effect, price, cd, tol, needs = []) => ({ name, effect, price: `${price}g`, stats: [`+${cd} booster cooldown`, `+${tol} tolerance`], needs });
 const recipes = [shop('Stamina Tonic', '+25 energy', 600, '2 h', 60), shop('Honey Cake', '+25 focus', 200, '30 min', 15),

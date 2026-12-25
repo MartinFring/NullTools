@@ -71,6 +71,8 @@ A full-page companion (opened from the Library button in the window's rail): pla
   - **✎ Customise** (title bar), in four tabs: **Layout** (starter layouts, rename sections and views, section icons, move views between sections, pick the view the window opens on, ↑ ↓ and hide), **Now** (per card options: how many suggestions, which shortcuts, chips on one line, training line or card), **Window** (rail icons/names, badge style, item tags everywhere / only in NullTools / off) and **Share** (layout code). Every change has Undo; the buttons only show while ✎ is on.
   - **⚙ Settings** (bottom of the rail, next to the Library): one settings page for everything – look, window size and position, features, market numbers, backup – opened over the game, with a live preview of what each setting changes
   - item tooltips: hover any material or consumable for what it's used for, its S–C grade and why
+- **Next up** plans backwards from your next happy jump: kit, courage, jump, Dawnbreak Elixir, train again, with the following steps in one line. It holds your energy when a jump is close and sends you to a boss you can beat and reach in time.
+  - **Bosses on Now:** awake, when you can claim one again, and a likely time window once your own sightings show a rhythm. Read from pages you open; no extra requests, no alerts.
 - **Toolbar popup:** a launcher: Next up, what needs you, quick links, the Library and Open NullTools.
 - **Library** (the old Items hub, opened from the Library button at the bottom of the window's rail): look-up views first (Items: one line per item with a details panel, filter buttons and foldable tiers; Recipes, Tools, Market prices with its own Scan button and an Unknown use list), then the wider versions of window views (Plan, Training calc, Hunting stats, Tracked):
   - **Planner:** what to do now, a happy-jump planner (the best tonic + sweet kit for one full booster cooldown, Torn-style), the best monsters for gold and XP, a shopping list with where every material comes from, gathering and upgrades.
@@ -85,6 +87,7 @@ A full-page companion (opened from the Library button in the window's rail): pla
 - **Don't miss (Goals › Deeds):** deed progress you'd lose or miss (weekly mission day, cats, upkeep, lost keep-up deeds, events); progress with no hurry (new grounds, bosses, supplies) is under Tips for open deeds, plus hints on the map and Marketplace (1,000g rule, Jack of All Wares).
 - **Travel times with your horse:** read from the Hunting Grounds map while you're in the city (falls back to the Wayfarer Boon), so every travel time matches the game.
 - **Quick undercut (Marketplace › My market):** when someone else asks less than you, a ↓ button under the listing fills in a price just under theirs (1g by default, change it in Settings › Market values). **Undercut all** does every listing at once. It only fills in the price field: you still press the game's own **Save all changes**. When that would pay less than merchants after tax, it shows a red, locked ✋ label with the merchant price instead; press it to undercut anyway, and warns (⚠) when the other offer is far under what the item really sells for.
+- **Notify me when ready:** a 🔔 button on Next up steps that wait for a time (enough courage for an awake boss, a happy jump). You get a note in the game, and a desktop notification if you allow it. Only when you press it, and only while your browser is open.
 - **My market alerts:** every 10 minutes, while your browser is open and you're logged in, NullTools reads My market and shows a note in the game when another seller asks less than you, with the same advice as the ↓ button. Told once per offer. A desktop notification is optional (off by default, Settings › Market values). It never changes a price.
 - **Look settings:** eight themes (Nullvald, Midnight, Parchment, Modern dark, Modern light, Forest, Crimson, High contrast), accent colours, five Icons8 icon styles (iOS outline, iOS filled, Colour, Glossy, Pixel), heading and body fonts, density, corners, opacity and an Alt+N hotkey.
 - **Toolbar badge** with the bar of your choice (courage by default).
@@ -126,7 +129,7 @@ New versions are built, signed and attached to a GitHub release automatically; s
 - Plain Manifest V3, no build step: edit the files and reload the extension.
 - `shared/`: logic shared by every surface
   - `core.js`: parsers, the market check and the theme engine
-  - `planner.js`, `goals.js`, `items.js`, `missions.js`, `deeds.js`, `bestiary.js`: game data and advice
+  - `planner.js`, `goals.js`, `items.js`, `missions.js`, `deeds.js`, `bestiary.js`, `bosses.js`, `depths.js`, `nextup.js`: game data and advice
   - `profile.js`: reads a profile page and compares it with yours; `icons.js`: the embedded Icons8 icons; `itemtip.js`: item tooltips; `preview.js`: the live settings preview; `embed.js`: lets pages shown over the game close with Esc
 - `content/`: the script that runs on the game's pages, split up so each part is easy to find
   - `base.js`: shared state and helpers (storage, icons, links); `main.js`: start-up, runs last

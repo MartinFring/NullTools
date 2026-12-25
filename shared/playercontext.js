@@ -21,7 +21,8 @@
   const K = NT.KEYS;
 
   const KEYS = [K.cfg, K.boons, K.prices, K.inventory, K.shops, 'nt_bank', K.keepAll, K.tracked, K.snap, K.fights,
-    K.mons, K.gold, K.skills, K.guild, K.train, K.cal, K.goals, 'nt_travel', 'nt_here', 'nt_bankgold'];
+    K.mons, K.gold, K.skills, K.guild, K.train, K.cal, K.goals, 'nt_travel', 'nt_here', 'nt_bankgold',
+    'nt_bosslog', 'nt_depths', 'nt_pack', 'nt_jumprun'];
 
   function build(record) {
     const r = record || {};
@@ -62,7 +63,7 @@
       gold, bankGold, funds: gold == null && bankGold == null ? null : (gold || 0) + (bankGold || 0),   // gold = carried only
       fights: r[K.fights] || {}, monsters: r[K.mons] || {}, skills: r[K.skills]?.skills || {},
       guild: r[K.guild] || null, train: r[K.train] || null, cal: r[K.cal] ? { ...r[K.cal], base: NT.calBase(r[K.cal], r[K.boons]?.ranks?.discipline) } : null, goals: r[K.goals] || null,
-      here: r.nt_here || null, travelSpeed: B.speedOf(r.nt_travel, boons),
+      here: r.nt_here || null, bossLog: r.nt_bosslog || null, depths: r.nt_depths || null, pack: r.nt_pack || null, jumpRun: r.nt_jumprun || null, travelSpeed: B.speedOf(r.nt_travel, boons),
       tracked: r[K.tracked] || {}, have, bank, bankReserved, keepAll, kept,
       uses: NT.items.usesFor(catalog),
       priceBy, invBy,

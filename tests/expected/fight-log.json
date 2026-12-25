@@ -20,6 +20,7 @@
         }
       ],
       "ts": 1796418300000,
+      "utc": 1,
       "icon": "assets/monsters/orchard_wasp_swarm.png"
     },
     {
@@ -33,6 +34,7 @@
       "xp": 0,
       "items": [],
       "ts": 1796416800000,
+      "utc": 1,
       "icon": "assets/monsters/grimtusk.png"
     },
     {
@@ -51,6 +53,7 @@
         }
       ],
       "ts": 1796289300000,
+      "utc": 1,
       "icon": "assets/monsters/bog_zombie.png"
     }
   ],

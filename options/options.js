@@ -61,7 +61,8 @@ document.getElementById('marketAlertDesktop').addEventListener('change', async (
   if (on) { try { ok = await chrome.permissions.request({ permissions: ['notifications'] }); } catch (err) { ok = false; why = String(err?.message || err); } }
   cfg.marketAlertDesktop = on && ok;
   await chrome.storage.local.set({ [KEYS.cfg]: cfg });
-  if (!on) await chrome.permissions.remove({ permissions: ['notifications'] }).catch(() => {});
+  // a reminder the player is still waiting for (Notify me when ready) needs it too
+  if (!on && !NT.reminder.next((await chrome.storage.local.get(NT.reminder.KEY))[NT.reminder.KEY])) await chrome.permissions.remove({ permissions: ['notifications'] }).catch(() => {});
   e.target.checked = on && ok;
   note.textContent = !on ? 'Off. The note in the game still shows.' : ok ? 'On. If nothing appears, check that your system lets the browser show notifications.'
     : why ? `Your browser couldn't ask here (${why}). Open Settings from the extension's own page and try again.` : 'Not allowed, so this stays off.';

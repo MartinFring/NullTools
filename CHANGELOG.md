@@ -2,6 +2,22 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.59.0 – Next up plans your next happy jump
+- **Next up now plans backwards from your next happy jump.** When the booster cooldown has room, it no longer just says "Train": it walks you through getting the kit, emptying your courage, the jump, the Dawnbreak Elixir and training again. A line under it shows the steps that follow.
+- **Courage first, if you have a Dawnbreak Elixir.** The Elixir fills courage too, so what you have left would be lost. Mission orders come first, then gathering close by. Without an Elixir your courage is left alone.
+- **Hold or train?** Close to a jump, Next up tells you to keep your energy. Further away it says to train. It works this out from your own bars and refill speed.
+- **Bosses are back.** A new Bosses card on Now shows who is awake, how long is left and when you can claim one again. Next up sends you when you have a fair chance, enough courage and time to get there. No alerts: the game has its own.
+- **When will a boss wake?** NullTools notes when bosses wake while you play. If a boss turns out to keep a rhythm, you get a likely time window and Next up says when to leave. If there is no rhythm, it says nothing rather than guess. This needs at least 10 sightings of a boss, so it takes a while.
+- **Not enough courage for an awake boss?** If you will have enough before it leaves, Next up says to save it, and from when you can fight.
+- **Notify me when ready:** steps that wait for a time, like enough courage for an awake boss or a happy jump, now have a 🔔 button. When the time comes you get a note in the game, and a desktop notification if you allow it. Before telling you, NullTools checks that the boss is still there. Your browser has to be open.
+- **Exterminations:** open your guild's Exterminations tab and Next up reminds you of a party you can join, or to look again later.
+- **Donate your Extermination pay** (off by default): choose the guild treasury or the Common Chest in Settings and Next up reminds you after a win.
+- **No healing draughts in your pack?** Next up says to pack some before it sends you travelling.
+- Missions that end within 3 hours and can still be finished now come before the jump.
+- **Fixed: boss wins counted as losses** in your statistics and win chances. Fights already saved are corrected.
+- **Fixed: fight times.** The game writes them in realm time (UTC), but NullTools read them as your own local time. Statistics per day, mission progress and boss waits now use the right time, also for fights already saved.
+- Players who turned happy jumps off, or can't afford a kit, get training, courage and missions as before.
+
 ## 0.58.0 – Told when you're undercut
 - **NullTools now watches My market for you.** Every 10 minutes it reads your listings. When another seller asks less, a small note in the corner of the game says which item, their price and yours, with a link to My market. The Now tab shows it too.
 - **You are told once per offer.** Dismiss it or open My market and it stays away until somebody asks a new price.

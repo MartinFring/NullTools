@@ -38,6 +38,7 @@
     });
     if (ch[KEYS.tracked] || ch[KEYS.inventory]) safe(refreshTrackUi);
     if (ch[KEYS.keepAll]) safe(marketEnhance);
+    if (ch[NT.reminder.KEY]) { safe(() => C.drawReminders()); safe(() => C.redraw(true)); }
     if (ch[NT.myMarket.KEY] || ch[KEYS.cfg] || ch[KEYS.prices] || ch[KEYS.ui]) safe(() => C.drawMarketAlert());
     if (ch.nt_jumprun) safe(() => C.drawJumpHelper?.());   // the jump helper follows you to other tabs
     if (ch[KEYS.fights]) C.fights = cache[KEYS.fights] || {};
@@ -57,6 +58,8 @@
   if (!ui.subs || typeof ui.subs !== 'object') ui.subs = {};
   // 0.50: the shortcut buttons go below missions and training, so what to do now comes first
   if (!ui.v50) { ui.v50 = 1; if (Array.isArray(ui.nowOrder) && ui.nowOrder.includes('shortcuts')) { ui.nowOrder = ui.nowOrder.filter((k) => k !== 'shortcuts'); const i = ui.nowOrder.indexOf('bars'); ui.nowOrder.splice(i < 0 ? ui.nowOrder.length : i, 0, 'shortcuts'); } if (load(KEYS.ui)) save(KEYS.ui, ui); }
+  // 0.59: Bosses goes right under Next up for players who arranged their own cards
+  if (!ui.v59) { ui.v59 = 1; if (Array.isArray(ui.nowOrder) && ui.nowOrder.length && !ui.nowOrder.includes('boss')) ui.nowOrder.splice(ui.nowOrder.indexOf('next') + 1, 0, 'boss'); if (load(KEYS.ui)) save(KEYS.ui, ui); }
   if (isMobile() && !load(KEYS.ui)) ui.closed = true;   // first run on a phone: start with just the round button, don't cover the game
   // item tooltips – on the game's pages and inside the window (the window's shadow root is open, so one listener covers both)
   try { self.NT.itemTip.attach(document, { vars: themeVars, items: () => load(KEYS.inventory)?.items || [], pc: () => C.pc() }); } catch (e) { console.warn('[NullTools] item tooltip', e); }
@@ -123,6 +126,28 @@
     }
   }
 
+  /* bosses and Exterminations: read from the page the player opened, nothing is fetched (shared/bosses.js, shared/depths.js) */
+  function bossAndGuildPages() {
+    const BO = NT.bosses, D = NT.depths, html = () => document.documentElement.outerHTML, q = new URLSearchParams(location.search);
+    const kills = (list) => { if (list.length) msg({ type: 'bossKills', kills: list }); };
+    if (/^\/hunting-grounds/.test(path)) kills(BO.parseKills(html(), C.snap.id));
+    if (/^\/battle/.test(path) && document.querySelector('.result.result-good')) {   // a win on the fight's own page: the claim wait starts now
+      const foe = document.querySelector('.fighter-enemy b')?.textContent.trim(); if (foe) kills([{ name: foe, at: NT.now(), mine: true }]);
+    }
+    if (/^\/events/.test(path)) {
+      kills(BO.parseOwnKills(html()).map((k) => ({ ...k, mine: true })));
+      const won = D.lastWon(html()), old = load(D.KEY) || {};
+      if (won && won.at > (old.won?.at || 0)) save(D.KEY, { ...old, won });
+    }
+    const guild = (path.match(/^\/guild\/(\d+)/) || [])[1];
+    if (guild && q.get('tab') === 'depths') { const d = D.parse(html(), C.snap.id); if (d) save(D.KEY, { ...(load(D.KEY) || {}), ...d, guild, at: NT.now() }); }
+    if (guild) {   // the player's own donation: the reminder is done
+      document.addEventListener('submit', (e) => {
+        if (e.isTrusted && e.target?.querySelector?.('input[name="action"][value="donate"], input[name="action"][value="chest_donate"]')) save(D.KEY, { ...(load(D.KEY) || {}), donatedAt: NT.now() });
+      }, true);
+    }
+  }
+
   /* ---------------- start ---------------- */
   safe(pushSnapshot);
   if (!C.snap) return; // not logged in / not a game page
@@ -164,9 +189,10 @@
     if (!mark()) setTimeout(mark, 800);
   }); };
   goMark(); addEventListener('hashchange', goMark);
+  safe(bossAndGuildPages);
   safe(readMissions);
   if (C.cfg.mods.loot && /^\/fight-log\/pve/.test(path)) safe(mergeFightsFromPage);
-  safe(() => { C.readMyMarket(); C.drawMarketAlert(); });   // before the ↓ buttons are added to the page
+  safe(() => { C.readMyMarket(); C.drawMarketAlert(); C.drawReminders(); });   // before the ↓ buttons are added to the page
   if (C.cfg.market) { safe(learnMarket); safe(marketEnhance); }
   if (C.cfg.mods.deeds !== false) safe(deedsPage);
   if (C.cfg.mods.missions !== false) safe(guildPage);

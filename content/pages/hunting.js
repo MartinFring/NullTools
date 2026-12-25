@@ -47,6 +47,8 @@
       return { card, m, gpc: t.gpc, xpc: t.xpc, win: t.win, useHist: t.useHist, n: t.n, known: !!HT[m.name], hurt: t.hurt,
                isMission: m.mission || missions.some((x) => x.monster === m.name && !x.done) };
     });
+    const boss = NT.bosses.parseCard(document.querySelector('.boss-card') ? document.documentElement.outerHTML : '');   // its win chance and courage, for the Bosses card and Next up
+    if (boss) mons[boss.name] = { ...self.NT.planner.monsterCard(mons[boss.name], boss, { hp: HP, at: LOADED }), seen: Date.now() };
     save(KEYS.mons, mons);
     const safe = rows.filter((r) => r.win >= 0.6);
     const bestG = safe.reduce((a, r) => (r.gpc > (a?.gpc ?? -1) ? r : a), null);

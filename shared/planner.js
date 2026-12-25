@@ -60,6 +60,7 @@
     const names = new Set([...Object.keys(monsters), ...Object.keys(hist)]);
     for (const name of names) {
       const m = monsters[name] || {};
+      if (m.boss) continue;                           // bosses have their own advice (shared/bosses.js)
       const h = hist[name];
       const bm = B.findMonster(name);
       const courage = m.courage || null;
@@ -778,7 +779,7 @@
     // where a monster lives: the hunting ground, its walk time, and a link that opens the map with that place marked
     const at = (region, mon) => { const node = B.NODE?.[region]; if (!node) return {}; const m = B.travelLabel ? B.travelLabel(region, input) : B.TRAVEL_MIN?.[region] + ' min';
       const here = input.here?.node === node;
-      return { link: 'hunting-grounds#nt-go=' + node + (mon ? '&nt-m=' + encodeURIComponent(mon) : ''), where: region, walk: here ? 'you’re here' : m ? `${m} from the city` : 'no travel time' }; };
+      return { link: 'hunting-grounds#nt-go=' + node + (mon ? '&nt-m=' + encodeURIComponent(mon) : ''), where: region, trip: here ? 0 : B.TRAVEL_MIN?.[region] || 0, walk: here ? 'you’re here' : m ? `${m} from the city` : 'no travel time' }; };
     // gold = what you carry (can be taken); funds = what you can spend, Bank included
     const { snap = {}, gold, funds = gold, inv, now = Date.now() } = input;
     const level = snap.level ?? null;
@@ -800,8 +801,6 @@
     const tp = trainingPlan(input, { have, gold: funds, en, fo });
     const hj = jumpPlanner(input, { have, gold: funds, en, fo });
     if (hj) hj.presets = kitPresets(input, { have, gold: funds, en, fo }, hj);
-    if (hj?.ready) add({ cat: 'now', icon: '🎯', title: `Happy jump ready: ${hj.cur.items.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then Train max`,
-      why: `Everything's in your inventory, bars are full and the booster cooldown has room. Right after a quarter hour, use exactly these counts (tonics and sweets share one cooldown, so don't press Max), then Train max – ${hj.cur.sessions} sessions.${hj.elixir?.owned ? ` Then drink your Dawnbreak Elixir before the quarter hour (it keeps your extra focus) and Train max again: ${hj.elixir.sessions} more sessions.` : ''}`, link: 'inventory', score: 97 });
     if (tp?.verdict === 'jump') {
       const o = tp.now.best;
       add({ cat: 'now', icon: '🎯', title: `Focus jump: ${o.picks.map((p) => `${p.n}× ${p.name}`).join(' + ')}, then train ${tp.now.sessions} sessions`,
@@ -933,6 +932,9 @@
 
     if (tp?.prog && tp.prog.canBuy) add({ cat: 'upgrade', icon: '🏋', title: `Learn ${tp.prog.name} (${NT.fmtGold(tp.prog.price)})`, why: `+${Math.round(tp.prog.gain * 100)}% on every training session from now on – worth more than any one focus jump. Uses gold you carry first, then your bank.`, link: 'training-hall', score: 74 });
 
+    // what comes before all of this: the way to the next jump, a boss, missions about to run out (shared/nextup.js)
+    const steps = NT.nextUp.build({ pc: input, recs, now, hj, tp, L, hunts, openSpots, bestGold, funds, have, at });
+
     // one-line versions for the lists (the full reason stays in the hover text)
     for (const r of recs) {
       if (r.short) continue;
@@ -940,13 +942,15 @@
       else if (r.icon === '⭐' && r.data) r.short = `${r.data.xpc.toFixed(2)} XP per courage · ${Math.round(r.data.win * 100)}% win`;
       else if (r.icon === '⛏' && r.data) r.short = `${r.data.vpc.toFixed(1)}g per courage · ${r.data.skill} ${r.data.level}`;
       else if (r.icon === '🏋' && /^Train/.test(r.title)) r.short = `${Math.floor((en?.cur || 0) / 5)} sessions ready`;
-      else if (r.icon === '🔥') r.short = 'A full bar wastes regen – it refills every 5 minutes';
+      else if (/^Spend courage/.test(r.title)) r.short = 'A full bar wastes regen – it refills every 5 minutes';
       else if (r.icon === '🪙') r.short = 'Spare items nothing you track or craft needs';
     }
     steer(recs, input.goals);
-    recs.sort((a, b) => b.score - a.score);
+    recs.sort((a, b) => (b.top || 0) - (a.top || 0) || b.score - a.score);
+    NT.nextUp.packFirst(recs, input, recKey);
+    const route = NT.nextUp.route(recs, steps);
     const nextHunt = recs.find((r) => r.icon === '🧭') || null;
-    return { recs, hunts, gathers, crafts, train: tp, jump: hj, level, region: curRegion, nextRegion, nextHunt };
+    return { recs, route, hunts, gathers, crafts, train: tp, jump: hj, level, region: curRegion, nextRegion, nextHunt };
   }
 
   /* ---------- how a suggestion looks: one colour per category ---------- */

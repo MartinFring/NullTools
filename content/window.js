@@ -18,7 +18,7 @@
   ];
   const SEC0 = ['now', 'goals', 'items', 'log'];
   // the cards on Now, in their default order (players can move or hide them in ✎ Customise)
-  const NOW_CARDS = [['next', 'Next up'], ['chips', 'Missions, pack and boosters'], ['train', 'Training'], ['shortcuts', 'Shortcuts and travel'], ['bars', 'Energy, courage, health and focus (the game shows these too)']];
+  const NOW_CARDS = [['next', 'Next up'], ['boss', 'Bosses'], ['chips', 'Missions, pack and boosters'], ['train', 'Training'], ['shortcuts', 'Shortcuts and travel'], ['bars', 'Energy, courage, health and focus (the game shows these too)']];
   /* v0.42: players can rename sections and views, give a section another icon, move a view to another section and reorder
    * the views of a section (✎ Customise). secs() is the section list with those changes applied; SECTIONS0 is the default. */
   const strMap = (o, max = 24) => { const r = {}; if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (typeof v === 'string' && v.trim()) r[k] = v.trim().slice(0, max); return r; };
@@ -245,6 +245,9 @@
   .nextup .pm>small.nt-why{font-size:12.5px;line-height:1.35}
   .nextup .go{align-self:flex-start;margin-top:6px;background:#3a2c1c;border:1px solid #6b5432;color:#e3c17a;border-radius:6px;padding:3px 10px;font-size:12.5px;text-decoration:none}
   .nextup .go:hover{border-color:var(--cc);color:#f0d08a}
+  .bell{align-self:flex-start;margin-top:6px;background:none;border:1px solid #6b5432;color:#e3c17a;border-radius:6px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer;text-align:left} .bell:hover,.bell.on{border-color:#d9a441;color:#f0d08a}
+  .bossw{margin:-4px 0 8px;padding:6px 10px;font-size:12.5px;color:#c9b894;display:flex;flex-direction:column}
+  .belln{color:#9c8b6c;margin-top:4px} .belln .lnk{background:none;border:0;padding:0;font:inherit;color:#e3c17a;text-decoration:underline;cursor:pointer}
   .nextup{position:relative} .nextup::before{content:'';position:absolute;inset:0 0 auto 0;height:2px;border-radius:9px 9px 0 0;background:linear-gradient(90deg,#e3632c,#f0c66e)}
   .nextup .go{background:linear-gradient(#c8963e,#a77a2c);border-color:#e0b45a;color:#1d1712;font-weight:600} .nextup .go:hover{background:linear-gradient(#e0b45a,#c8963e);color:#1d1712}
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
@@ -274,6 +277,8 @@
   .chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
   .chips .chip{font-size:12.5px;padding:3px 9px} .chips .chip.hot{border-color:#8a6a2a}
   .chip .cb{background:#c0392b;color:#fff;border-radius:7px;padding:0 5px;font-size:10px;font-weight:700;margin-left:2px}
+  .route{margin:-2px 0 8px;padding:0 10px;font-size:12.5px;line-height:1.5;color:#c9b894} .route b{color:#e9dcc4;font-weight:600}
+  .bossc{margin:8px 0;padding:2px 10px;border-radius:6px;background:rgba(0,0,0,.22)} .bossc a,.bossc div{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline;padding:6px 0;font-size:12.5px;color:#c9b894;text-decoration:none} .bossc>*+*{border-top:1px solid #3d3020} .bossc b{color:#e9dcc4;font-weight:600} .bossc .bs{margin-left:auto;font-variant-numeric:tabular-nums} .bossc .up b,.bossc .up .bs{color:#f0c66e}
   .trainline{display:block;padding:7px 10px;border-left:3px solid #d9a441;border-radius:6px;background:rgba(0,0,0,.22);font-size:12.5px;color:#c9b894;text-decoration:none}
   .trainline b{color:#e3b65c;font-weight:600} .trainline.warn{border-left-color:#e0a03a;color:#e0a03a}
   .themes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
@@ -493,6 +498,7 @@
     C.win.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && t.classList.contains('ic')) { const sp = document.createElement('span'); sp.className = 'ic-x'; sp.innerHTML = self.NT.ICONS ? self.NT.ICONS.span('items') : ''; t.replaceWith(sp); } }, true);
 
     C.body.addEventListener('click', (e) => {
+      if (C.remindClick(e)) return;
       const tl = e.target.closest('a[data-tl]'); if (tl) { e.preventDefault(); msg({ type: 'tierlist', view: tl.dataset.tl }); return; }
       const gt = e.target.closest('[data-gotab]'); if (gt) { e.preventDefault(); ui.tab = gt.dataset.gotab; saveUi(); redraw(true); return; }
       const nb = e.target.closest('.nfo-b'); if (nb) { const w = nb.parentElement; const open = !w.classList.contains('open'); C.body.querySelectorAll('.nfo.open').forEach((x) => x.classList.remove('open')); w.classList.toggle('open', open); nb.setAttribute('aria-expanded', open); return; }
