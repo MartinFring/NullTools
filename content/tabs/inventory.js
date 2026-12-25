@@ -42,7 +42,7 @@
       p.forms[a] = formOf(f);
     });
     const flash = [...d.querySelectorAll('.flash, .alert, .notice, [role=alert], .toast')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ');
-    if (sl) save('nt_pack', { used: +sl[1], slots: +sl[2], at: Date.now() });
+    if (sl) save('nt_pack', { used: +sl[1], slots: +sl[2], heal: NT.nextUp.HEAL.test(card.textContent), at: Date.now() });
     return { at: Date.now(), csrf: d.querySelector('input[name=_csrf]')?.value || '', used: sl ? +sl[1] : null, slots: sl ? +sl[2] : null,
              mode: (headTxt.match(/slots\s*(.*?)(?:·|$)/) || [])[1]?.trim() || '', rows, packed, flash, empty: /Empty\./.test(card?.textContent || '') };
   }

@@ -11,27 +11,28 @@
     const card = {}; let h = '';
     if (C.cfg.mods.planner !== false) {
       try {
-        const recs = plannerNow().recs; const r = recs[0]; const no = C.nowOpt ? C.nowOpt('next') : { n: 1, why: true };
+        const P = plannerNow(), recs = P.recs; const r = recs[0]; const no = C.nowOpt ? C.nowOpt('next') : { n: 1, why: true };
         if (r) {
           const tl = r.link === 'tool' || r.link === 'tierlist';
           const href = tl ? '#' : abs(r.link || '');
-          const dest = r.where || { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[r.link] || (tl ? 'NullTools' : 'it');
+          const dest = r.dest || r.where || { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[r.link] || (tl ? 'NullTools' : 'it');
           const rp = self.NT.planner.recParts(r, { noCat: true, full: true });
           // ✎ Customise → Now: 1, 3 or 5 suggestions, with or without the why line
           // v0.50: the other suggestions are one line each; press one and it opens up like Next up – why, and a Go button
-          const destOf = (x, xl) => x.where || { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[x.link] || (xl ? 'NullTools' : 'it');
+          const destOf = (x, xl) => x.dest || x.where || { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[x.link] || (xl ? 'NullTools' : 'it');
           const more = recs.slice(1, Math.max(1, no.n || 1)).map((x) => { const xl = x.link === 'tool' || x.link === 'tierlist';
             const key = self.NT.planner.recKey ? self.NT.planner.recKey(x) : x.title, open = C.nxOpen === key;
             const tl = xl ? `data-tl="${x.link === 'tool' ? 'tools' : 'materials'}"` : '';
             const head = `<button type="button" class="nx-h" data-nxo="${esc(key)}" aria-expanded="${open}">${esc(x.title || '')}<small>${esc(self.NT.planner.CAT[x.cat] || '')}</small><span class="nx-c">${open ? '▾' : '▸'}</span></button>`;
             if (!open) return `<div class="nx-it">${head}</div>`;
             const xp = self.NT.planner.recParts(x, { noCat: true, full: true });
-            return `<div class="nx-it open">${head}<div class="nextup nx-body" data-cat="${esc(x.cat)}">${xp.icon}<div class="pm">${xp.why}<a class="go" href="${esc(xl ? '#' : abs(x.link || ''))}" ${tl}>Go to ${esc(destOf(x, xl))} →</a></div>${C.rxBtn ? C.rxBtn(x) : ''}</div></div>`; }).join('');
+            return `<div class="nx-it open">${head}<div class="nextup nx-body" data-cat="${esc(x.cat)}">${xp.icon}<div class="pm">${xp.why}<a class="go" href="${esc(xl ? '#' : abs(x.link || ''))}" ${tl}>Go to ${esc(destOf(x, xl))} →</a>${C.remindBtn(x)}</div>${C.rxBtn ? C.rxBtn(x) : ''}</div></div>`; }).join('');
           card.next = `<div class="nextup" data-cat="${esc(r.cat)}">${rp.icon}<div class="pm"><small class="up">Next up · ${esc(self.NT.planner.CAT[r.cat] || '')}</small>${rp.title}${no.why === false ? '' : rp.why}
-            <a class="go" href="${esc(href)}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''}>Go to ${esc(dest)} →</a></div>${C.rxBtn ? C.rxBtn(r) : ''}</div>${more ? `<div class="nx-more">${more}</div>` : ''}`;
+            <a class="go" href="${esc(href)}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''}>Go to ${esc(dest)} →</a>${C.remindBtn(r)}</div>${C.rxBtn ? C.rxBtn(r) : ''}</div>${P.route.length ? `<div class="route"><b>Then:</b> ${P.route.map(esc).join(' → ')}</div>` : ''}${more ? `<div class="nx-more">${more}</div>` : ''}`;
         }
       } catch (e) { /* planner optional */ }
     }
+    if (C.cfg.mods.boss !== false) try { card.boss = bossHtml(t); } catch (e) { /* bosses optional */ }
     const META = { energy: ['⚡', 'Energy'], courage: ['🔥', 'Courage'], health: ['❤️', 'Health'], focus: ['🎯', 'Focus'] };
     h = '<div class="tiles">';
     for (const key of ['energy', 'courage', 'health', 'focus']) {
@@ -53,6 +54,10 @@
       else if (L && !L.stale) chips.push(`<a class="chip" href="${abs('adventurers-guild')}">📜 ${L.handed}/${L.total} missions</a>`);
       else if (L?.stale) chips.push(`<a class="chip hot" href="${abs('adventurers-guild')}">📜 New missions</a>`);
     } catch (e) { /* */ }
+    try {
+      const mk = C.myMarketAlerts().length;
+      if (mk) chips.push(`<a class="chip hot" href="${abs(NT.myMarket.PATH)}" title="Someone else asks less than you">⚖ My market <span class="cb">${mk} undercut</span></a>`);
+    } catch (e) { /* */ }
     const pk = C.bag?.slots ? C.bag : load('nt_pack');
     chips.push(`<a class="chip" href="#" data-gotab="bag">🎒 Pack ${pk?.slots ? `${pk.used}/${pk.slots}` : '–'}</a>`);
     const bst = s.cds?.booster; const bLeft = bst?.end ? Math.max(0, bst.end - t) : 0;
@@ -71,6 +76,21 @@
     for (const k of C.nowOrder()) { if (!card[k]) continue; if (hid.has(k)) { n++; continue; } out += card[k]; }
     if (n) out += `<button type="button" class="hidrow" data-showhidden>${n} hidden · Show</button>`;
     return out || '<div class="empty">Everything on Now is hidden.</div>';
+  }
+
+  /* Bosses: awake, likely soon, or waiting until you can claim it again – one line each, nothing when there is nothing to say */
+  function bossHtml(t) {
+    const pc = C.pc(), B = self.NT_BESTIARY, all = NT.bosses.status(pc, t), row = [];
+    const line = (b, cls, what, extra) => `<a class="${cls}" href="${esc(abs('hunting-grounds') + '#nt-go=' + b.node)}" title="${esc(`${b.region} · level ${b.level}${b.win != null ? ` · about ${Math.round(b.win * 100)}% win` : ''} · ${b.courage} courage${b.travel ? ` · ${b.travel} min away` : ''}`)}">💀 <b>${esc(b.name)}</b><span>${esc(extra)}</span><span class="bs">${esc(what)}</span></a>`;
+    const wait = (b) => `yours again in ${fmtDur(b.claimAt - t)}`, near = (b) => (b.travel ? `${b.travel} min away` : 'no travel');
+    for (const b of all.filter((x) => x.awake)) row.push(line(b, b.claimAt ? '' : 'up', b.awake.end ? `awake, ${fmtDur(b.awake.end - t)} left` : 'awake', b.claimAt ? wait(b) : near(b)));
+    for (const b of all.filter((x) => !x.awake && x.window).sort((x, y) => x.window.from - y.window.from)) row.push(line(b, '', `likely ${clock(b.window.from)}–${clock(b.window.to)}`, b.claimAt > b.window.from ? wait(b) : `from ${b.window.n} sightings`));
+    for (const b of all.filter((x) => !x.awake && !x.window && x.claimAt)) row.push(line(b, '', wait(b), ''));
+    // the wait for a boss, when that step isn't the one on top
+    const w = C.cfg.mods.planner === false ? null : plannerNow().recs.slice(1).find((r) => r.remind?.boss);
+    if (row.length) return `<div class="bossc">${row.join('')}</div>${w ? `<div class="bossw">${esc(w.title)}${C.remindBtn(w)}</div>` : ''}`;
+    const seen = all.reduce((a, b) => a + b.seen, 0);
+    return seen ? `<div class="bossc"><div title="NullTools notes when a boss wakes while you play. It shows a time window once a boss turns out to keep a rhythm.">💀 <b>No boss awake</b><span class="bs">${seen} sighting${seen === 1 ? '' : 's'} so far</span></div></div>` : '';
   }
 
   /* Shortcuts: the game pages you open most (counted on this device), and one-tap travel to the hunting grounds you can use.

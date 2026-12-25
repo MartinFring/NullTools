@@ -91,10 +91,11 @@ function render() {
       if (P.recs.length) {
         const r = P.recs[0];
         const link = r.link === 'tool' || r.link === 'tierlist' ? null : r.link;
-        const dest = r.where || { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[r.link] || 'it';
+        const dest = r.dest || r.where || { 'training-hall': 'Training Hall', 'hunting-grounds': 'Hunting Grounds', gathering: 'Gathering', 'adventurers-guild': 'the Guild', inventory: 'Inventory', bank: 'the Bank', travel: 'Travel', deeds: 'Deeds' }[r.link] || 'it';
         const rp = NT.planner.recParts(r, { noCat: true, max: 140 });
         top += `<div class="nextup" data-cat="${esc(r.cat)}">${rp.icon}<div class="pm"><small class="up">Next up · ${esc(NT.planner.CAT[r.cat] || '')}</small>${rp.title}${rp.why}
           ${link ? `<a href="#" class="go" data-open="${esc(link)}">Go to ${esc(dest)} →</a>` : `<a href="#" class="go" data-hub="${r.link === 'tool' ? 'tools' : 'materials'}">Open in NullTools →</a>`}</div></div>`;
+        if (P.route.length) top += `<div class="route"><b>Then:</b> ${P.route.map(esc).join(' → ')}</div>`;
         const more = P.recs.slice(1, 3);
         if (more.length) top += `<div class="also">${more.map((x) => `<a href="#" ${x.link === 'tool' || x.link === 'tierlist' ? `data-hub="${x.link === 'tool' ? 'tools' : 'materials'}"` : `data-open="${esc(x.link)}"`} title="${esc(x.why)}" data-cat="${esc(x.cat)}"><span class="nt-ci sm">${x.icon}</span><span class="t">${esc(NT.planner.splitPct(x.title).t)}</span>${NT.planner.splitPct(x.title).pct != null ? `<span class="nt-pc">${NT.planner.splitPct(x.title).pct}%</span>` : ''}</a>`).join('')}<a href="#" class="more" data-planner="1">All suggestions →</a></div>`;
       }
@@ -108,6 +109,7 @@ function render() {
     if (L && !L.stale && L.ready) chips.push(`<a href="#" class="chip hot" data-open="adventurers-guild">📜 Missions <span class="cb">${L.ready} ready</span></a>`);
     else if (L && !L.stale) chips.push(`<a href="#" class="chip" data-open="adventurers-guild">📜 ${L.handed}/${L.total} missions</a>`);
     else if (L?.stale) chips.push(`<a href="#" class="chip hot" data-open="adventurers-guild">📜 New missions</a>`);
+    if (cfg.mods.boss !== false) for (const b of NT.bosses.status(pc, t).filter((x) => x.awake && !x.claimAt)) chips.push(`<a href="#" class="chip hot" data-open="hunting-grounds">💀 ${esc(b.name)}${b.awake.end ? ` <span class="cb">${fmtDur(b.awake.end - t)}</span>` : ''}</a>`);
     const pk = data.nt_pack; if (pk?.slots) chips.push(`<a href="#" class="chip" data-open="inventory">🎒 Pack ${pk.used}/${pk.slots}</a>`);
     const bs = snap.cds?.booster; const bl = bs?.end ? Math.max(0, bs.end - t) : 0;
     if (bl) chips.push(`<a href="#" class="chip" data-open="inventory">🍯 Boosters: ${fmtDur(bl)}</a>`);

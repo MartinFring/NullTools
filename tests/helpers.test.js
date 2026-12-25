@@ -54,7 +54,7 @@ test('mergeMarketView keeps older history days', () => {
 });
 
 test('happy jump: booster slots and the Dawnbreak Elixir', () => {
-  const { NT: P } = load(['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/planner.js']);
+  const { NT: P } = load(['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/bosses.js', 'shared/depths.js', 'shared/nextup.js', 'shared/planner.js']);
   const pl = P.planner;
   // seen in game: 49 Honey Cakes (30 min each) fit from an empty 24 h booster cooldown
   assert.equal(pl.slotsFor(0), 49);

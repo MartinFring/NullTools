@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { load, plain } = require('./load');
-const FILES = ['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/planner.js', 'shared/playercontext.js'];
+const FILES = ['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/bosses.js', 'shared/depths.js', 'shared/nextup.js', 'shared/planner.js', 'shared/playercontext.js'];
 const fresh = () => load(FILES);
 
 // a player standing on The Sunken Coast, with a horse (8 min on foot shown as 6 min 48s), whose gold is only in the snapshot
@@ -97,6 +97,7 @@ test('a key outside the key list leaves the Player context as it was; every key 
     nt_snap: { level: 21, bars: {} }, nt_fights: { 1: { id: 1, monster: 'Owlbear', won: true } }, nt_monsters: {}, nt_gold: { g: 9 },
     nt_skills: { skills: { Mining: { level: 3 } } }, nt_guild: { at: 1 }, nt_train: { prog: 1.25 }, nt_cal: { base: 2 },
     nt_goals: { prio: ['gold'] }, nt_travel: { f: 0.5 }, nt_here: { node: 'wildwood' }, nt_bankgold: { g: 500, at: 1796479200000 },
+    nt_bosslog: { wakes: {} }, nt_depths: { at: 1 }, nt_pack: { used: 1, slots: 5 }, nt_jumprun: { steps: [], i: 0 },
   };
   assert.deepStrictEqual([...PC.KEYS].sort(), Object.keys(changed).sort());
   for (const k of PC.KEYS) assert.notDeepStrictEqual(plain(PC.build({ ...record, [k]: changed[k] })), base, k);

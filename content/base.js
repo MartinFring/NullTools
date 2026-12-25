@@ -27,7 +27,7 @@
     if (C.dead) return;
     C.dead = true;
     timers.forEach(clearInterval);
-    document.getElementById('nulltools-host')?.remove();
+    document.getElementById('nulltools-host')?.remove(); document.getElementById('nulltools-alert')?.remove();
     console.info('[NullTools] Extension was updated – reload this tab to use the new version.');
   }
   const isGone = (e) => /context invalidated|Extension context/i.test(String(e?.message || e));

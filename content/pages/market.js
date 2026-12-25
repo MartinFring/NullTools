@@ -10,7 +10,7 @@
   function learnMarket() {
     const html = document.documentElement.outerHTML;
     if (/^\/inventory/.test(path)) {
-      const pm = (document.querySelector('.pack-head')?.textContent || '').match(/(\d+)\s*\/\s*(\d+)\s*slots/); if (pm) save('nt_pack', { used: +pm[1], slots: +pm[2], at: Date.now() });
+      const pm = (document.querySelector('.pack-head')?.textContent || '').match(/(\d+)\s*\/\s*(\d+)\s*slots/); if (pm) save('nt_pack', { used: +pm[1], slots: +pm[2], heal: NT.nextUp.HEAL.test(document.querySelector('.pack-card')?.textContent || ''), at: Date.now() });
       const items = parseInventory(html);
       if (items.length) save(KEYS.inventory, { at: Date.now(), items });
     }

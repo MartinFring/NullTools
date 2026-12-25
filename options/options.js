@@ -28,6 +28,7 @@ async function init() {
       NT.THEME.applyLookToDocument(ui); flash();
     });
   }
+  deskShow();
   document.getElementById('winReset').addEventListener('click', async () => {
     const ui = (await chrome.storage.local.get(KEYS.ui))[KEYS.ui] || {};
     Object.assign(ui, WIN0, { x: 20, y: 120, min: false, closed: false });
@@ -47,6 +48,26 @@ async function init() {
     });
   }
 }
+
+/* My market as a desktop notification: an optional permission, asked for only when the player turns it on */
+async function deskShow() {
+  const has = await chrome.permissions.contains({ permissions: ['notifications'] }).catch(() => false);
+  document.getElementById('marketAlertDesktop').checked = !!cfg.marketAlertDesktop && has;
+}
+document.getElementById('marketAlertDesktop').addEventListener('change', async (e) => {
+  const on = e.target.checked, note = document.getElementById('deskMsg');
+  let ok = true, why = '';
+  // the request has to come first: after any other wait the browser no longer counts this as your click
+  if (on) { try { ok = await chrome.permissions.request({ permissions: ['notifications'] }); } catch (err) { ok = false; why = String(err?.message || err); } }
+  cfg.marketAlertDesktop = on && ok;
+  await chrome.storage.local.set({ [KEYS.cfg]: cfg });
+  // a reminder the player is still waiting for (Notify me when ready) needs it too
+  if (!on && !NT.reminder.next((await chrome.storage.local.get(NT.reminder.KEY))[NT.reminder.KEY])) await chrome.permissions.remove({ permissions: ['notifications'] }).catch(() => {});
+  e.target.checked = on && ok;
+  note.textContent = !on ? 'Off. The note in the game still shows.' : ok ? 'On. If nothing appears, check that your system lets the browser show notifications.'
+    : why ? `Your browser couldn't ask here (${why}). Open Settings from the extension's own page and try again.` : 'Not allowed, so this stays off.';
+  flash();
+});
 
 /* market presets: one press sets the numbers under Advanced */
 const PRESETS = {
@@ -155,8 +176,8 @@ const esc = NT.esc;
 let pvKey = null;
 function drawPreview(row) {
   const P = NT.preview, box = document.getElementById('pva'); if (!box) return;
-  const el = row && row.querySelector('[data-ui],[data-k]'), pre = row && (row.dataset.preset ? row : null);
-  const uiKey = el?.dataset.ui, k = el?.dataset.k;
+  const el = row && row.querySelector('[data-ui],[data-k],[data-kp]'), pre = row && (row.dataset.preset ? row : null);
+  const uiKey = el?.dataset.ui, k = el?.dataset.k || el?.dataset.kp;
   const key = pre ? 'pre:' + pre.dataset.preset : uiKey || k || '';
   if (key === pvKey && box.innerHTML) return; pvKey = key;
   document.querySelectorAll('.pvon').forEach((x) => x.classList.remove('pvon')); if (row && key) row.classList.add('pvon');

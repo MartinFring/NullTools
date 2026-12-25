@@ -5,7 +5,7 @@
   const ORIGIN = 'https://www.nullvald.com';
 
   const DEFAULT_CFG = {
-    mods: { meters: true, hunt: true, focus: true, loot: true, deeds: true, missions: true, items: true, planner: true, bag: true, compare: true, pets: true },
+    mods: { meters: true, hunt: true, focus: true, loot: true, deeds: true, missions: true, items: true, planner: true, bag: true, compare: true, pets: true, boss: true },
     keepBoosters: true,         // tier list: keep every ingredient of sweets/ales/tonics (save them for a training burst)
     priceCap: 3, priceOutlier: 10,    // all of today's missions ready to hand in
     showWindow: true,           // in-page toolkit window
@@ -14,6 +14,7 @@
     pollMinutes: 5,
     badge: 'courage',           // energy | courage | health | focus | none
     // misc
+    donateReward: 'off',        // after a won Extermination, remind to donate the pay: off | treasury | chest
     ironStomach: 0,
     haggler: 0,                 // Haggler Boon rank: market tax 5% − 0.5% per rank
     // market
@@ -24,6 +25,8 @@
     marketDays: 14,             // only list on the Marketplace what should sell within this many days; the rest goes to merchants
     undercut: true,             // My market: a button per listing that fills in a price just under the cheaper offer (you save it yourself)
     undercutStep: 1,            // how many gold under the other offer
+    marketAlert: true,          // My market: look every 10 minutes and say so in the game when someone asks less than you
+    marketAlertDesktop: false,  // the same as a desktop notification (asks the browser for permission when turned on)
     lootRange: 'all',
     huntSort: 'default',
   };
@@ -56,7 +59,7 @@
 
   /* ---------- page → snapshot ---------- */
   function parseSnapshot(html) {
-    const snap = { at: Date.now(), loggedIn: false, bars: {}, cds: {}, badges: {} };
+    const snap = { at: Date.now(), loggedIn: false, bars: {}, cds: {}, badges: {}, bosses: [] };
     // Top bar meters: <a class="top-stat bar-row" href="training-hall" data-bar="energy" data-label="Energy" data-cur= data-max= data-per= data-next= data-every=>
     for (const m of html.matchAll(/<a\b[^>]*\bdata-bar="(\w+)"[^>]*>/g)) {
       const tag = m[0];
@@ -90,6 +93,14 @@
       snap.cds[label] = { end, pct: pct != null ? +pct : null, capH: cap ? +cap : null };
     }
 
+    // Bosses above the menu: <a class="nav-boss" title="Boss awake: NAME in PLACE (level N), 3 of 5 left"> … <span data-countdown="…">
+    for (const b of html.matchAll(/<a class="nav-boss"([^>]*)>([\s\S]*?)<\/a>/g)) {
+      const t = (attr(b[1], 'title') || '').match(/Boss awake:\s*(.+?) in (.+?) \(level (\d+)\)(?:,\s*(\d+) of (\d+) left)?/i);
+      if (!t) continue;
+      snap.bosses.push({ name: t[1].trim(), region: t[2].trim(), level: +t[3], left: t[4] ? +t[4] : null, total: t[5] ? +t[5] : null,
+                         end: num((b[2].match(/data-countdown="(\d+)"/) || [])[1]), href: attr(b[1], 'href') || 'hunting-grounds' });
+    }
+
     // Badges: <span class="badge" data-badge="messages" hidden>0</span>
     for (const bd of html.matchAll(/data-badge="(\w+)"([^>]*)>(\d+)</g)) snap.badges[bd[1]] = /hidden/.test(bd[2]) ? 0 : +bd[3];
     return snap;
@@ -121,11 +132,16 @@
 
   // on phones the fight log adds the age to the place: "Whispering Wildwood · 9h 37m ago"
   const placeOnly = (s) => (typeof s === 'string' ? s.replace(/\s*·\s*(?:[^·]*\bago|just now|yesterday)\s*$/i, '') : s);
-  /* Fights stored before 0.49 read "11.7k g" as a loot item (the game shortened big gold amounts on 13 Dec 2026).
-   * Moves those back into gold / XP. Returns true if it changed anything. */
+  // a boss win reads "Boss slain" where other fights say "Won"
+  const isWin = (result) => /won|victory|boss slain/i.test(result || '');
+  /* Puts right what older versions stored wrong. Returns true if it changed anything.
+   * before 0.49: "11.7k g" read as a loot item (the game shortened big gold amounts on 13 Dec 2026), moved back into gold / XP
+   * before 0.59: boss wins stored as losses, and the time read as this computer's own time while the game writes UTC (utc: 1 = right) */
   function repairFight(f) {
     if (!f || !Array.isArray(f.items)) return false;
     let changed = false;
+    if (!f.won && isWin(f.result)) { f.won = true; changed = true; }
+    if (f.ts && !f.utc) { f.ts -= new Date(f.ts).getTimezoneOffset() * 60000; f.utc = 1; changed = true; }
     const place = placeOnly(f.region);
     if (place !== f.region) { f.region = place; changed = true; }
     f.items = f.items.filter((it) => {
@@ -169,8 +185,8 @@
         else if (!/^[-—–]$/.test(part)) items.push({ name: part, n: 1 });
       }
       const when = attr(tds[3][1], 'title') || '';
-      rows.push({ id, monster, region, boss, won: /won|victory/i.test(result), result, gold, xp, items,
-                  ts: Date.parse(when.replace(',', '')) || null, icon });
+      rows.push({ id, monster, region, boss, won: isWin(result), result, gold, xp, items,
+                  ts: Date.parse(when.replace(',', '') + ' UTC') || null, utc: 1, icon });
     }
     const pg = stripTags((html.match(/<div class="pager">([\s\S]*?)<\/div>/) || [])[1] || '').match(/Page\s+(\d+)\s+of\s+(\d+)/i);
     return { rows, page: pg ? +pg[1] : 1, pages: pg ? +pg[2] : 1 };

@@ -77,6 +77,8 @@
     <div class="opt"><label for="m-deeds">Deed planner <small>Sorts your deeds into almost done, quick wins, suited for you, stretch and later – with time estimates</small></label><input type="checkbox" id="m-deeds" data-k="mods.deeds"></div>
     <div class="opt"><label for="m-bag">Inventory &amp; travel pack in the window <small>🎒 tab: consumables, tools and gear at a glance – use, pack, unpack, pin and save a loadout without opening the Inventory page</small></label><input type="checkbox" id="m-bag" data-k="mods.bag"></div>
     <div class="opt"><label for="m-planner">Planner <small>“Next best” in the popup and the 🧭 Planner tab: best monster, gathering spot, upgrades, deeds and missions for your character</small></label><input type="checkbox" id="m-planner" data-k="mods.planner"></div>
+    <div class="opt"><label for="m-boss">Bosses <small>On Now: who is awake, when you can claim one again, and a likely time once a boss proves to keep a rhythm. Next up sends you when you can win and get there in time</small></label><input type="checkbox" id="m-boss" data-k="mods.boss"></div>
+    <div class="opt"><label for="donateReward">Donate Extermination pay <small>After a win, Next up reminds you to give the gold to your guild. You make the donation yourself</small></label><select id="donateReward" data-k="donateReward"><option value="off">No reminder</option><option value="treasury">Guild treasury</option><option value="chest">Common Chest</option></select></div>
     <div class="opt"><label for="m-missions">Mission tracker <small>Adventurers' Guild missions with live progress, what each one needs, and reminders</small></label><input type="checkbox" id="m-missions" data-k="mods.missions"></div>
     <div class="opt"><label for="m-loot">Loot &amp; drop log <small>Win rate, gold, XP and drop rates from your Fight log, CSV export</small></label><input type="checkbox" id="m-loot" data-k="mods.loot"></div>
     <div class="opt"><label for="m-compare">Compare profiles with yours <small>On another adventurer's profile: under each stat, +N in green if you have more, −N in red if you have less</small></label><input type="checkbox" id="m-compare" data-k="mods.compare"></div>
@@ -98,6 +100,8 @@
     <div class="opt"><label for="priceSync">Keep prices fresh in the background <small>Marketplace list every 30 min, 7-day averages for items you own every 6 h (one request at a time)</small></label><input type="checkbox" id="priceSync" data-k="priceSync"></div>
     <div class="opt"><label for="undercut">Quick undercut on My market <small>Under a listing where someone else asks less, a button fills in a price just under theirs. You still press the game's Save all changes. Never below what merchants pay.</small></label><input type="checkbox" id="undercut" data-k="undercut"></div>
     <div class="opt"><label for="undercutStep">Undercut by (gold) <small>How much under the other offer. 1 = one gold cheaper.</small></label><input type="number" id="undercutStep" min="1" max="1000" data-k="undercutStep"></div>
+    <div class="opt"><label for="marketAlert">Tell me when someone asks less than me <small>NullTools reads My market every 10 minutes while your browser is open, and shows a note in the game when another seller is cheaper on one of your listings. It never changes a price.</small></label><input type="checkbox" id="marketAlert" data-k="marketAlert"></div>
+    <div class="opt"><label for="marketAlertDesktop">Also as a desktop notification <small id="deskMsg" role="status">For when the game isn't in front. Your browser asks for permission the first time.</small></label><input type="checkbox" id="marketAlertDesktop" data-kp="marketAlertDesktop"></div>
     <div class="opt"><label>How you sell <small id="presetWhy">Pick a style. Every screen's sell advice and deal tags follow it.</small></label></div>
     <div class="presets" id="presets">
       <button type="button" class="pre" data-preset="balanced"><b>Balanced</b><small>List what sells within 2 weeks, deals at 20% off</small></button>
@@ -161,6 +165,7 @@
 <script src="../shared/icons.js"></script>
 <script src="../shared/preview.js"></script>
 <script src="../shared/api.js"></script>
+<script src="../shared/reminder.js"></script>
 <script src="options.js"></script>
 </body>
 </html>
