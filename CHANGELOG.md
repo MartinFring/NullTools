@@ -2,6 +2,9 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.61.1 – Market sale times fixed
+- **Fixed: market sale times.** The game writes the times of the latest sales in realm time (UTC), but NullTools read them as your own local time. In Sweden every sale looked an hour older than it was, so a sale near the edge could fall outside "last 7 days" or the price trend. The fight log already had this fix in 0.59.
+
 ## 0.61.0 – Cards, hover hints and what items are for
 - **Every block in the window is its own card,** with a coloured edge that shows what kind it is: green to sell, gold to keep, blue for later, teal for gathering, orange for training, red for fights, purple for goals.
 - **Explanations hide until you hover them.** Grey help text moved into a small ⓘ on its card; buttons, tabs and badges show a hint when you rest the mouse on them. On a phone, tap the ⓘ. The grade legend in Items › Keep or sell folds away under "Item rankings".

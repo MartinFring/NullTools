@@ -292,11 +292,12 @@
     const ch = html.match(/data-price-chart="([^"]*)"/);
     if (ch) { try { r.hist = (JSON.parse(decode(ch[1])).points || []).map((x) => x.slice(0, 5)); } catch (e) { /* ignore */ } }
     // latest individual sales: <td title="4 Dec 2026, 02:43">…</td><td class="num">10</td><td>73g…</td>
+    // the title is realm time (UTC), like the fight log – not this computer's own time
     const ls = html.indexOf('Latest sales');
     if (ls > 0) {
       const tb = html.slice(ls, html.indexOf('</table>', ls) + 8);
       r.sales = [...tb.matchAll(/<tr>\s*<td[^>]*title="([^"]+)"[^>]*>(?:(?!<\/td>)[\s\S])*<\/td>\s*<td[^>]*>\s*([\d,]+)\s*<\/td>\s*<td[^>]*>\s*(?:<\w[^>]*>\s*)*([\d,.]+\s*[km]?)\s*g/g)]
-        .map((m) => ({ ts: Date.parse(decode(m[1]).replace(',', '')) || null, qty: num(m[2]), price: parseGold(m[3]) }))
+        .map((m) => ({ ts: Date.parse(decode(m[1]).replace(',', '') + ' UTC') || null, qty: num(m[2]), price: parseGold(m[3]) }))
         .filter((x) => x.price > 0).slice(0, 25);
     }
     return r;
