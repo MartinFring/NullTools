@@ -125,6 +125,7 @@
     <h3>Item tier list</h3>
     <div class="opt"><label for="m-items">Keep-or-sell advice <small>Tier badges on your Inventory (keep N / sell M), the 📦 Items tab and the full tier list</small></label><input type="checkbox" id="m-items" data-k="mods.items"></div>
     <div class="opt"><label for="keepBoosters">Keep every booster ingredient <small>Sweets, ales and tonics: the wiki suggests stacking them (energy over a day or two, sweets right before a big training session)</small></label><input type="checkbox" id="keepBoosters" data-k="keepBoosters"></div>
+    <div class="opt"><label for="tolCost">Count tolerance in kit prices <small>Train Planner: each booster also costs what cleansing its tolerance at the Temple would (free below level 10). Turn off if you never cleanse.</small></label><input type="checkbox" id="tolCost" data-k="tolCost"></div>
     <div class="opt"><label>Full tier list of every material &amp; loot item</label><button class="btn" id="openTier">Open tier list</button></div>
   </section>
 
@@ -134,7 +135,7 @@
   </section>
 
   <section id="api-set">
-    <h3>Player API <small>Supporters only. Shows your real history from the game in Log › Stats</small></h3>
+    <h3>Player API <small>Supporters only. Shows your real history from the game in Hunting › Stats</small></h3>
     <div class="opt" id="apiNone"><label for="apiKey">Your key <small>Make one in the game: Settings → Player API → Make a key. Paste it here, never in a chat.</small></label>
       <span class="btns"><input type="password" id="apiKey" autocomplete="off" spellcheck="false" placeholder="Paste your key" style="width:170px"><button class="btn" id="apiSave">Save key</button></span></div>
     <div class="opt" id="apiHave" style="display:none"><label>Key saved <small id="apiMask"></small></label>

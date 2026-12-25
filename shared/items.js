@@ -105,14 +105,15 @@
       const effect = EFFECTS[use] || note;
       for (const pair of mats.split(',')) {
         const [n, q] = pair.split(':');
-        add(n, { use, kind, qty: +q, effect, booster: kind === 'consumable' && BOOSTER_RE.test(EFFECTS[use] || ''),
+        const wr = kind === 'weapon' ? use.match(/^Rank (\d+) (bow|weapon)/) : null;   // "Rank 3 bow": the bow forge; "Rank 3 weapon": any melee forge
+        add(n, { use, kind, qty: +q, effect, ...(wr ? { group: wr[2] === 'bow' ? 'bow' : 'melee', rank: +wr[1] } : {}), booster: kind === 'consumable' && BOOSTER_RE.test(EFFECTS[use] || ''),
                  healing: kind === 'consumable' && !BOOSTER_RE.test(EFFECTS[use] || ''), shopPath: shopFor(kind, use), productId: null, icon: null });
       }
     }
     for (const [tier, loot, light, medium, heavy] of ARMOUR) {
-      add(loot, { use: `Tier ${tier} armour set (1 per piece)`, kind: 'armour', qty: ARMOUR_PIECES, effect: 'loot', shopPath: 'shops/armorer' });
+      add(loot, { use: `Tier ${tier} armour set (1 per piece)`, kind: 'armour', qty: ARMOUR_PIECES, effect: 'loot', shopPath: 'shops/armorer', group: 'any', rank: tier });
       for (const [w, mats] of [['light', light], ['medium', medium], ['heavy', heavy]]) {
-        for (const pair of mats.split(',')) { const [n, q] = pair.split(':'); add(n, { use: `Tier ${tier} ${w} armour set`, kind: 'armour', qty: +q * ARMOUR_GATHER_MULT, effect: `${q} per piece, chest ×2`, shopPath: `shops/armorer?weight=${w}` }); }
+        for (const pair of mats.split(',')) { const [n, q] = pair.split(':'); add(n, { use: `Tier ${tier} ${w} armour set`, kind: 'armour', qty: +q * ARMOUR_GATHER_MULT, effect: `${q} per piece, chest ×2`, shopPath: `shops/armorer?weight=${w}`, group: w, rank: tier }); }
       }
     }
     addMeals(add);
@@ -140,18 +141,24 @@
         continue;
       }
       const booster = kind === 'consumable' && it.stats.some((x) => /booster cooldown/i.test(x));
+      // a weapon's forge tab ("forge=bow") and its "Rank N" tag: the next step is the next rank of the weapon type you use
+      const gear = kind === 'weapon' ? { group: ((it.path || '').match(/forge=(\w+)/) || [])[1] || null, rank: +((it.stats || []).map((x) => String(x).match(/^Rank (\d+)/)).find(Boolean) || [])[1] || null }
+        : kind === 'tool' ? { group: ((it.path || '').match(/skill=(\w+)/) || [])[1] || null } : {};
       for (const n of it.needs) {
         if (toolNames.has(norm(n.name))) continue;   // the previous tool isn't a material
-        add(n.name, { use: it.name, kind, qty: n.qty, effect: effectOf(it), booster, healing: kind === 'consumable' && !booster,
+        add(n.name, { use: it.name, kind, qty: n.qty, effect: effectOf(it), booster, ...gear, healing: kind === 'consumable' && !booster,
                       shopPath: it.path, shopName: it.shopName, productId: it.id, icon: it.icon, price: it.price, desc: it.desc, matId: n.matId });
       }
     }
+    // a set's tier within its weight: the shop lists them cheapest first, and tier 1 needs no materials, so the cheapest
+    // set with materials is tier 2
+    const tierOfSet = (set) => 2 + Object.values(sets).filter((x) => x.path === set.path && goldOf(x.pieces[0].price) < goldOf(set.pieces[0].price)).length;
     for (const set of Object.values(sets)) {
       const w = (set.path.match(/weight=(\w+)/) || [])[1] || '';
       const first = set.pieces[0];
       const label = `${first.name.split(' ').slice(0, -1).join(' ') || first.name} set${w ? ' (' + w + ')' : ''}`;
       for (const [mat, qty] of Object.entries(set.totals)) {
-        add(mat, { use: label, kind: 'armour', qty, effect: `${set.pieces.length} pieces · ${first.stats.filter((x) => !/cooldown/i.test(x)).slice(0, 2).join(' · ')}`,
+        add(mat, { use: label, kind: 'armour', qty, group: w || 'any', rank: tierOfSet(set), pieces: set.pieces.map((x) => x.name), effect: `${set.pieces.length} pieces · ${first.stats.filter((x) => !/cooldown/i.test(x)).slice(0, 2).join(' · ')}`,
                    shopPath: set.path, shopName: first.shopName, productId: first.id, icon: first.icon, price: first.price });
       }
     }
@@ -199,11 +206,12 @@
     return { type: 'unknown', text: '' };
   }
 
+  // grade colours (ansjo, 25 Dec 2026): S orange, A purple, B yellow, C white – everywhere a grade shows
   const TIERS = [
-    ['S', 'Always keep', 'Booster ingredients (sweets, ales, tonics – save them for a training burst) and gear materials', '#f0c060'],
-    ['A', 'Keep for recipes', 'Needed for healing items or Copper Kettle meals you buy at the shops', '#8fd16f'],
-    ['B', 'Keep a few for missions', 'No recipe – but Guild gathering orders (×10) and collections ask for these', '#7fb0ff'],
-    ['C', 'Safe to sell', 'Boss trophies – made to be sold', '#e07560'],
+    ['S', 'Always keep', 'Booster ingredients (sweets, ales, tonics – save them for a training burst) and gear materials', '#ff9a2e'],
+    ['A', 'Keep for recipes', 'Needed for healing items or Copper Kettle meals you buy at the shops', '#b98cff'],
+    ['B', 'Keep a few for missions', 'No recipe – but Guild gathering orders (×10) and collections ask for these', '#f2d14b'],
+    ['C', 'Safe to sell', 'Boss trophies – made to be sold', '#f4efe4'],
     ['?', 'No known use', 'NullTools knows no use for it yet. It may get one in a later update, so no advice – your call', '#9c8b6c'],
   ];
 
@@ -220,14 +228,119 @@
     return { tier: '?', uses, src, unknown: true };
   }
 
-  // How many to keep
-  // pc: a Player context (its cfg, catalog uses and tracked list)
-  function reserveOf(name, invItem, pc) {
+  /* ---------- keep or sell: what you need now and in your next step (Plan part 1, 25 Dec 2026) ----------
+   * Next step: the next rank of the weapon type you use, the next armour set of the weight you wear, the next tool for
+   * gathering skills you have levelled, improvements not yet built in your home, gathering orders for the material of
+   * each skill's best open spot, a few crafts of healing items and meals, and tracked recipes. Those needs are added up
+   * and kept. Every other known use is "later": spare stock it needs is "Worth keeping", never offered for sale. */
+
+  // the gear you wear, from the Inventory rows the game marks Equipped ("Greatsword rank 1", "Head · Light")
+  // { weapon: { group: 'bow' | 'sword_shield' | …, rank } | null, weight: 'light' | 'medium' | 'heavy' | null, armour: [names] }
+  const forgeKey = (type) => String(type || '').toLowerCase().replace(/&amp;|&/g, ' ').trim().replace(/\s+/g, '_');
+  function gearOfInv(inv) {
+    const out = { weapon: null, weight: null, armour: [] };
+    for (const it of inv?.items || []) {
+      if (!it.equipped || !it.gear) continue;
+      if (it.gear.type) out.weapon = { group: forgeKey(it.gear.type), rank: +it.gear.rank || 1 };
+      if (it.gear.weight) { out.weight = String(it.gear.weight).toLowerCase(); out.armour.push(it.name); }
+    }
+    return out;
+  }
+
+  // the gear ranks the item uses know of, per group ('bow', 'melee', 'light', 'any', a tool skill …) – remembered per uses index
+  const rankMemo = new WeakMap();
+  function ranksOf(pc) {
+    let R = rankMemo.get(pc.uses);
+    if (!R) {
+      R = {};
+      for (const e of Object.values(pc.uses)) for (const u of e.uses) if (u.group && u.rank) (R[u.kind + ':' + u.group] ||= new Set()).add(u.rank);
+      rankMemo.set(pc.uses, R);
+    }
+    return R;
+  }
+  // the lowest rank above `cur` in these groups
+  const nextRank = (R, keys, cur) => Math.min(...keys.flatMap((k) => [...(R[k] || [])]).filter((r) => r > cur));
+
+  // your armour tier: the set that holds a piece you wear (the shop pages tell), else tier 1 (the sets without materials)
+  function armourTier(pc, gear) {
+    if (!gear.armour.length) return null;
+    for (const e of Object.values(pc.uses)) for (const u of e.uses) if (u.pieces && u.pieces.some((n) => gear.armour.includes(n))) return u.rank;
+    return 1;
+  }
+
+  // where a gear use (weapon, armour, tool) stands for you: 'next' (your next step), 'later', or 'past' (a rank you are
+  // already above – no longer a use of the material)
+  function gearStep(u, pc) {
+    const gear = pc.gear || gearOfInv(pc.inv), R = ranksOf(pc);
+    const at = (rank, keys, cur) => rank <= cur ? 'past' : rank === nextRank(R, keys, cur) ? 'next' : 'later';
+    if (u.kind === 'weapon' && u.rank) {
+      const me = gear.weapon;
+      const mine = (g) => !me || g === me.group || (g === 'melee' && me.group !== 'bow');   // unknown gear: every type is yours
+      if (!mine(u.group)) return 'later';
+      const keys = me ? Object.keys(R).filter((k) => k.startsWith('weapon:') && mine(k.slice(7))) : ['weapon:' + u.group];
+      return at(u.rank, keys, me ? me.rank : 1);
+    }
+    if (u.kind === 'armour' && u.rank) {
+      const w = gear.weight, tier = armourTier(pc, gear);
+      if (w && u.group !== w && u.group !== 'any') return 'later';
+      return at(u.rank, w ? ['armour:' + w, 'armour:any'] : [`armour:${u.group}`], tier || 1);
+    }
+    if (u.kind === 'tool') {
+      const skill = TOOL_SKILLS.find((x) => x.toLowerCase() === u.group);
+      if (!skill) return 'next';
+      const sk = pc.skills?.[skill];
+      const ladder = toolLadder(pc.catalog, skill);
+      const cur = sk?.tool ? ladder.findIndex((t) => norm(t.name) === norm(sk.tool)) : -1;
+      const i = ladder.findIndex((t) => norm(t.name) === norm(u.use));
+      if (i >= 0 && i <= cur) return 'past';
+      if (sk?.level != null && sk.level <= 1) return 'later';               // a skill you have never trained
+      return i < 0 || i === cur + 1 ? 'next' : 'later';
+    }
+    return 'next';                                                         // gear we can't place: keep it, as before
+  }
+
+  // gathering orders: the material of the best spot each skill has opened (wiki: adventurers-guild). Unknown level: every
+  // gathered material, as before.
+  function isOrderMaterial(name, pc) {
+    const gi = B.findMaterial(name);
+    if (!gi || gi.bonus) return false;
+    const lv = pc.skills?.[gi.skill]?.level;
+    if (lv == null) return true;
+    let best = -1;
+    for (const g of Object.values(B.GATHER)) if (g.skill === gi.skill && !g.bonus && g.level <= lv && g.level > best) best = g.level;
+    return gi.level === best;
+  }
+
+  // home improvements (wiki: lodgings): not yet built in your home = next step; the next home's = later.
+  // No home read yet: the Cot, which can't be improved.
+  function homeNeeds(name, pc) {
+    const H = NT.home, out = { next: [], later: [] };
+    if (!H) return out;
+    const rec = pc.home || null, cur = H.homeBy(rec?.name) || H.HOMES[0];
+    if (cur.price > 0 && cur.wood === name) {
+      const built = rec?.built || {}, todo = H.IMPROVE.filter((i) => !built[i.key]);
+      const qty = todo.reduce((a, i) => a + ((rec?.improvements || []).find((x) => x.key === i.key)?.logs ?? H.logsFor(cur, i)), 0);
+      if (qty) out.next.push({ use: `${cur.name} improvements`, qty, home: true });
+    }
+    const nx = H.HOMES[cur.tier];   // tier = index + 1
+    if (nx?.wood === name) out.later.push({ use: `${nx.name} improvements`, qty: H.IMPROVE.reduce((a, i) => a + H.logsFor(nx, i), 0), home: true });
+    return out;
+  }
+
+  // the guild hall's Timber store (wiki: exterminations): logs per upgrade for each level. Shown only – your share is unknown.
+  const GUILD_HALL = [['Ash Log', 180], ['Birch Log', 240], ['Oak Log', 330], ['Driftwood', 450], ['Alder Log', 630], ['Acacia Log', 900],
+    ['Yew Log', 1200], ['Pine Log', 1680], ['Ironwood Log', 2400], ['Emberbark Log', 3300]];
+  const hallOf = (name) => { const i = GUILD_HALL.findIndex(([w]) => w === name); return i < 0 ? null : { level: i + 1, logs: GUILD_HALL[i][1] }; };
+
+  // every need of an item: { next: [{ use, qty }], later: [{ use, qty }], all, why: [reasons for the keep amount], info: [] }
+  // pc: a Player context (its cfg, uses, tracked list, gear, gathering levels and home)
+  function needsOf(name, invItem, pc) {
     const cfg = pc.cfg;
     const uses = usesOf(name, pc);
     const src = sourceOf(name, invItem);
     const crafts = 5;   // enough for a few crafts; for more, put the draught on your tracking list (0.39: no longer a setting)
-    let keep = 0, all = false; const why = [];
+    const next = [], later = [], info = [], why = [];
+    let all = false;
     const boosters = uses.filter((x) => x.booster);
     if (boosters.length && cfg.keepBoosters !== false) {
       all = true;
@@ -237,20 +350,37 @@
         : /courage/i.test(eff) ? 'drink before a long hunt or a day of missions' : 'save them up';
       why.push(`booster ingredient (${[...new Set(boosters.map((x) => x.use))].slice(0, 2).join(', ')}) – ${plan}`);
     } else if (boosters.length) {
-      keep = Math.max(keep, Math.max(...boosters.map((x) => x.qty)) * crafts); why.push(`${crafts} × ${boosters[0].use}`);
+      next.push({ use: boosters[0].use, qty: Math.max(...boosters.map((x) => x.qty)) * crafts, why: `${crafts} × ${boosters[0].use}` });
     }
     const healing = uses.filter((x) => x.healing || x.meal);
-    if (healing.length) { keep = Math.max(keep, Math.max(...healing.map((x) => x.qty)) * crafts); why.push(`${crafts} × ${healing[0].use}`); }
-    const gear = uses.filter((x) => x.kind !== 'consumable');
-    if (gear.length) {
-      const g0 = gear.reduce((a, b) => (b.qty > a.qty ? b : a));
-      keep = Math.max(keep, g0.qty); why.push(`${g0.kind === 'tool' ? 'tool upgrade' : 'gear'} (${g0.use} needs ${g0.qty})`);
+    if (healing.length) next.push({ use: healing[0].use, qty: Math.max(...healing.map((x) => x.qty)) * crafts, why: `${crafts} × ${healing[0].use}` });
+    for (const u of uses.filter((x) => x.kind !== 'consumable')) {
+      const e = { use: u.use, qty: u.qty, why: `${u.kind === 'tool' ? 'tool upgrade' : 'gear'} (${u.use} needs ${u.qty})` };
+      const step = gearStep(u, pc);
+      if (step !== 'past') (step === 'next' ? next : later).push(e);
     }
-    if (src.type === 'gathered') { if (keep < 10 && !all) why.push('Guild gathering orders (×10)'); keep = Math.max(keep, 10); }
-    else if (src.type === 'loot' && !uses.length) { keep = Math.max(keep, 3); why.push('Guild collections (×3)'); }
-    const tn = trackedNeeds(pc)[name];
-    if (tn) { keep = Math.max(keep, tn); why.unshift(`tracked recipes need ${tn}`); }
-    return { keep: all ? Infinity : keep, all, why };
+    const hn = homeNeeds(name, pc);
+    for (const e of hn.next) next.push({ ...e, why: `${e.use} (${e.qty})` });
+    later.push(...hn.later);
+    if (src.type === 'gathered' && isOrderMaterial(name, pc)) next.push({ use: 'Guild gathering orders', qty: 10, why: 'Guild gathering orders (×10)' });
+    else if (src.type === 'loot' && !uses.length) next.push({ use: 'Guild collections', qty: 3, why: 'Guild collections (×3)' });
+    // tracked recipes: what you still have to make; one that is also a next-step or later use counts once
+    for (const t of Object.values(pc.tracked || {})) {
+      const left = trackLeft(t, pc), n = left && (t.needs || []).find((x) => x.name === name);
+      if (!n) continue;
+      for (const list of [next, later]) for (let i = list.length - 1; i >= 0; i--) if (norm(list[i].use) === norm(t.name)) list.splice(i, 1);
+      next.unshift({ use: t.name, qty: n.qty * left, why: `tracked: ${t.name} needs ${n.qty * left}`, tracked: true });
+    }
+    const hall = hallOf(name);
+    if (hall) info.push(`used for the guild hall (level ${hall.level}: ${hall.logs.toLocaleString('en-US')} per upgrade)`);
+    return { next, later, all, why: [...why, ...next.map((e) => e.why)], info };
+  }
+
+  // How many to keep: the next-step needs added up (Infinity for booster ingredients you keep whole)
+  function reserveOf(name, invItem, pc) {
+    const n = needsOf(name, invItem, pc);
+    const keep = n.next.reduce((a, e) => a + e.qty, 0), later = n.later.reduce((a, e) => a + e.qty, 0);
+    return { keep: n.all ? Infinity : keep, all: n.all, why: n.why, later, laterUses: n.later, info: n.info };
   }
 
   // Items › Bank: pinned for the next happy jump and "later" items are set aside – never offered for sale
@@ -266,29 +396,159 @@
   }
 
   // Personal advice for an inventory row
-  // pc: a Player context
+  // keep: what you hold on to (next step), worth: spare stock a later use needs (never offered for sale, not in sell
+  // totals), sell: the rest. pc: a Player context
   function advise(invItem, pc) {
     const t = tierOf(invItem.name, invItem, pc);
     const r = reserveOf(invItem.name, invItem, pc);
     const qty = invItem.qty || 0, banked = pc.bankReserved[invItem.name] || 0;
     if (banked) r.why = [`${banked} set aside in your Bank`, ...r.why];
-    if (pc.kept[invItem.name]) return { ...t, keep: qty, sell: 0, reserve: qty, all: true, mine: true, why: ['you chose to keep all of these', ...r.why], label: 'Keep all (your choice)' };
-    if (t.tier === '?') return { ...t, keep: 0, sell: 0, reserve: 0, all: false, unknown: true, why: r.why, label: 'No known use – your call' };
-    const sell = Math.max(0, (t.tier === 'C' ? qty : qty - r.keep) - banked);
-    const label = t.tier === 'C' ? 'Safe to sell (boss trophy)' : r.all ? 'Keep all (booster)' : !sell ? `Keep all (${r.keep} useful)` : `Keep ${r.keep}, sell ${sell}`;
-    return { ...t, keep: qty - sell, sell, reserve: r.all ? qty : r.keep, all: r.all, why: r.why, label };
+    const laterWhy = r.laterUses.length ? [`Worth keeping: used later for ${r.laterUses.map((e) => `${e.use} (${e.qty})`).join(', ')}`] : [];
+    if (pc.kept[invItem.name]) return { ...t, keep: qty, sell: 0, worth: 0, reserve: qty, all: true, mine: true, why: ['you chose to keep all of these', ...r.why, ...r.info], label: 'Keep all (your choice)' };
+    if (t.tier === '?') return { ...t, keep: 0, sell: 0, worth: 0, reserve: 0, all: false, unknown: true, why: [...r.why, ...r.info], label: 'No known use – your call' };
+    if (t.tier === 'C') { const sell = Math.max(0, qty - banked); return { ...t, keep: qty - sell, sell, worth: 0, reserve: 0, all: false, why: r.why, label: 'Safe to sell (boss trophy)' }; }
+    const spare = Math.max(0, qty - r.keep - banked);
+    const worth = r.all ? 0 : Math.min(spare, r.later), sell = spare - worth;
+    const kept = qty - spare;
+    const label = r.all ? 'Keep all (booster)'
+      : sell ? `Keep ${r.keep}, sell ${sell}`
+      : worth && !kept ? `Worth keeping: used later for ${r.laterUses[0].use}`
+      : worth ? `Keep all (${r.keep} needed now, ${worth} later)`
+      : `Keep all (${r.keep} useful)`;
+    return { ...t, keep: kept, sell, worth, reserve: r.all ? qty : r.keep, all: r.all, why: [...r.why, ...laterWhy, ...r.info], label };
+  }
+
+  // the keep/sell summary Goals › Plan shows: what your spare materials sell for now, how many items you hold for the next
+  // step, how many are worth keeping for later. Same advice and prices as Items. pc: a Player context
+  function summary(pc) {
+    const out = { sellGold: 0, sellN: 0, needN: 0, worthN: 0, known: !!pc.inv?.items };
+    for (const it of pc.inv?.items || []) {
+      if (!isMaterial(it)) continue;
+      const a = advise(it, pc);
+      if (a.sell) { out.sellN++; out.sellGold += Math.max(0, pc.valueOf(it.name, a.sell) || 0) * a.sell; }
+      if (a.worth) out.worthN++;
+      if (!a.unknown && !a.mine && a.reserve > 0 && a.reserve !== Infinity) out.needN++;
+    }
+    return out;
   }
 
   // every known item for the full tier list (pc: a Player context – the uses of its shop catalogue)
-  function allItems(inv, pc) {
+  // core: the materials and loot that get keep/sell advice. opts.wide (Library › Items) also lists consumables and special
+  // items: what you own (no weapons, armour or tools) and every shop consumable. They get no keep/sell advice.
+  function allItems(inv, pc, opts = {}) {
     const names = new Map();
     for (const u of Object.values(pc.uses)) names.set(norm(u.name), u.name);
     for (const gi of Object.values(B.GATHER)) names.set(norm(gi.material), gi.material);
     for (const it of inv?.items || []) if (/materials|loot/i.test(it.category || '') || it.dropFrom) names.set(norm(it.name), it.name);
+    const core = new Set(names.keys());
+    const cons = consumableNames(pc);
+    if (opts.wide) {
+      for (const it of inv?.items || []) if (!GEAR_TYPES.has(String(it.type || '').toLowerCase())) { const k = norm(it.name); if (!names.has(k)) names.set(k, it.name); }
+      for (const k of cons.keys()) if (!names.has(k)) names.set(k, cons.get(k));
+    }
     const invBy = Object.fromEntries((inv?.items || []).map((i) => [norm(i.name), i]));
-    return [...names.values()].map((name) => ({ name, inv: invBy[norm(name)] || null, ...tierOf(name, invBy[norm(name)], pc) }));
+    return [...names.entries()].map(([k, name]) => {
+      const iv = invBy[k] || null;
+      return { name, inv: iv, ...tierOf(name, iv, pc), core: core.has(k), cat: categoryOf(name, iv, cons) };
+    });
   }
   const isMaterial = (it) => /materials|loot/i.test(it.category || '') || ['resource', 'material'].includes(it.type) || !!it.dropFrom;
+
+  /* ---------- event copies (0.60) ----------
+   * wiki Realm Events (10 Dec 2026): everything a Realm Event gives is bound to you and works like the usual item, so a
+   * "Yuletide Stormbrew Mead" is a Stormbrew Mead you can't sell. Only names whose rest is an item NullTools knows count. */
+  const EVENT_PREFIXES = ['Yuletide'];
+  const GEAR_TYPES = new Set(['weapon', 'armor', 'armour', 'tool']);
+  let knownMemo = null;
+  function knownSet() {
+    if (knownMemo) return knownMemo;
+    const s = new Set(), addMats = (mats) => { for (const p of String(mats || '').split(',')) if (p) s.add(norm(p.split(':')[0])); };
+    for (const [use, , mats] of RECIPES) { s.add(norm(use)); addMats(mats); }
+    for (const [use, , mats] of MEALS) { s.add(norm(use)); addMats(mats); }
+    for (const [, loot, ...w] of ARMOUR) { s.add(norm(loot)); w.forEach(addMats); }
+    for (const k of [...Object.keys(EFFECTS), ...Object.keys(LOOT_SOURCES), ...TROPHIES, ...PLAIN.map((p) => p[0]), 'Dawnbreak Elixir']) s.add(norm(k));
+    for (const gi of Object.values(B.GATHER)) s.add(norm(gi.material));
+    return (knownMemo = s);
+  }
+  // extra: a Set of normalised names that also count (e.g. the shop catalogue's)
+  const isKnown = (name, extra) => knownSet().has(norm(name)) || !!extra?.has?.(norm(name));
+  // "Yuletide Stormbrew Mead" -> "Stormbrew Mead"; any other name stays as it is
+  function baseName(name, extra) {
+    const n = String(name || '');
+    for (const p of EVENT_PREFIXES) {
+      if (!n.toLowerCase().startsWith(p.toLowerCase() + ' ')) continue;
+      const rest = n.slice(p.length + 1).trim();
+      if (rest && isKnown(rest, extra)) return rest;
+    }
+    return n;
+  }
+  const isEventCopy = (name, extra) => baseName(name, extra) !== String(name || '');
+  // what you own per item name; an event copy also counts as the usual item (the planner and kits count it that way)
+  function haveOf(items, extra) {
+    const h = {};
+    for (const it of items || []) {
+      const q = it.qty || 0, b = baseName(it.name, extra);
+      h[it.name] = (h[it.name] || 0) + q;
+      if (b !== it.name) h[b] = (h[b] || 0) + q;
+    }
+    return h;
+  }
+
+  // the inventory row to Use for a kit item: the item itself or an event copy of it, bound copies first (they can't be
+  // sold, so they go before the ones that can). rows: { name, forms.use, tradable? }
+  function pickUseRow(rows, name) {
+    const key = baseName(name);
+    const ok = (rows || []).filter((r) => r?.forms?.use && (r.name === name || baseName(r.name) === key));
+    const rank = (r) => (isEventCopy(r.name) || r.tradable === false ? 0 : 1);
+    return ok.sort((a, b) => rank(a) - rank(b))[0] || null;
+  }
+
+  /* ---------- item categories for Library › Items: All / Materials / Consumables / Loot / Special ---------- */
+  const CATEGORIES = [['all', 'All items'], ['materials', 'Materials'], ['consumables', 'Consumables'], ['loot', 'Loot'], ['special', 'Special Items']];
+  // every consumable NullTools knows: the shops' (catalogue or wiki recipes), meals and the plain boosters. norm -> name
+  function consumableNames(pc) {
+    const m = new Map(), add = (n) => { if (n && !m.has(norm(n))) m.set(norm(n), n); };
+    for (const r of pc?.recipes || []) if (!/blacksmith|armorer|forge=/.test(r.path || '') && !['blacksmith', 'armorer'].includes(r.shop)) add(r.name);
+    for (const [use] of MEALS) add(use);
+    for (const k of Object.keys(EFFECTS)) add(k);
+    for (const [n] of PLAIN) add(n);
+    add('Dawnbreak Elixir');
+    return m;
+  }
+  // which category an item belongs to. The inventory's data-type wins: special, consumable, resource ("Materials"),
+  // material ("Loot"); else where it comes from. Event copies are always Special. 'other' shows only under All items.
+  function categoryOf(name, invItem, cons) {
+    const t = String(invItem?.type || '').toLowerCase(), c = String(invItem?.category || '').toLowerCase();
+    if (t === 'special' || /special/.test(c) || isEventCopy(name)) return 'special';
+    if (t === 'consumable' || /consumable/.test(c) || (cons || consumableNames(null)).has(norm(name))) return 'consumables';
+    if (t === 'resource' || c === 'materials') return 'materials';
+    if (t === 'material' || c === 'loot') return 'loot';
+    const src = sourceOf(name, invItem);
+    if (src.type === 'gathered' || src.type === 'bonus') return 'materials';
+    if (src.type === 'loot' || isTrophy(name)) return 'loot';
+    return 'other';
+  }
+
+  /* ---------- items NullTools has seen (nt_seen) – the "New" marks in Library ----------
+   * name -> { first, last, icon, type, category, tradable, merchant }. first: when it first turned up in your inventory
+   * (0 = it was already there when NullTools started keeping the list). Weapons, armour and tools aren't listed. */
+  const NEW_DAYS = 7;
+  function noteSeen(seen, items, now = Date.now(), extra) {
+    const base = !seen || typeof seen !== 'object';   // the first reading: only event and special items count as new
+    const out = base ? {} : { ...seen };
+    let changed = base;
+    for (const it of items || []) {
+      if (!it?.name || GEAR_TYPES.has(String(it.type || '').toLowerCase())) continue;
+      const e = out[it.name];
+      if (e) { if (now - (e.last || 0) > 3600e3) { out[it.name] = { ...e, last: now }; changed = true; } continue; }
+      const fresh = !base || isEventCopy(it.name, extra) || String(it.type || '').toLowerCase() === 'special';
+      out[it.name] = { first: fresh ? now : 0, last: now, icon: it.icon || '', type: it.type || '', category: it.category || '', tradable: it.tradable !== false, merchant: it.merchant ?? null };
+      changed = true;
+    }
+    return changed ? out : null;
+  }
+  const isNew = (e, now = Date.now()) => !!e?.first && now - e.first < NEW_DAYS * 86400e3;
+  const newCount = (seen, now = Date.now()) => Object.values(seen || {}).filter((e) => isNew(e, now)).length;
 
   /* ---------- prices like "2,500g", "25k", "1.2m" ---------- */
   function goldOf(price) {
@@ -527,5 +787,6 @@
     return out;
   }
 
-  NT.items = { toggleKeepAll, bankJump, explain, ownedOf, trackLeft, isObtained, openTracked, trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, trackedNeeds, farmList, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, MEALS, isTrophy, TIERS, usesFor, wikiRecipes, usesOf, tierOf, reserveOf, advise, allItems, sourceOf, isMaterial };
+  NT.items = { toggleKeepAll, bankJump, explain, ownedOf, trackLeft, isObtained, openTracked, trackKey, trackRec, trackSet, trackedQty, STAGES, stageOf, reachOf, tipsOf, WIKI_TIPS, trackedNeeds, farmList, goldOf, TOOL_SKILLS, toolLadder, toolPlan, bestValue, amountOf, cooldownMin, shortEffect, RECIPES, ARMOUR, EFFECTS, MEALS, isTrophy, TIERS, usesFor, wikiRecipes, usesOf, tierOf, reserveOf, needsOf, advise, summary, gearOfInv, GUILD_HALL, allItems, sourceOf, isMaterial,
+    EVENT_PREFIXES, isKnown, baseName, isEventCopy, haveOf, pickUseRow, CATEGORIES, consumableNames, categoryOf, NEW_DAYS, noteSeen, isNew, newCount };
 })(typeof self !== 'undefined' ? self : this);

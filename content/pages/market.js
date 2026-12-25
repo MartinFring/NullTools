@@ -10,7 +10,7 @@
   function learnMarket() {
     const html = document.documentElement.outerHTML;
     if (/^\/inventory/.test(path)) {
-      const pm = (document.querySelector('.pack-head')?.textContent || '').match(/(\d+)\s*\/\s*(\d+)\s*slots/); if (pm) save('nt_pack', { used: +pm[1], slots: +pm[2], heal: NT.nextUp.HEAL.test(document.querySelector('.pack-card')?.textContent || ''), at: Date.now() });
+      const pm = (document.querySelector('.pack-head')?.textContent || '').match(/(\d+)\s*\/\s*(\d+)\s*slots/); if (pm) save('nt_pack', { used: +pm[1], slots: +pm[2], heal: NT.nextUp.packHeal(document.querySelector('.pack-card')), at: Date.now() });
       const items = parseInventory(html);
       if (items.length) save(KEYS.inventory, { at: Date.now(), items });
     }
@@ -63,13 +63,15 @@
       const q = it.qty || 1;
       let html;
       // keep-or-sell tier (materials & loot only)
-      let tierHtml = '', routeQty = pc.kept[it.name] ? 0 : q;   // "Keep all" chosen in NullTools: never for sale
+      // the gear's tier (armour) or the school rank it needs (weapon), first on the line
+      const gt = self.NT.gear?.tierOf(it.name);
+      let tierHtml = gt ? `<span title="${esc(gt.tip)}" style="${pillCss};border-color:${gt.colour};color:#1d1712;background:${gt.colour};font-weight:700">${esc(gt.label)}${gt.weight ? ' · ' + esc(gt.weight) : ''}</span>` : '', routeQty = pc.kept[it.name] ? 0 : q;   // "Keep all" chosen in NullTools: never for sale
       if (pc.cfg.mods.items !== false && self.NT.items.isMaterial(it)) {
         const a = self.NT.items.advise(it, pc); routeQty = a.sell || 0;   // only the spare part is for sale
         const [, tl, , tc] = self.NT.items.TIERS.find((t) => t[0] === a.tier);
         const brings = a.sell ? pi.plan(a.sell).total : 0;
         const uses = a.uses.length ? 'Used for: ' + [...new Set(a.uses.map((u) => u.use))].slice(0, 5).join(', ') : tl;
-        tierHtml = `<span${self.NT.itemTip.attr(it.name, id)} style="${pillCss};border-color:${tc};color:#1d1712;background:${tc};font-weight:700">${a.tier}</span>` + ((C.ui.tags === false || C.ui.tags === 'nt') ? '' :
+        tierHtml += `<span${self.NT.itemTip.attr(it.name, id)} style="${pillCss};border-color:${tc};color:#1d1712;background:${tc};font-weight:700">${a.tier}</span>` + ((C.ui.tags === false || C.ui.tags === 'nt') ? '' :
           pill(a.label + (brings ? ` (~${G(brings)})` : ''), a.unknown ? '#9c8b6c' : a.sell ? (a.tier === 'C' ? '#e07560' : '#e0a03a') : '#8fd16f', a.unknown ? 'NullTools knows no use for this yet. It may get one later, so no sell or keep advice.' : a.why.length ? 'Keeping for ' + a.why.join('; ') : tl));
       }
       if (mv == null && !(pi.p && (pi.p.cheapest || pi.p.buyOrder))) {

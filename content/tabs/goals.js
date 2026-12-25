@@ -15,7 +15,7 @@
   function goalCtx() {
     const pc = C.pc(), P = C.plannerNow(), snap = C.snap || load(KEYS.snap) || {}, bars = snap.bars || {}, G = self.NT.goals;
     const home = load(KEYS.home), train = load(KEYS.train), jb = P.jump?.cur || P.jump?.best;
-    const stat = G.statOptions({ maxFocus: home?.maxFocus || bars.focus?.max, home: home?.name, prog: train?.prog || 1, energyMax: bars.energy?.max,
+    const stat = G.statOptions({ maxFocus: bars.focus?.max || home?.maxFocus, home, prog: train?.prog || 1, energyMax: bars.energy?.max,
       energyDay: G.perDay(bars.energy), jump: jb ? { extra: jb.extra, cost: jb.cost } : null, gold: pc.funds });
     return { level: snap.level, xp: snap.xp, bars, gold: pc.funds, hunts: P.hunts, region: P.region, nextRegion: P.nextRegion, stat, home, train, pc };
   }
@@ -27,7 +27,7 @@
     h += `</div>`;
     if (m.type === 'level') h += `<label class="gin">Level <input type="number" min="${(ctx.level || 1) + 1}" max="100" value="${esc(m.level || (ctx.level || 1) + 1)}" data-gnum="level"></label>`;
     if (m.type === 'gold') h += `<div class="gin"><label>Gold <input type="number" min="0" step="1000" value="${esc(m.gold || '')}" data-gnum="gold" placeholder="100000"></label><label>for <input type="text" value="${esc(m.label || '')}" data-gtxt="label" placeholder="a new home"></label></div>`;
-    if (!m.type) return h + `<div class="note">Pick one. NullTools then puts what gets you there first in Now and Plan.</div>`;
+    if (!m.type) return h + `<div class="note">Pick one. NullTools then puts what gets you there first in Now and the advice in each section.</div>`;
     h += `<div class="gplan"><b class="gt">🎯 ${esc(out.title || '')}${out.days ? ` <small>≈ ${esc(G.days(out.days))}</small>` : ''}</b>`;
     for (const f of out.facts) h += `<div class="gf">${esc(f)}</div>`;
     if (out.steps.length) h += `<ol class="gs">${out.steps.map((s) => `<li><b>${esc(s.t)}</b><small>${esc(s.s || '')}${s.where ? ` · 📍 ${esc(s.where)}` : ''}</small></li>`).join('')}</ol>`;
@@ -44,14 +44,16 @@
     h += S.opts.map((o, i) => `<div class="zr gso${i === 0 ? ' best' : ''}"><span>${i === 0 ? '<b class="gbest">Best value</b> ' : ''}${esc(o.name)}<small>${esc(G.statLine(o))} · ${Number.isFinite(o.per30) ? esc(G.gold(o.per30)) + ' per extra session over 30 days' : '–'}${o.price ? (o.afford ? ' · you can afford it' : '') : ''}</small></span>${o.price ? `<div class="row-btns"><button type="button" data-gsave="${i}" ${g.main?.type === 'gold' && g.main.label === o.name ? 'disabled' : ''}>${g.main?.type === 'gold' && g.main.label === o.name ? 'Your goal' : 'Save for it'}</button></div>` : ''}</div>`).join('');
     const notes = [];
     if (!S.homeKnown) notes.push(`<a href="${esc(NT.abs('lodgings'))}">Open Lodgings once</a> to compare homes too.`);
+    else if (!S.improvementsKnown) notes.push(`<a href="${esc(NT.abs('lodgings'))}">Open Lodgings once more</a> so NullTools sees your improvements.`);
+    if (S.noGain?.length) notes.push(`${esc(S.noGain.join(' and '))} would give you no more focus than you have now: your improvements stay behind when you move.`);
     if (!ctx.train?.prog) notes.push('Open the Training Hall once so your programme counts.');
-    notes.push('Counted as if you train all your energy every day. Homes cost upkeep every day, a programme is paid once and lasts.');
+    notes.push('Counted as if you train all your energy every day. A programme is paid once and lasts. A home or improvement costs the quarter you lose when you move or sell, plus upkeep every day.');
     return h + `<div class="note">${notes.join(' ')}</div>`;
   }
 
   function renderGoalsTab() {
     const g = goals(), PL = self.NT.planner;
-    let h = goalHtml(g) + statHtml(g);
+    let h = goalHtml(g);   // where gold buys the most training: Training › Programme (v0.61)
     h += `<h6><span>I don't do</span></h6><div class="gz">${PL.SKIP.map(([k, l]) => `<label class="zt"><input type="checkbox" data-gskip="${k}" ${g.skip[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
       <div class="note" style="margin:2px 0 0">NullTools never suggests these.</div>`;
     h += `<h6><span>Ignored suggestions</span></h6>`;
@@ -62,7 +64,7 @@
     h += `<h6><span>Items I keep all of</span></h6>`;
     h += kept.length
       ? kept.map((n) => `<div class="zr"><span>✋ ${esc(n)}</span><div class="row-btns"><button type="button" data-keepall="${esc(n)}" data-on="0">Follow advice</button></div></div>`).join('')
-      : '<div class="empty">None. Press ✋ Keep all on an item (Items › Sell or keep, or the Library) and NullTools stops suggesting to sell it.</div>';
+      : '<div class="empty">None. Press ✋ Keep all on an item (Items › Keep or sell, or the Library) and NullTools stops suggesting to sell it.</div>';
     h += `<div class="mrow" style="margin-top:10px"><button type="button" class="ghost" data-greset>Reset my goals</button></div>`;
     return `<div class="cz">${h}</div>`;
   }
@@ -120,5 +122,7 @@
   // the ⋯ button that goes next to a suggestion
   const rxBtn = (r) => `<button type="button" class="rx" data-rx="${esc(r.key || self.NT.planner.recKey(r))}" data-rt="${esc(NT.textOf(r.title))}" aria-haspopup="menu" aria-label="More options for this suggestion" title="Ignore or change your goals">⋯</button>`;
 
-  Object.assign(C, { renderGoalsTab, rxBtn, showToast });
+  // Training › Programme: where gold buys the most training
+  const renderProgrammeTab = () => statHtml(goals());
+  Object.assign(C, { renderGoalsTab, renderProgrammeTab, rxBtn, showToast });
 })();

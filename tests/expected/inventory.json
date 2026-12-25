@@ -9,6 +9,7 @@
     "tradable": false,
     "equipped": true,
     "merchant": null,
+    "gear": null,
     "dropFrom": null
   },
   {
@@ -21,6 +22,7 @@
     "tradable": true,
     "equipped": false,
     "merchant": 58,
+    "gear": null,
     "dropFrom": "20|Orchard Wasp Swarm|Nullvald Outskirts|2"
   },
   {
@@ -33,6 +35,7 @@
     "tradable": true,
     "equipped": false,
     "merchant": 1200,
+    "gear": null,
     "dropFrom": null
   },
   {
@@ -45,6 +48,7 @@
     "tradable": false,
     "equipped": false,
     "merchant": null,
+    "gear": null,
     "dropFrom": null
   }
 ]

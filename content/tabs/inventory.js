@@ -42,7 +42,7 @@
       p.forms[a] = formOf(f);
     });
     const flash = [...d.querySelectorAll('.flash, .alert, .notice, [role=alert], .toast')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ');
-    if (sl) save('nt_pack', { used: +sl[1], slots: +sl[2], heal: NT.nextUp.HEAL.test(card.textContent), at: Date.now() });
+    if (sl) save('nt_pack', { used: +sl[1], slots: +sl[2], heal: NT.nextUp.packHeal(card), at: Date.now() });
     return { at: Date.now(), csrf: d.querySelector('input[name=_csrf]')?.value || '', used: sl ? +sl[1] : null, slots: sl ? +sl[2] : null,
              mode: (headTxt.match(/slots\s*(.*?)(?:·|$)/) || [])[1]?.trim() || '', rows, packed, flash, empty: /Empty\./.test(card?.textContent || '') };
   }
@@ -81,7 +81,7 @@
     if (/^\/inventory/.test(path) && !opt.stay) setTimeout(() => location.reload(), 600);
     return out;
   }
-  // sweets, tonics and the Dawnbreak Elixir can be pinned to the next happy jump (Items › Train Planner)
+  // sweets, tonics and the Dawnbreak Elixir can be pinned to the next happy jump (Training › Kits)
   const isBooster = (r) => /\+\s*[\d,]+\s*(focus|energy)\b/i.test(r.desc) || /tonic|dawnbreak elixir/i.test(r.name);
   function slotsFor(type, qty) { const per = PACK_PER_SLOT[type] || 25; return Math.ceil(qty / per); }
   /* saved loadouts: [{ name, items: [{ name, qty }] }] – by item name, so they survive the game renumbering rows.
@@ -113,6 +113,7 @@
     let h = '';
     if (out) h += `<div class="bnr out"><b>🧭 You're outside Nullvald${loc ? ` (${esc(loc)})` : ''}</b><span>Only your travel pack is with you. Storage below can't be used until you're back in the city.</span></div>`;
     else if (!inPack.length) h += `<div class="bnr warnp"><b>🎒 Your travel pack is empty</b><span>Outside Nullvald you only have what's packed. Pack before you leave town.</span></div>`;
+    else if (!inPack.some((p) => NT.nextUp.HEAL.test(p.name))) h += `<div class="bnr warnp"><b>❤ No health potions packed</b><span>Outside Nullvald you can only heal with what's packed. Pack a Healing Draught before you leave town.</span></div>`;
     h += `<h6>Travel pack <span class="sub">${C.bag.used ?? '?'} / ${C.bag.slots ?? '?'} slots${C.bag.mode ? ' · ' + esc(C.bag.mode) : ''}</span></h6><div class="mini big"><div style="width:${pct}%"></div></div>`;
     h += inPack.map((p) => `<div class="kv"><span${self.NT.itemTip.attr(p.name, p.id)}>${ic('item', p.name, FALLBACK.item)}${esc(p.text || p.name)}</span><span class="row-btns">${p.forms.unpack ? btn(p.id, 'unpack', 'Unpack', p.forms.unpack.max ? `data-max="${p.forms.unpack.max}"` : '') : ''}${p.forms.pin ? btn(p.id, 'pin', '📍 Keep packed', 'title="The game\'s pin: stays in your pack when you get back to Nullvald"') : ''}${p.forms.unpin ? btn(p.id, 'unpin', 'Unpin') : ''}</span></div>`).join('');
     const pinnedOut = C.bag.packed.filter((p) => p.pinnedOnly);
@@ -144,14 +145,16 @@
     const take = (r) => r.forms.pack ? `<label class="tk" title="Take it on the next Pack selected"><input type="checkbox" data-selt="${esc(r.id)}" ${sel(r) ? 'checked' : ''}> take</label>` : '';
     h += head('tools', `Tools <span class="sub">${tools.length}</span>`);
     if (!fold('tools')) h += tools.length ? tools.map((r) => `<div class="kv${st}"><span>${ic('item', r.name, r.icon || FALLBACK.item)}${esc(r.name)}${wTrk(r.name)}</span><span class="row-btns">${take(r)}${r.forms.pack ? btn(r.id, 'pack', 'Pack') : `<span class="sub">${esc(r.tags.join(' · '))}</span>`}</span></div>`).join('') : '<div class="empty">No tools.</div>';
+    // which tier an armour piece is, which school rank a weapon needs (ansjo 25 Dec 2026: "hard to see which is tier 1 or 2")
+    const tierTag = (n) => { const t = self.NT.gear?.tierOf(n); return t ? ` <span class="tier-tag" style="color:${t.colour}" title="${esc(t.tip)}">${esc(t.label)}</span>` : ''; };
     h += head('gear', `Weapons &amp; armour <span class="sub">${gear.length}</span>`);
-    if (!fold('gear')) h += gear.length ? gear.map((r) => `<div class="kv${st}"><span>${ic('item', r.name, r.icon || FALLBACK.item)}${esc(r.name)}${wTrk(r.name)}${r.equipped ? ' <span class="good sub">equipped</span>' : ''}</span><span class="row-btns">${take(r)}${r.forms.equip ? btn(r.id, 'equip', 'Equip') : ''}${r.forms.unequip ? btn(r.id, 'unequip', 'Unequip', 'data-confirm="1"') : ''}${r.forms.pack ? btn(r.id, 'pack', 'Pack') : ''}</span></div>`).join('') : '<div class="empty">No weapons or armour.</div>';
+    if (!fold('gear')) h += gear.length ? gear.map((r) => `<div class="kv${st}"><span>${ic('item', r.name, r.icon || FALLBACK.item)}${esc(r.name)}${tierTag(r.name)}${wTrk(r.name)}${r.equipped ? ' <span class="good sub">equipped</span>' : ''}</span><span class="row-btns">${take(r)}${r.forms.equip ? btn(r.id, 'equip', 'Equip') : ''}${r.forms.unequip ? btn(r.id, 'unequip', 'Unequip', 'data-confirm="1"') : ''}${r.forms.pack ? btn(r.id, 'pack', 'Pack') : ''}</span></div>`).join('') : '<div class="empty">No weapons or armour.</div>';
     const any = Object.values(bagSel).some((v) => v > 0);
     const free = C.bag.slots != null ? C.bag.slots - (C.bag.used || 0) : null;
     h += `<div class="bag-foot"><div class="row-btns">${btn('', 'packsel', `🎒 Pack selected (${selSlots} slot${selSlots === 1 ? '' : 's'})`, out || !any ? 'disabled' : '')}</div>
       ${any ? `<div class="lo-save"><input type="text" data-loname maxlength="30" placeholder="Name, e.g. Foraging" aria-label="Loadout name"><button data-bag="saveload">💾 Save as loadout</button></div>` : ''}
       ${free != null && selSlots > free ? `<div class="note warn">That needs ${selSlots} slots but only ${free} are free.</div>` : ''}</div>`;
-    return h + `<div class="row-btns" style="margin-top:8px"><button data-bag="refresh">↻ Refresh</button><span class="nfo"><button type="button" class="nfo-b" aria-label="How the travel pack works" aria-expanded="false">ⓘ</button><span class="nfo-pop">A slot holds 10 consumables, 25 other items or 1 weapon or armour piece; worn gear takes no slot. Back in Nullvald everything is unpacked except what you keep packed with 📍. 🍯 Jump marks items for your next happy jump (Items › Train Planner); it has nothing to do with the pack.</span></span><a class="lnk sub" href="${abs('inventory')}" style="margin-left:auto">Open Inventory ↗</a></div>`;
+    return h + `<div class="row-btns" style="margin-top:8px"><button data-bag="refresh">↻ Refresh</button><span class="nfo"><button type="button" class="nfo-b" aria-label="How the travel pack works" aria-expanded="false">ⓘ</button><span class="nfo-pop">A slot holds 10 consumables, 25 other items or 1 weapon or armour piece; worn gear takes no slot. Back in Nullvald everything is unpacked except what you keep packed with 📍. 🍯 Jump marks items for your next happy jump (Training › Kits); it has nothing to do with the pack.</span></span><a class="lnk sub" href="${abs('inventory')}" style="margin-left:auto">Open Inventory ↗</a></div>`;
   }
   function bagClick(t) {
     const act = t.dataset.bag, id = t.dataset.id;

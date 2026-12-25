@@ -55,5 +55,22 @@
     return true;
   });
 
-  Object.assign(C, { renderMarketTab });
+  /* Market › Prices (v0.61): the items you own whose price is moving, with real sales behind it. The full price list is the
+   * Library's Market prices page (⤢ Larger). */
+  function renderPricesTab() {
+    const pc = C.pc(), inv = pc.inv, P = pc.prices || {};
+    if (!Object.keys(P).length) return '<div class="empty">No prices yet. Open the Marketplace in the game, or press Scan market &amp; inventory in the Library.</div>';
+    const own = {}; for (const it of inv?.items || []) if (it.tradable !== false) own[it.id] = (own[it.id] || 0) + (it.qty || 1);
+    const rows = Object.entries(P).filter(([id, p]) => own[id] && p?.name).map(([id, p]) => ({ id, p, a: NT.assessMarket(p, pc) || {}, n: own[id] }))
+      .filter((r) => r.a.trend != null && (r.a.sold7 || 0) > 0);
+    const pct = (t) => `${t > 0 ? '+' : ''}${Math.round(t * 100)}%`;
+    const row = (r) => `<div class="sf-row"><span class="sf-l"><span>${ic('item', r.p.name) || ''}<b>${esc(r.p.name)}</b></span><small>you have ${fmtNum(r.n)} · ${fmtNum(r.a.sold7)} sold this week</small></span><span class="sf-r"><b class="${r.a.trend > 0 ? 'good' : 'bad'}">${pct(r.a.trend)}</b><small>${r.a.value != null ? G(r.a.value) + ' each' : ''}</small></span></div>`;
+    const up = rows.filter((r) => r.a.trend >= 0.1).sort((a, b) => b.a.trend - a.a.trend).slice(0, 6);
+    const down = rows.filter((r) => r.a.trend <= -0.1).sort((a, b) => a.a.trend - b.a.trend).slice(0, 6);
+    if (!up.length && !down.length) return '<div class="empty">No big price moves on what you own this week.</div>';
+    const info = '<b>Prices</b><p>What you own whose price moved 10% or more: the newest sales against the ones before them, over the last 14 days. Only items that really sold this week count.</p>';
+    return (up.length ? `<h6><span>Rising</span><span class="h6b">${self.NT.planner.infoHtml(info)}</span></h6>${up.map(row).join('')}` : '')
+      + (down.length ? `<h6><span>Dropping</span></h6>${down.map(row).join('')}` : '');
+  }
+  Object.assign(C, { renderMarketTab, renderPricesTab });
 })();

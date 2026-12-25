@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { load, plain } = require('./load');
-const FILES = ['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/bosses.js', 'shared/depths.js', 'shared/nextup.js', 'shared/planner.js', 'shared/playercontext.js'];
+const FILES = ['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/bosses.js', 'shared/depths.js', 'shared/nextup.js', 'shared/planner.js', 'shared/api.js', 'shared/playercontext.js'];
 const fresh = () => load(FILES);
 
 // a player standing on The Sunken Coast, with a horse (8 min on foot shown as 6 min 48s), whose gold is only in the snapshot
@@ -47,7 +47,8 @@ test('an item in the Bank or on keep-all gets no sell advice and is never a flip
   const S = fresh();
   const pc = S.NT.playerContext.build(STOCK());
   const sell = Object.fromEntries(pc.inv.items.map((it) => [it.name, S.NT.items.advise(it, pc).sell]));
-  assert.deepStrictEqual(plain(sell), { Fieldstone: 0, 'Rabbit Pelt': 0, 'Oak Log': 12 });
+  // Oak Log: 10 kept for gathering orders, 10 worth keeping for later Rank 3 weapons (0.60: issue #20), 2 to sell
+  assert.deepStrictEqual(plain(sell), { Fieldstone: 0, 'Rabbit Pelt': 0, 'Oak Log': 2 });
   assert.deepStrictEqual(plain(S.NT.findDeals(pc.prices, pc).map((d) => d.p.name)), ['Oak Log']);
 });
 
@@ -86,7 +87,7 @@ test('a key outside the key list leaves the Player context as it was; every key 
   const S = fresh(), PC = S.NT.playerContext;
   const record = { ...RECORD(), ...STOCK(), nt_ui: { look: 'dark' }, nt_missions: { a: 1 }, nt_icons: {}, nt_lastsync: 1 };
   const base = plain(PC.build(record));
-  for (const k of ['nt_ui', 'nt_missions', 'nt_icons', 'nt_lastsync', 'nt_home']) {
+  for (const k of ['nt_ui', 'nt_missions', 'nt_icons', 'nt_lastsync']) {
     assert.ok(!PC.KEYS.includes(k), k);
     assert.deepStrictEqual(plain(PC.build({ ...record, [k]: { changed: true } })), base, k);
   }
@@ -97,7 +98,9 @@ test('a key outside the key list leaves the Player context as it was; every key 
     nt_snap: { level: 21, bars: {} }, nt_fights: { 1: { id: 1, monster: 'Owlbear', won: true } }, nt_monsters: {}, nt_gold: { g: 9 },
     nt_skills: { skills: { Mining: { level: 3 } } }, nt_guild: { at: 1 }, nt_train: { prog: 1.25 }, nt_cal: { base: 2 },
     nt_goals: { prio: ['gold'] }, nt_travel: { f: 0.5 }, nt_here: { node: 'wildwood' }, nt_bankgold: { g: 500, at: 1796479200000 },
-    nt_bosslog: { wakes: {} }, nt_depths: { at: 1 }, nt_pack: { used: 1, slots: 5 }, nt_jumprun: { steps: [], i: 0 },
+    nt_bosslog: { wakes: {} }, nt_depths: { at: 1 }, nt_home: { name: 'Townhouse' }, nt_pack: { used: 1, slots: 5 }, nt_jumprun: { steps: [], i: 0 },
+    nt_api: { 'training||': { at: 1, data: { days: [{ date: '2026-12-24', sessions: 50, focus_spent: 100 }] } } },
+    nt_stables: { riding: { kind: 'regular', tier: 1 }, owned: { regular: 1 } }, nt_trips: [{ from: 'city', to: 'wildwood', at: 1 }], nt_arms: { stats: {}, weapon: null, pieces: [] }, nt_terr: { held: { Gravemoor: 1 } },
   };
   assert.deepStrictEqual([...PC.KEYS].sort(), Object.keys(changed).sort());
   for (const k of PC.KEYS) assert.notDeepStrictEqual(plain(PC.build({ ...record, [k]: changed[k] })), base, k);
@@ -164,4 +167,15 @@ test('a kept Player context is reused until a key in the key list changes', () =
   assert.notStrictEqual(second, first);
   assert.deepStrictEqual(plain(second.keepAll), ['Fieldstone']);
   assert.strictEqual(kept.get(), second);
+});
+
+test('focus per session: the Player API first, then the Training Hall estimate, else 2.5 (25 Dec 2026)', () => {
+  const S = fresh(), PC = S.NT.playerContext, NT = S.NT;
+  assert.deepStrictEqual(plain(PC.build(RECORD()).fps), { per: 2.5, src: null });
+  const api = { 'training||': { at: 1, data: { days: [{ date: '2026-12-23', sessions: 40, focus_spent: 90 }, { date: '2026-12-24', sessions: 40, focus_spent: 90 }] } } };
+  assert.deepStrictEqual(plain(PC.build({ ...RECORD(), nt_api: api }).fps), { per: 2.25, src: 'api' });
+  // the game's own estimate for 1…150 sessions at 1,500 focus, a session using 2 focus
+  const m = [0]; for (let k = 0; k < 150; k++) m.push(m[k] + 40 * NT.focusMult(1500 - 2 * k));
+  const hall = PC.build({ ...RECORD(), nt_train: { prog: 1, focus: 1500, estM: m } }).fps;
+  assert.equal(hall.src, 'hall'); assert.equal(hall.per, 2);
 });

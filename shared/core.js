@@ -7,6 +7,7 @@
   const DEFAULT_CFG = {
     mods: { meters: true, hunt: true, focus: true, loot: true, deeds: true, missions: true, items: true, planner: true, bag: true, compare: true, pets: true, boss: true },
     keepBoosters: true,         // tier list: keep every ingredient of sweets/ales/tonics (save them for a training burst)
+    tolCost: true,              // Train Planner kits: count tolerance at the Temple's cleanse price
     priceCap: 3, priceOutlier: 10,    // all of today's missions ready to hand in
     showWindow: true,           // in-page toolkit window
     // background
@@ -216,10 +217,21 @@
         equipped: /\bEquipped\b/.test(body.split(/<div class="item-actions/)[0]),
         merchant,
         // "20% drop from the Orchard Wasp Swarm in Nullvald Outskirts (Lv 2)"
+        // the gear line: "Greatsword rank 1" (weapons), "Head · Light" (armour) – what keep/sell counts as your next step
+        gear: gearLine(stripTags(body.split(/<div class="item-actions/)[0])),
         dropFrom: ((stripTags(body.split(/<div class="item-actions/)[0]).match(/([\d.]+)% drop from (?:the |an? )?(.+?) in ([^(]+?) \(Lv (\d+)\)/) || []).slice(1).join('|')) || null,
       });
     }
     return items;
+  }
+
+  const WEAPON_TYPES = 'Greatsword|Maul|Polearm|Bow|Sword (?:&amp;|&) Shield|Twin Axes|Dagger|Unarmed';
+  function gearLine(text) {
+    const t = String(text || '');
+    let m = t.match(new RegExp('\\b(' + WEAPON_TYPES + ') rank (\\d+)'));
+    if (m) return { type: m[1].replace('&amp;', '&'), rank: +m[2] };
+    m = t.match(/·\s*(Light|Medium|Heavy)\s*·/);
+    return m ? { weight: m[1].toLowerCase() } : null;
   }
 
   /* Shop value: until 9 Dec 2026 the Marketplace showed "Shop value 90g"; since then it shows "Merchants pay 18g"
@@ -512,9 +524,67 @@
     // (the average of the four stats, in case a player's bonuses differ per stat)
     const mults = [...html.matchAll(/data-train-mult="([\d.]+)"/g)].map((x) => +x[1]).filter((x) => x > 0);
     if (one > 0) out.gain = one * (mults.length ? mults.reduce((a, b) => a + b, 0) / mults.length : 1);
+    // the game's estimate for 1, 2, 3 … sessions (est.m, cumulative): how fast its gains fall tells how much focus a
+    // session uses (focusPerSession below). Kept short: 200 sessions is plenty.
+    try { const E = JSON.parse(est); if (Array.isArray(E?.m) && E.m.length > 3) out.estM = E.m.slice(0, 201).map((x) => Math.round(+x * 1e4) / 1e4); } catch (e) { /* no estimate */ }
+    // battle stats ("In battle 688 +37%": trained plus weapon, armour, school and Boons) – what fights use (wiki/battles)
+    out.battle = {};
+    for (const st of ['Strength', 'Defense', 'Accuracy', 'Evasion']) {
+      const r = new RegExp('<h3>\\s*' + st + '\\s*</h3>[\\s\\S]{0,600}?In battle\\s*<b>\\s*([\\d,]+)');
+      if ((m = html.match(r))) out.battle[st] = num(m[1]);
+    }
+    if (!Object.keys(out.battle).length) delete out.battle;
+    // your martial school: name, rank, active or not, and its strengths at your rank (NT.fight reads the abilities)
+    const ms = (html.match(/<section class="card my-school">([\s\S]*?)<\/section>/) || [])[1];
+    if (ms) {
+      const strong = (ms.match(/<h3[^>]*>\s*Strengths\s*<\/h3>\s*<ul[^>]*>([\s\S]*?)<\/ul>/) || [])[1] || '';
+      out.school = {
+        name: decode(stripTags((ms.match(/<h2>([\s\S]*?)<(?:a|\/h2)/) || [])[1] || '')).trim(),
+        rank: +((stripTags(ms).match(/Rank\s+(\d+)/) || [])[1] || 0) || null,
+        active: /Active with/i.test(ms),
+        traits: [...strong.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((x) => decode(stripTags(x[1].replace(/<span class="muted[^"]*">[\s\S]*?<\/span>/g, ''))).replace(/\s+/g, ' ').trim()).filter(Boolean),
+      };
+    }
+    // mastery echoes: a smaller version of a mastered school's signature ability, in every fight (li without echo-off)
+    const ec = (html.match(/<section class="card mastery-echoes">([\s\S]*?)<\/section>/) || [])[1];
+    if (ec) {
+      out.echoes = [...ec.matchAll(/<li([^>]*)>([\s\S]*?)<\/li>/g)].filter((x) => !/echo-off/.test(x[1])).map((x) => ({
+        school: decode(stripTags((x[2].match(/<b>([\s\S]*?)<\/b>/) || [])[1] || '')),
+        text: decode(stripTags((x[2].match(/<span class="small">([\s\S]*?)<\/span>/) || [])[1] || '')),
+      })).filter((e) => e.school && e.text);
+    }
     out.total = Object.values(out.stats).reduce((a, b) => a + b, 0) || null;
     if ((m = html.match(/data-bar="focus"[^>]*data-cur="(\d+)"/))) out.focus = +m[1];
     return out.prog ? out : null;
+  }
+  /* Focus one training session uses (the wiki only says 2–3), 25 Dec 2026, ansjo: from the Player API when you have it,
+   * else from the Training Hall's own estimate, else 2.5. Returns { per, src: 'api' | 'hall' | null }.
+   *  api:  days of the "training" section: focus spent ÷ sessions (at least 40 sessions)
+   *  hall: est.m[n] is the game's expected gain for n sessions at your focus; session n gains base × focusMult(F0 − d(n−1)),
+   *        so each session's share against the first one gives d. Sessions near 0 focus and tiny gains are left out. */
+  function focusPerSession(train, apiCache) {
+    for (const [k, hit] of Object.entries(apiCache || {})) {
+      if (!k.startsWith('training|') || !NT.api) continue;
+      const sum = NT.api.sumDays(NT.api.daysOf(hit?.data));
+      const fk = Object.keys(sum).find((p) => /focus/i.test(p) && !/gain|stat/i.test(p)), sk = Object.keys(sum).find((p) => /session/i.test(p) && !/focus|energy/i.test(p));
+      if (fk && sk && sum[sk] >= 40 && sum[fk] > 0) { const per = sum[fk] / sum[sk]; if (per >= 1 && per <= 5) return { per: Math.round(per * 100) / 100, src: 'api' }; }
+    }
+    const m = train?.estM, F0 = train?.focus;
+    if (Array.isArray(m) && m.length > 6 && F0 > 30) {
+      // fit d (and whether a session counts its focus before or after paying it) to the gains' shape, scale left free
+      const g = []; for (let k = 1; k < m.length; k++) { const x = m[k] - m[k - 1]; if (!(x > 0)) break; g.push(x); }
+      let best = null;
+      if (g.length >= 6 && g[0] >= 3) for (let o = 0; o <= 1; o++) for (let d = 1; d <= 5.0001; d += 0.01) {
+        let n = 0, gp = 0, pp = 0; const p = [];
+        for (let k = 0; k < g.length; k++) { const F = F0 - d * (k + o); if (F < 20) break; p.push(focusMult(F)); n++; }
+        if (n < 6) continue;
+        for (let k = 0; k < n; k++) { gp += g[k] * p[k]; pp += p[k] * p[k]; }
+        const c = gp / pp; let err = 0; for (let k = 0; k < n; k++) err += (g[k] - c * p[k]) ** 2;
+        err /= n; if (!best || err < best.err - 1e-12) best = { err, d, o };
+      }
+      if (best) return { per: Math.round(best.d * 100) / 100, src: 'hall', after: !!best.o };
+    }
+    return { per: 2.5, src: null };
   }
   /* What focus does to a session's gain. This curve gives every value in the wiki's table (0 to 3,000 focus) and the
    * Training Hall's own ×1.80 at 395 focus (checked 24 Dec 2026). */
@@ -837,13 +907,13 @@
     cfg: 'nt_cfg', snap: 'nt_snap', ui: 'nt_ui', fights: 'nt_fights', mons: 'nt_monsters',
     missions: 'nt_missions', icons: 'nt_icons', lastSync: 'nt_lastsync',
     prices: 'nt_prices', inventory: 'nt_inventory', fullImport: 'nt_fullimport', syncStatus: 'nt_syncstatus',
-    marketAt: 'nt_market_at', guild: 'nt_guild', shops: 'nt_shops', skills: 'nt_skills', gold: 'nt_gold', tracked: 'nt_tracked', train: 'nt_train', cal: 'nt_cal', boons: 'nt_boons', goals: 'nt_goals', home: 'nt_home', keepAll: 'nt_keepall',
+    marketAt: 'nt_market_at', guild: 'nt_guild', shops: 'nt_shops', skills: 'nt_skills', gold: 'nt_gold', tracked: 'nt_tracked', train: 'nt_train', cal: 'nt_cal', boons: 'nt_boons', goals: 'nt_goals', home: 'nt_home', keepAll: 'nt_keepall', seen: 'nt_seen',
   };
 
   g.NT = {
     ORIGIN, DEFAULT_CFG, KEYS,
     mergeCfg, parseSnapshot, projectBar, nextQuarterHour,
-    exactGold, askPrice, barPerDay, SHOP_PAGES, parseShop, parseTraining, focusMult, calFromTraining, calBase, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, viewReadCandidates, viewBackedOff, mergeMarketView, VERDICTS, parseGold, shopOf, parseGuild, parseFightLog, repairFight, repairFights, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice, undercutFor,
+    exactGold, askPrice, barPerDay, SHOP_PAGES, parseShop, parseTraining, focusMult, focusPerSession, calFromTraining, calBase, parseBoons, sellNow, sellPlan, sellUnit, parseGathering, parseGoldOnHand, THEME: { PAL, THEMES, FONTS, FONT_LABEL, ACCENTS, LIGHT, LOOK_DEFAULT, themed, themeVars, applyLookToDocument }, assessMarket, dealFor, findDeals, viewReadCandidates, viewBackedOff, mergeMarketView, VERDICTS, parseGold, shopOf, parseGuild, parseFightLog, repairFight, repairFights, parseInventory, parseMarketList, parseMarketView, taxRate, marketValue, merchantPrice, undercutFor,
     fmtDur, clock, esc, fmtNum, fmtGold, abs, slug, num, decode, stripTags, textOf, now,
   };
 })(typeof self !== 'undefined' ? self : this);

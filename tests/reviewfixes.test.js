@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { load, NOW, ROOT, PC_FILES } = require('./load');
-const S = load([...PC_FILES, 'shared/goals.js']);
+const S = load([...PC_FILES, 'shared/home.js', 'shared/goals.js']);
 const NT = S.NT, P = NT.planner, B = S.NT_BESTIARY;
 const near = (a, b, tol = 0.02) => assert.ok(Math.abs(a - b) <= tol * Math.abs(b), `${a} is not about ${b}`);
 const fight = (monster, won, gold, drop, i) => ({ monster, won, gold: won ? gold : 0, xp: won ? 1 : 0, ts: NOW - (i + 1) * 60e3, items: won && drop ? [{ name: drop, n: 1 }] : [] });

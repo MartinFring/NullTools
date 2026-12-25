@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { load } = require('./load');
-const S = load(['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/planner.js', 'shared/goals.js']);
+const S = load(['shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/planner.js', 'shared/home.js', 'shared/goals.js']);
 const G = S.NT.goals;
 
 test('XP to the next level uses the bar when it is known', () => {

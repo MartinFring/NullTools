@@ -73,10 +73,12 @@
   // "6 min 48s" → 6.8, null without a time
   const minutesIn = (text) => { const m = String(text || '').match(/(\d+)\s*min(?:\s*(\d+)\s*s)?/i); return m ? +m[1] + (+m[2] || 0) / 60 : null; };
   // shown: { node: minutes on the map } read while in the city -> factor (null if nothing usable)
-  function travelFactor(shown) {
+  // guild land in a ground makes journeys there 5% shorter per territory (NT.terr); take it out to get your own speed
+  const cutOf = (terr, name) => (g.NT?.terr && terr ? g.NT.terr.journeyCut(terr, name) : 0);
+  function travelFactor(shown, terr) {
     let walk = 0, real = 0;
     for (const [name, node] of Object.entries(NODE)) {
-      const w = TRAVEL_MIN[name], s = shown?.[node];
+      const w = TRAVEL_MIN[name], s = shown?.[node] / (1 - cutOf(terr, name));
       if (w >= 8 && s > 0 && s <= w) { walk += w; real += s; }
     }
     return walk ? Math.round((real / walk) * 1000) / 1000 : null;
@@ -87,21 +89,21 @@
     return f > 0.2 && f <= 1 ? f : wf > 0 ? 1 - 0.02 * Math.min(10, wf) : 1;
   }
   // by: a Player context (its travelSpeed) or a speed (1 = on foot)
-  const speedBy = (by) => (typeof by === 'number' ? by : by.travelSpeed);
-  const travelMin = (region, by) => { const w = TRAVEL_MIN[region], sp = speedBy(by); return w ? Math.max(1, Math.round(w * sp)) : w; };
+  const speedBy = (by, region) => (typeof by === 'number' ? by : by.travelSpeed * (1 - cutOf(by.terr, region)));
+  const travelMin = (region, by) => { const w = TRAVEL_MIN[region], sp = speedBy(by, region); return w ? Math.max(1, Math.round(w * sp)) : w; };
   const travelSpeed = (by) => speedBy(by);
   // "6 min 48s" like the game, or "8 min" on foot
   function travelLabel(region, by) {
     const w = TRAVEL_MIN[region]; if (!w) return '';
-    const sp = speedBy(by), s = Math.round(w * sp * 60), m = Math.floor(s / 60), r = s % 60;
+    const sp = speedBy(by, region), s = Math.round(w * sp * 60), m = Math.floor(s / 60), r = s % 60;
     return r && sp < 1 ? `${m} min ${r}s` : `${Math.round(s / 60)} min`;
   }
   // "Return to Nullvald · 6 min 48s" on a hunting ground: the real time back to the city -> factor
-  function factorFromReturn(text, node) {
+  function factorFromReturn(text, node, terr) {
     const name = Object.keys(NODE).find((k) => NODE[k] === node), w = TRAVEL_MIN[name];
     const m = String(text || '').match(/Return to Nullvald\D{0,6}?(\d+)\s*min(?:\s*(\d+)\s*s)?/i);
     if (!m || !w) return null;
-    const f = (+m[1] + (+m[2] || 0) / 60) / w;
+    const f = (+m[1] + (+m[2] || 0) / 60) / (1 - cutOf(terr, name)) / w;
     return f > 0.2 && f <= 1.02 ? Math.round(Math.min(1, f) * 1000) / 1000 : null;
   }
   g.NT_BESTIARY = { REGIONS, TRAVEL_MIN, minutesIn, travelFactor, speedOf, travelMin, travelSpeed, travelLabel, factorFromReturn, NODE, MONSTERS, GATHER, regionByName, findMonster, findMaterial, norm };

@@ -101,6 +101,7 @@ document.addEventListener('click', (e) => {
   if (view !== 'materials') return;
   if (!e.target.closest('details.pop')) { popOpen = null; document.querySelectorAll('details.pop[open]').forEach((d) => d.removeAttribute('open')); }
   if (e.target.closest('[data-ownp]')) { $('#own').checked = !$('#own').checked; render(); return; }
+  const ic = e.target.closest('[data-icat]'); if (ic) { iCat = ic.dataset.icat; try { localStorage.setItem('nt_icat', iCat); } catch (er) {} render(); return; }
   const f = e.target.closest('[data-tfold]'); if (f) { const t = f.dataset.tfold; tFold.has(t) ? tFold.delete(t) : tFold.add(t); try { localStorage.setItem('nt_tfold', JSON.stringify([...tFold])); } catch (er) {} render(); return; }
   if (e.target.closest('[data-iclose]')) { selItem = null; render(); return; }
   const r = e.target.closest('[data-isel]'); if (r) { selItem = selItem === r.dataset.isel ? null : r.dataset.isel; render(); document.querySelector(`[data-isel="${CSS.escape(selItem || r.dataset.isel)}"]`)?.focus({ preventScroll: true }); return; }
@@ -136,13 +137,14 @@ function stageChips() {
 }
 const stagePill = (st) => `<span class="stg" style="color:${st.color};border-color:${st.color}" title="${esc(st.desc)}${st.level ? ` (needs level ${st.level} sources)` : ''}">${esc(st.label)}</span>`;
 const goldNow = () => pc.funds;   // carried + Bank: the game pays from both
-function haveMap() { const h = {}; for (const it of data[KEYS.inventory]?.items || []) h[it.name] = (h[it.name] || 0) + it.qty; return h; }
+const haveMap = () => NT.items.haveOf(data[KEYS.inventory]?.items);   // event copies count as the usual item
 // what a material is worth to you if sold (best of market after tax and merchants)
 const sellValueFn = () => pc.valueOf;   // merchants, buy orders, or a market price backed by real trades
 const priceByName = () => pc.priceBy;
 
 /* ---------- materials view (v0.42: one line per item, details on the side) ---------- */
 let selItem = null, popOpen = null;
+let iCat = (() => { try { const c = localStorage.getItem('nt_icat'); return NT.items.CATEGORIES.some((x) => x[0] === c) ? c : 'all'; } catch (e) { return 'all'; } })();
 const tFold = new Set((() => { try { return JSON.parse(localStorage.getItem('nt_tfold') || '[]'); } catch (e) { return []; } })());
 let matRows = [];
 function renderMaterials() {
@@ -151,17 +153,19 @@ function renderMaterials() {
   const tax = taxRate(pc);
   const q = $('#q').value.trim().toLowerCase();
   const onlyOwn = $('#own').checked;
-  const items = NT.items.allItems(inv, pc).map((x) => {
+  // wide: consumables and special items too (0.60). Only materials and loot (core) get keep/sell advice.
+  const items = NT.items.allItems(inv, pc, { wide: true }).map((x) => {
     const p = prices[x.name];
     const mv = NT.marketValue(p, pc);
-    return { ...x, p, net: mv != null ? Math.floor(mv * (1 - tax)) : null, mer: merchantPrice(p, x.inv), adv: x.inv ? NT.items.advise(x.inv, pc) : null };
+    return { ...x, p, net: mv != null ? Math.floor(mv * (1 - tax)) : null, mer: merchantPrice(p, x.inv), adv: x.inv && x.core ? NT.items.advise(x.inv, pc) : null };
   });
+  const seen = data[KEYS.seen] || {};
 
   let sellCount = 0, sellBest = 0, kinds = 0, keepKinds = 0, listKinds = 0;
   for (const x of items) {
     if (!x.adv) continue;
     if (x.adv.sell && x.inv.tradable !== false) { kinds++; sellCount += x.adv.sell; const pl = NT.sellPlan(x.p, x.inv, pc, x.adv.sell); x.plan = pl; sellBest += pl.total; if (pl.listQty) listKinds++; }
-    else if (x.adv.keep) keepKinds++;
+    else if (x.adv.keep || x.adv.worth) keepKinds++;
   }
   $('#sum').className = 'sum slim';
   $('#sum').innerHTML = inv?.items?.length
@@ -172,7 +176,9 @@ function renderMaterials() {
   const tierLbl = allT ? 'All' : [...tierOn].join(', ') || 'none';
   const stLbl = allS ? 'All' : NT.items.STAGES.filter((s) => stageOn.has(s[0])).map((s) => s[1]).join(', ');
   const pop = (k, label, body) => `<details class="pop" data-pop="${k}" ${popOpen === k ? 'open' : ''}><summary class="pill${(k === 'tier' && !allT) || (k === 'stage' && !allS) ? ' on' : ''}">${label} ▾</summary><div class="popb">${body}</div></details>`;
-  $('#stages').innerHTML = '';
+  // the category bar (All items / Materials / Consumables / Loot / Special Items)
+  const cnt = { all: items.length }; for (const x of items) cnt[x.cat] = (cnt[x.cat] || 0) + 1;
+  $('#stages').innerHTML = `<div class="icats" role="tablist" aria-label="Item category">${NT.items.CATEGORIES.map(([k, l]) => `<button type="button" role="tab" data-icat="${k}" aria-selected="${iCat === k}" class="${iCat === k ? 'on' : ''}">${esc(l)}<span class="n">${fmtNum(cnt[k] || 0)}</span></button>`).join('')}</div>`;
   $('#filters').innerHTML = `<button class="pill${onlyOwn ? ' on' : ''}" data-ownp aria-pressed="${onlyOwn}">I own it</button>`
     + pop('tier', `Tier: ${esc(tierLbl)}`, NT.items.TIERS.map(([t, l, , c]) => `<label><input type="checkbox" data-tier="${t}" ${tierOn.has(t) ? 'checked' : ''}><span class="tl" style="background:${c}">${t}</span>${esc(l)}</label>`).join(''))
     + pop('stage', `Stage: ${esc(stLbl)}`, NT.items.STAGES.map(([k, l, , d, c]) => `<label title="${esc(d)}"><input type="checkbox" data-stage="${k}" ${stageOn.has(k) ? 'checked' : ''}><span class="stg" style="color:${c};border-color:${c}">${esc(l)}</span></label>`).join(''))
@@ -181,12 +187,14 @@ function renderMaterials() {
   const val = (x) => (x.p || x.mer != null) ? NT.sellNow(x.p, x.inv, pc) : 0;
   const srt = sortBy.materials;
   let h = '', rows = [];
-  for (const [tier, label, desc, color] of NT.items.TIERS) {
-    if (!tierOn.has(tier)) continue;
-    let list = items.filter((x) => x.tier === tier && stageOn.has(matStage(x).key));
+  // materials and loot sit under their tiers; consumables and special items (no advice) under groups of their own
+  const inCat = (x) => iCat === 'all' || x.cat === iCat;
+  for (const [tier, label, desc, color, grp] of [...NT.items.TIERS, ...XGROUPS]) {
+    if (!grp && !tierOn.has(tier)) continue;
+    let list = items.filter((x) => inCat(x) && (grp ? !x.core && x.cat === grp : x.core && x.tier === tier && stageOn.has(matStage(x).key)));
     if (onlyOwn) list = list.filter((x) => x.inv);
     if (trackedOnly) list = list.filter((x) => tn[x.name]);
-    if (q) list = list.filter((x) => (x.name + ' ' + x.src.text + ' ' + x.uses.map((u) => u.use + ' ' + (u.effect || '')).join(' ')).toLowerCase().includes(q));
+    if (q) list = list.filter((x) => (x.name + ' ' + x.src.text + ' ' + (NT.items.EFFECTS[NT.items.baseName(x.name)] || '') + ' ' + x.uses.map((u) => u.use + ' ' + (u.effect || '')).join(' ')).toLowerCase().includes(q));
     if (!list.length) continue;
     list.sort(srt === 'value' ? (a, b) => val(b) - val(a) : srt === 'cheap' ? (a, b) => (val(a) || Infinity) - (val(b) || Infinity)
       : srt === 'stage' ? (a, b) => (a.src.level ?? 999) - (b.src.level ?? 999) || a.name.localeCompare(b.name)
@@ -195,7 +203,7 @@ function renderMaterials() {
     const folded = tFold.has(tier) && !q;
     h += `<button type="button" class="tierh" data-tfold="${tier}" aria-expanded="${!folded}"><span class="tl" style="background:${color}">${tier}</span><b>${esc(label)}</b><span class="td">${esc(desc)}</span><span class="tn">${list.length}</span><span class="fold">${folded ? '▸' : '▾'}</span></button>`;
     if (folded) continue;
-    for (const x of list) { rows.push(x); h += materialRow(x, val(x), tn[x.name]); }
+    for (const x of list) { rows.push(x); h += materialRow(x, val(x), tn[x.name], NT.items.isNew(seen[x.name])); }
   }
   matRows = rows;
   if (selItem && !rows.some((x) => x.name === selItem)) selItem = null;
@@ -206,25 +214,42 @@ function renderMaterials() {
 function adviceTags(x) {
   const a = x.adv; if (!a) return '';
   if (a.mine) return `<span class="pill2 keep mine" title="You chose to keep all of these">✋ Keep all</span>`;
-  return `${a.sell ? `<span class="pill2 sell">Sell ${fmtNum(a.sell)}</span>` : ''}${a.keep ? `<span class="pill2 keep">${a.all ? 'Keep all' : 'Keep ' + fmtNum(a.keep)}</span>` : ''}`;
+  return `${a.sell ? `<span class="pill2 sell">Sell ${fmtNum(a.sell)}</span>` : ''}${a.keep ? `<span class="pill2 keep">${a.all ? 'Keep all' : 'Keep ' + fmtNum(a.keep)}</span>` : ''}${a.worth ? `<span class="pill2 keep later" title="${esc(a.why.find((w) => /^Worth keeping/.test(w)) || 'Used later')}">Worth keeping ${fmtNum(a.worth)}</span>` : ''}`;
+}
+// the small line under a consumable or special item: what it does, else its kind
+function subOf(x) {
+  const b = NT.items.baseName(x.name), r = x.core ? null : pc.recipes.find((y) => y.name === b);
+  return NT.items.EFFECTS[b] || r?.effect || NT.items.MEALS.find((m) => m[0] === b)?.[1] || ({ consumables: 'Consumable', special: 'Special item', other: x.inv?.category || '' }[x.cat] || '');
+}
+// detail panel for a consumable or special item: what it does, what it's made from, bound or not
+function useInfo(x) {
+  const b = NT.items.baseName(x.name), r = pc.recipes.find((y) => y.name === b);
+  const lines = [b !== x.name ? `Works like ${b} (event item)` : '', isBound(x) ? 'Bound to you – it can’t be sold' : ''].filter(Boolean);
+  return `${lines.length ? `<div class="advb dim"><small>${esc(lines.join(' · '))}</small></div>` : ''}${r ? `<h5>Shop</h5><div class="kv"><span>${r.shopName ? `<a href="#" data-open="${esc(r.path + (r.id ? '#nt-item-' + r.id : ''))}">${esc(r.shopName)}</a>` : 'Shop'}</span><b>${esc(r.price || '')}</b></div>${r.needs?.length ? `<div class="kv"><span>Made from</span><b>${esc(r.needs.map((n) => `${n.qty}× ${n.name}`).join(', '))}</b></div>` : ''}` : ''}`;
 }
 const ROUTE = { merchants: 'merchants', market: 'Marketplace', order: 'buy order', mixed: 'mixed' };
 function worthCell(x, each) {
   if (x.plan && x.plan.total) return `${NT.fmtGold(x.plan.total)}<small>${x.plan.listQty ? 'Marketplace' : x.plan.orderQty ? 'buy order' : 'merchants'}</small>`;
   return each ? `${NT.fmtGold(each)}<small>each</small>` : '–';
 }
-function materialRow(x, each, tq) {
-  const ms = matStage(x); const ic = iconUrl(x.name);
+// groups after the tiers for what gets no keep/sell advice: [key, label, description, colour, category]
+const XGROUPS = [['U', 'Consumables', 'Boosters, healing and meals. Use them or sell them – no keep/sell advice here', '#c99be0', 'consumables'],
+  ['E', 'Special items', 'Event and supporter items. Bound ones can’t be sold', '#e3b65c', 'special'],
+  ['…', 'Other', 'NullTools doesn’t know what kind of item this is yet', '#9c8b6c', 'other']];
+const fallbackIcon = (x) => (x.cat === 'consumables' ? '🧪' : x.cat === 'special' ? '✨' : x.src.type === 'loot' ? '💀' : '⛏');
+const isBound = (x) => x.inv?.tradable === false;
+function materialRow(x, each, tq, isNew) {
+  const ms = matStage(x); const ic = iconUrl(x.name, x.inv?.icon);
   return `<button type="button" class="irow${x.inv ? ' own' : ''}${selItem === x.name ? ' sel' : ''}" data-isel="${esc(x.name)}" role="listitem" aria-pressed="${selItem === x.name}">
-    <span class="ico">${ic ? img(ic, '') : (x.src.type === 'loot' ? '💀' : '⛏')}</span>
-    <span class="nm"><b>${esc(x.name)}${tq ? ' <span class="trk-d" title="On your tracking list">🎯</span>' : ''}</b><small>${esc(x.src.text || '')}</small></span>
+    <span class="ico">${ic ? img(ic, '') : fallbackIcon(x)}</span>
+    <span class="nm"><b>${esc(x.name)}${isNew ? ' <span class="newt" title="First seen in your inventory in the last 7 days">New</span>' : ''}${tq ? ' <span class="trk-d" title="On your tracking list">🎯</span>' : ''}</b><small>${esc(x.src.text || subOf(x))}</small></span>
     <span>${ms.label ? stagePill(ms) : ''}</span>
     <span class="q${x.inv ? '' : ' no'}">${x.inv ? fmtNum(x.inv.qty) : '–'}</span>
     <span class="adv2">${adviceTags(x)}</span>
-    <span class="v">${worthCell(x, each)}</span></button>`;
+    <span class="v">${isBound(x) ? '<small>bound</small>' : worthCell(x, each)}</span></button>`;
 }
 function materialDetail(x, tq) {
-  const ms = matStage(x); const link = itemLink(x.name, x.inv); const ic = iconUrl(x.name); const sl = srcLink(x.src); const a = x.adv;
+  const ms = matStage(x); const link = itemLink(x.name, x.inv); const ic = iconUrl(x.name, x.inv?.icon); const sl = srcLink(x.src); const a = x.adv;
   const seen = new Set(); const uses = [];
   for (const u of x.uses) { if (seen.has(u.use)) continue; seen.add(u.use); uses.push(u); }
   const makes = uses.map((u) => {
@@ -236,10 +261,10 @@ function materialDetail(x, tq) {
   const pa = x.p ? NT.assessMarket(x.p, pc) : null;
   const plan = x.plan;
   return `<button type="button" class="idet-x" data-iclose aria-label="Close">×</button>
-    <div class="dh"><a class="ico big" href="#" data-open="${esc(link)}"${NT.itemTip.attr(x.name, x.inv?.id)}>${ic ? img(ic, x.name) : (x.src.type === 'loot' ? '💀' : '⛏')}</a>
-      <div><h2>${esc(x.name)}</h2><div class="dsrc">${sl ? `<a href="#" data-open="${sl}">${esc(x.src.text || '')}</a>` : esc(x.src.text || '')}${ms.label ? ' · ' + stagePill(ms) : ''}</div></div></div>
+    <div class="dh"><a class="ico big" href="#" data-open="${esc(link)}"${NT.itemTip.attr(x.name, x.inv?.id)}>${ic ? img(ic, x.name) : fallbackIcon(x)}</a>
+      <div><h2>${esc(x.name)}</h2><div class="dsrc">${sl ? `<a href="#" data-open="${sl}">${esc(x.src.text || '')}</a>` : esc(x.src.text || subOf(x))}${ms.label ? ' · ' + stagePill(ms) : ''}</div></div></div>
     ${a ? `<div class="advb"><div class="l1">${adviceTags(x)}</div>${a.why.length && !a.mine ? `<small>${esc(a.why.join('; '))}</small>` : ''}${plan && plan.why?.length ? `<small>${esc(plan.why.join('; '))}</small>` : ''}${keepAllCtl(x)}</div>`
-      : `<div class="advb dim"><small>${esc(NT.items.TIERS.find((t) => t[0] === x.tier)?.[2] || '')}</small></div>`}
+      : x.core ? `<div class="advb dim"><small>${esc(NT.items.TIERS.find((t) => t[0] === x.tier)?.[2] || '')}</small></div>` : useInfo(x)}
     ${x.inv || tq ? `<h5>You have</h5>${x.inv ? `<div class="kv"><span>In your inventory</span><b>${fmtNum(x.inv.qty)}</b></div>` : ''}${tq ? `<div class="kv"><span>🎯 Tracked recipes need</span><b>${fmtNum(tq)}${(x.inv?.qty || 0) >= tq ? ' ✓' : ''}</b></div>` : ''}` : ''}
     ${makes || mission ? `<h5>${makes ? 'Makes' : 'Used for'}</h5><div class="dmks">${makes}${mission}</div>` : ''}
     ${x.mer != null || pa ? `<h5>Price</h5>${x.mer != null ? `<div class="kv"><span>Merchants</span><b>${NT.fmtGold(x.mer)} each${x.inv ? ` · ${NT.fmtGold(x.mer * x.inv.qty)} all` : ''}</b></div>` : ''}
@@ -827,13 +852,14 @@ function calcOut() {
 function render() {
   document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
   $('#vtitle').textContent = ({ planner: 'Plan', calc: 'Training calculator', materials: 'Items', recipes: 'Recipes', tools: 'Tools', market: 'Market prices', tracked: 'Tracked', stats: 'Hunting stats' }[view] || 'NullTools');
-  $('#vdesc').textContent = { planner: 'What to do next', calc: 'Check a focus jump session by session', materials: 'Every material: what to keep, what to sell', recipes: 'Everything the shops can make', tools: 'Gathering tool upgrades', market: 'What your items sell for, how fast, and if the price is real', tracked: 'Your farming list', stats: 'Gold, XP and loot from your Fight log' }[view] || '';
+  $('#vdesc').textContent = { planner: 'What to do next', calc: 'Check a focus jump session by session', materials: 'Every item: what to keep, what to sell', recipes: 'Everything the shops can make', tools: 'Gathering tool upgrades', market: 'What your items sell for, how fast, and if the price is real', tracked: 'Your farming list', stats: 'Gold, XP and loot from your Fight log' }[view] || '';
   document.title = 'NullTools Library · ' + ({ planner: 'Plan', calc: 'Training calculator', materials: 'Items', recipes: 'Recipes', tools: 'Tools', market: 'Market', tracked: 'Tracked', stats: 'Hunting stats' }[view] || '');
   $('#sum').className = 'sum'; $('#own').closest('label').style.display = view === 'materials' || view === 'market' ? 'none' : '';
   document.body.dataset.v = view;
   const opts = SORTS[view];
   $('.sortl').style.display = opts ? '' : 'none';
   if (opts) $('#sort').innerHTML = opts.map(([k, l]) => `<option value="${k}" ${sortBy[view] === k ? 'selected' : ''}>${l}</option>`).join('');
+  const nn = NT.items.newCount(data[KEYS.seen]); $('#ncount').textContent = nn ? `${nn} new` : ''; $('#ncount').hidden = !nn;
   $('#tcount').textContent = Object.keys(tracked()).length ? `(${Object.keys(tracked()).length})` : '';
   if (view === 'tools' || view === 'tracked' || view === 'planner' || view === 'market' || view === 'calc' || view === 'stats') $('#stages').innerHTML = '';
   $('.bar').style.display = view === 'planner' || view === 'calc' || view === 'stats' ? 'none' : '';

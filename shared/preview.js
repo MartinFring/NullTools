@@ -21,10 +21,10 @@
   const T = (cls, txt) => `<span class="pvt ${cls}" data-pv="acc">${txt}</span>`;
   // the three samples: what Now, Items and Goals look like with your look
   function sample(kind) {
-    const rail = (on) => `<nav class="pvr" data-pv="den">${[['now', '⏱', 'Now'], ['goals', '🎯', 'Goals'], ['items', '🎒', 'Items']].map(([k, i, l]) => `<span class="${k === on ? 'on' : ''}" data-pv="${k === on ? 'acc ic cor' : 'ic'}">${i}<i data-pv="bf">${l}</i></span>`).join('')}</nav>`;
+    const rail = (on) => `<nav class="pvr" data-pv="den">${[['now', '⏱', 'Now'], ['train', '🏋', 'Training'], ['items', '🎒', 'Items'], ['goals', '🎯', 'Goals']].map(([k, i, l]) => `<span class="${k === on ? 'on' : ''}" data-pv="${k === on ? 'acc ic cor' : 'ic'}">${i}<i data-pv="bf">${l}</i></span>`).join('')}</nav>`;
     let c = '';
     if (kind === 'items') {
-      c = `<div class="pvh" data-pv="hf acc">Sell or keep</div>
+      c = `<div class="pvh" data-pv="hf acc">Keep or sell</div>
         <div class="pvl" data-pv="den bf"><span><b data-pv="ic">🧺</b> Nettle Bundle</span>${T('lst', 'List 300')}</div>
         <div class="pvl" data-pv="den bf"><span><b data-pv="ic">💀</b> Copper Trinket</span>${T('mer', 'Merchant')}</div>
         <div class="pvl" data-pv="den bf"><span><b data-pv="ic">🍯</b> Wild Honey</span>${T('keep', 'Keep 40')}</div>
@@ -54,7 +54,7 @@
     'mods.boss': ['the in-game window (Now) and the popup', 'Bosses shows who is awake, when you can claim one again and when one is likely. It reads the pages you open and sends no alerts.', `<div ${SPOT('pvc')}><b>💀 Grimtusk the Boar King</b><small>awake, 42m left · no travel</small></div>`],
     donateReward: ['Next up', 'After a won Extermination, Next up reminds you to donate the pay before it says to bank your gold.', `<div ${SPOT('pvn')}><small>Next up · Gold</small><b>Donate your Extermination pay: 900g</b><span class="pvb pr">Go to your guild →</span></div>`],
     'mods.missions': ['the window and the Guild page', 'Mission tracker shows the Guild missions with live progress and what each one still needs.', `<div ${SPOT('pvc')}><b>📜 Missions 7/8</b><small>Rabbit Pelt 6/10 · Whispering Wilds</small></div>`],
-    'mods.loot': ['Log › Fights and Stats', 'Loot & drop log reads your Fight log: win rate, gold, XP and drops per monster.', `<div ${SPOT('pvc')}><b>📊 Last 7 days</b><small>212 fights · 94% won · 1,840g · 3,120 XP</small></div>`],
+    'mods.loot': ['Hunting › Fights and Stats', 'Loot & drop log reads your Fight log: win rate, gold, XP and drops per monster.', `<div ${SPOT('pvc')}><b>📊 Last 7 days</b><small>212 fights · 94% won · 1,840g · 3,120 XP</small></div>`],
     undercut: ['Marketplace › My market', 'Under a listing where someone else asks less, a button fills in a price just under theirs. You still press Save all changes yourself.', `<div class="pvc"><b>Silverleaf</b><small style="color:#e07560">Someone else asks 2,945g</small><span ${SPOT('pvtags')} style="color:#8fd16f;border:1px solid #8fd16f;border-radius:10px;padding:1px 8px;font-size:12px">↓ 2,944g</span></div>`],
     undercutStep: ['Marketplace › My market', 'How many gold under the other offer the ↓ button fills in. 1 = one gold cheaper.', `<div class="pvc"><b>Silverleaf</b><small style="color:#e07560">Someone else asks 2,945g</small><span ${SPOT('pvtags')} style="color:#8fd16f;border:1px solid #8fd16f;border-radius:10px;padding:1px 8px;font-size:12px">↓ 2,944g</span></div>`],
     marketAlert: ['every Nullvald page', 'A note in the corner when another seller is cheaper on one of your listings. It links to My market; you set the price yourself.', `<div ${SPOT('pvc')}><b>Silverleaf: someone asks less</b><small>Someone else asks 2,945g, you ask 2,962g.</small></div>`],
@@ -62,7 +62,7 @@
     'mods.compare': ['other adventurers\' profile pages', 'Compare profiles adds, under each stat, how many more (green) or fewer (red) you have.', `<div class="pvc"><b>731</b><small>Monsters slain</small><span ${SPOT('pvtags')} style="color:#7fd17f;font-weight:600">+112</span></div>`],
     showWindow: ['every Nullvald page', 'Shows the NullTools window on the game. Everything is also in the toolbar popup.', `<div ${SPOT('pvc')}><b>NullTools</b><small>The window with Now, Goals, Items and Log</small></div>`],
     market: ['the Inventory and Marketplace pages', 'Market values adds the marked advice to the game\'s Inventory and Marketplace.', `<div class="pvl"><span>🧺 Nettle Bundle ×1,240</span><span ${SPOT('pvtags')}>${T('lst', 'List 300 · ~6 days')}${T('mer', '940 to merchants')}</span></div>`],
-    'mods.items': ['your Inventory page and Items › Sell or keep', 'Keep-or-sell advice adds the S–C grade and keep / sell amounts.', `<div class="pvl"><span>🍯 Wild Honey ×64</span><span ${SPOT('pvtags')}>${T('use', 'A')}${T('keep', 'Keep 40')}${T('mer', 'Sell 24')}</span></div>`],
+    'mods.items': ['your Inventory page and Items › Keep or sell', 'Keep-or-sell advice adds the S–C grade and keep / sell amounts.', `<div class="pvl"><span>🍯 Wild Honey ×64</span><span ${SPOT('pvtags')}>${T('use', 'A')}${T('keep', 'Keep 40')}${T('mer', 'Sell 24')}</span></div>`],
     badge: ['the toolbar icon', 'The number on the NullTools toolbar icon.', `<div ${SPOT('pvc')}><b>🧰 <span class="pvt use">22</span></b><small>Courage, energy, health or focus</small></div>`],
   };
   const MARKET = {

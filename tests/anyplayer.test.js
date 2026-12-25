@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load, NOW, PC_FILES } = require('./load');
-const S = load([...PC_FILES, 'shared/goals.js']);
+const S = load([...PC_FILES, 'shared/home.js', 'shared/goals.js']);
 const NT = S.NT, P = NT.planner, B = S.NT_BESTIARY;
 const t = Math.floor(NOW / 1000);
 const shop = (id, name, desc, price, cd, tol, needs = []) => ({ id, name, desc, price: `${price}g`, stats: [`+${cd} booster cooldown`, `+${tol} tolerance`], needs, path: 'shops/apothecary' });

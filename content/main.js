@@ -157,7 +157,12 @@
     const segs = path.split('/').filter(Boolean); const k = segs[0] === 'shops' && segs[1] ? 'shops/' + segs[1] : segs[0];
     if (k && C.PAGES?.[k]) { const v = load('nt_visits', {}); v[k] = (v[k] || 0) + 1; save('nt_visits', v); }
     const hereNode = document.querySelector('.map-node.here[data-node]')?.dataset.node;   // where you are (map on Hunting Grounds / Gathering)
-    if (hereNode) save('nt_here', { node: hereNode, at: Date.now() });
+    if (hereNode) {
+      // a journey: the place you stand changed since the last page (Goals › Plan › Save for counts them for horses)
+      const was = load('nt_here', null)?.node;
+      if (was && was !== hereNode && self.NT.stables) save('nt_trips', self.NT.stables.addTrip(load('nt_trips', []), was, hereNode));
+      save('nt_here', { node: hereNode, at: Date.now() });
+    }
     // standing in the city, the map shows your real journey times (horse + Wayfarer): learn how much quicker than on foot
     const B_ = () => self.NT_BESTIARY;
     if (hereNode === 'city') {
@@ -167,11 +172,11 @@
           const min = B.minutesIn(el.textContent); if (min) { shown[node] = min; break; }
         }
       }
-      const f = B.travelFactor(shown);
+      const f = B.travelFactor(shown, load('nt_terr', null));
       if (f) save('nt_travel', { f, at: Date.now() });
     } else if (hereNode) {
       // out on a hunting ground: "Return to Nullvald · 6 min 48s" is the real time back to the city
-      const f = B_().factorFromReturn(document.body.innerText, hereNode);
+      const f = B_().factorFromReturn(document.body.innerText, hereNode, load('nt_terr', null));
       if (f) save('nt_travel', { f, at: Date.now() });
     }
   });
@@ -202,6 +207,9 @@
     if (/^\/gathering/.test(path)) { const sk = self.NT.parseGathering(html); if (sk) save(KEYS.skills, sk); }
     if (/^\/bank/.test(path)) { const b = self.NT.deedNudges.parseBank(html); if (b != null) save('nt_bankgold', { g: b, at: Date.now(), src: 'page' }); }
     if (/^\/boons/.test(path)) { const bo = self.NT.parseBoons(html); if (bo) save(KEYS.boons, bo); }
+    if (/^\/lodgings\/stables/.test(path) && self.NT.stables) { const st = self.NT.stables.parse(html); if (st) save('nt_stables', st); }
+    if (/^\/arms-and-armour/.test(path) && self.NT.gear) { const ar = self.NT.gear.parse(html); if (ar) save('nt_arms', ar); }
+    if (/^\/territories\/?$/.test(path) && self.NT.terr) { const te = self.NT.terr.parse(html); if (te) save('nt_terr', te); }
     if (/^\/training-hall/.test(path)) { const tr = self.NT.parseTraining(html); if (tr) { save(KEYS.train, tr); const cal = self.NT.calFromTraining(tr); if (cal) save(KEYS.cal, cal); } }
   });
   if (C.cfg.mods.items !== false) { safe(shopPage); safe(gatheringPage); }
@@ -213,6 +221,7 @@
   if (/^\/(inventory|market)/.test(path)) safe(() => markTracked());
   every(10000, () => msg({ type: 'devcheck' }));   // wakes the worker so a new unpacked version is picked up
   if (C.cfg.mods.hunt) { safe(huntEnhance); every(3000, () => safe(huntEnhance)); }
+  if (/^\/hunting-grounds/.test(path)) { safe(C.travelGuard); every(3000, () => safe(C.travelGuard)); }   // no healing packed: warn at Travel
   if (C.cfg.showWindow) { buildUi(); redraw(true); }
   every(1000, () => safe(() => redraw(false)));
   every(30000, () => safe(pushSnapshot));  // the top bar updates live on some pages

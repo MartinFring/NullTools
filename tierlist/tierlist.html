@@ -16,15 +16,16 @@
   <div class="brandrow"><img src="../icons/icon48.png" width="34" height="34" alt=""><div class="brand"><h2>NullTools</h2><small>Library</small></div></div>
   <nav class="views">
       <div class="vgl">Library</div>
-      <button data-view="materials" class="on"><span class="vi">🧺</span><span class="vt"><b>Items</b><small>Every material, keep or sell</small></span></button>
+      <button data-view="materials" class="on"><span class="vi">🧺</span><span class="vt"><b>Items <span id="ncount" class="nbadge" hidden></span></b><small>Every item, keep or sell</small></span></button>
       <button data-view="recipes"><span class="vi">📜</span><span class="vt"><b>Recipes</b><small>What shops can make</small></span></button>
-      <button data-view="tools"><span class="vi">🛠</span><span class="vt"><b>Tools</b><small>Gathering tool upgrades</small></span></button>
-      <button data-view="market"><span class="vi">📈</span><span class="vt"><b>Market prices</b><small>Trends and what sells</small></span></button>
-      <div class="vgl">Full views</div>
-      <button data-view="planner"><span class="vi">🧭</span><span class="vt"><b>Plan</b><small>Everything the planner knows</small></span></button>
-      <button data-view="calc"><span class="vi">🏋</span><span class="vt"><b>Training calc</b><small>Check a focus jump</small></span></button>
-      <button data-view="stats"><span class="vi">📊</span><span class="vt"><b>Hunting stats</b><small>Gold, XP and drops</small></span></button>
-      <button data-view="tracked"><span class="vi">🎯</span><span class="vt"><b>Tracked <span id="tcount"></span></b><small>Your farming list</small></span></button>
+      <button data-view="tools" class="vx"><span class="vi">🛠</span><span class="vt"><b>Tools</b><small>Gathering tool upgrades</small></span></button>
+      <button data-view="market" class="vx"><span class="vi">📈</span><span class="vt"><b>Market prices</b><small>Trends and what sells</small></span></button>
+      <!-- v0.61: the Library is a reference (items, recipes). The views below live in the in-game window; they show here only
+           while open from its ⤢ Larger link -->
+      <button data-view="planner" class="vx"><span class="vi">🧭</span><span class="vt"><b>Plan</b><small>Everything the planner knows</small></span></button>
+      <button data-view="calc" class="vx"><span class="vi">🏋</span><span class="vt"><b>Training calc</b><small>Check a focus jump</small></span></button>
+      <button data-view="stats" class="vx"><span class="vi">📊</span><span class="vt"><b>Hunting stats</b><small>Gold, XP and drops</small></span></button>
+      <button data-view="tracked" class="vx"><span class="vi">🎯</span><span class="vt"><b>Tracked <span id="tcount"></span></b><small>Your farming list</small></span></button>
   </nav>
   <div class="sidefoot">
     <div class="sl">Game</div>
@@ -38,6 +39,7 @@
     <a href="#" data-sync="fights" title="Read new fights from your Fight log now">⚔ Sync fight log</a>
     <small class="syncst" id="syncst" aria-live="polite"></small>
     <a href="#" id="opts">⚙ Settings</a>
+    <a class="suggest" href="https://github.com/MartinFring/NullTools/issues/new" target="_blank" rel="noopener" title="Opens GitHub in a new tab. Nothing is sent by NullTools.">💡 Suggest a feature to NullTools</a>
     <a class="credit" href="https://icons8.com" target="_blank" rel="noopener">Icons by Icons8</a>
   </div>
 </aside>
@@ -62,6 +64,7 @@
 <script src="../shared/core.js"></script>
 <script src="../shared/bestiary.js"></script>
 <script src="../shared/items.js"></script>
+<script src="../shared/home.js"></script>
 <script src="../shared/deeds.js"></script>
 <script src="../shared/missions.js"></script>
 <script src="../shared/bosses.js"></script>

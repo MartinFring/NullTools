@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NullTools – ny flikstruktur (mockup)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#15100c;color:#e9dcc4;font:14px/1.5 Inter,system-ui,sans-serif;padding:24px}
+h1{font-family:Cinzel,Georgia,serif;color:#e3b65c;font-weight:600;margin:0 0 4px;font-size:22px}
+h2{color:#e3b65c;font-size:16px;margin:28px 0 8px}
+.lead{color:#c4b391;max-width:900px;margin:0 0 18px}
+.cols{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.col h3{margin:0 0 8px;font-size:13px;color:#9c8b6c;text-transform:uppercase;letter-spacing:.05em}
+/* the window */
+.w{width:300px;height:580px;display:flex;flex-direction:column;background:linear-gradient(#2c231b,#221a14);border:1px solid #7a5f36;border-radius:10px;font-size:12.5px;box-shadow:0 8px 28px rgba(0,0,0,.6);overflow:hidden}
+.t{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #4a3a25;background:rgba(0,0,0,.18)}
+.t b{flex:1;font-family:Cinzel,Georgia,serif;font-variant:small-caps;letter-spacing:.06em;color:#e3b65c;font-size:15px}
+.t span{color:#9c8b6c;font-size:12px}
+.main{display:flex;flex:1;min-height:0}
+.rail{width:58px;display:flex;flex-direction:column;border-right:1px solid #3d3020;padding:4px 0}
+.rail button{background:none;border:0;color:#9c8b6c;padding:7px 0 6px;cursor:pointer;font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative;border-left:2px solid transparent}
+.rail button i{font-style:normal;font-size:16px}
+.rail button.on{color:#f0d08a;border-left-color:#d9a441;background:rgba(217,164,65,.08)}
+.rail .sp{flex:1}
+.rail .bd{position:absolute;top:3px;right:9px;background:#c9532f;color:#fff;border-radius:8px;font-size:9.5px;line-height:14px;min-width:14px;padding:0 3px}
+.rail .here{position:absolute;top:5px;left:8px;width:7px;height:7px;border-radius:50%;background:#7fc4ff;box-shadow:0 0 0 2px #221a14}
+.pane{flex:1;display:flex;flex-direction:column;min-width:0}
+.subs{display:flex;gap:3px;padding:6px 6px 0;flex-wrap:nowrap}
+.subs button{background:rgba(0,0,0,.2);border:1px solid #3d3020;color:#c4b391;border-radius:12px;padding:2px 6px;font:inherit;font-size:11.5px;cursor:pointer;white-space:nowrap}
+.subs button.on{border-color:#d9a441;color:#f0d08a;background:rgba(217,164,65,.12)}
+.subs.old button{border-radius:0;border:0;border-bottom:2px solid transparent;background:none;padding:3px 4px;font-size:15px}
+.subs.old button.on{border-bottom-color:#d9a441;font-size:12px}
+.what{padding:4px 10px 6px;color:#9c8b6c;font-size:11.5px;border-bottom:1px solid #3d3020}
+.b{padding:8px 10px;overflow:auto;flex:1}
+.card{background:rgba(0,0,0,.22);border:1px solid #3d3020;border-radius:7px;padding:7px 9px;margin-bottom:7px}
+.card.hot{border-color:#b8873a;background:rgba(217,164,65,.07)}
+.card small{display:block;color:#9c8b6c}
+.card b{color:#f0d08a}
+.go{display:inline-block;margin-top:4px;border:1px solid #6b5432;border-radius:6px;padding:1px 8px;color:#e3c17a;font-size:11.5px;cursor:pointer;background:none;font-family:inherit}
+.pill{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:5px 8px;border-radius:7px;background:rgba(127,196,255,.09);border:1px solid #3e5b78;color:#bfe0ff;font-size:12px}
+.pill button{margin-left:auto;background:none;border:1px solid #4f6f90;color:#bfe0ff;border-radius:6px;font:inherit;font-size:11.5px;padding:0 7px;cursor:pointer}
+.full{float:right;color:#9c8b6c;font-size:11.5px}
+.ctrl{margin:0 0 10px;color:#c4b391;font-size:13px}
+select{background:#1a140f;color:#e9dcc4;border:1px solid #5e4a2c;border-radius:5px;padding:3px 6px;font:inherit}
+table{border-collapse:collapse;width:100%;max-width:980px;font-size:13px}
+th{text-align:left;color:#9c8b6c;font-weight:600;border-bottom:1px solid #4a3a25;padding:5px 6px}
+td{border-bottom:1px solid #2f251a;padding:5px 6px;vertical-align:top}
+td.n{color:#f0d08a}
+.del{color:#e07560}
+ul{max-width:900px;padding-left:20px} li{margin:4px 0}
+.note{color:#9c8b6c;font-size:12.5px}
+</style></head><body>
+<h1>Ny flikstruktur för NullTools-fönstret</h1>
+<p class="lead">Mockup v3, inget är byggt. Vänster: så ser det ut i 0.60.0. Höger: förslaget, klickbart. Testa att byta "Du står på" för att se hur fönstret visar vägen till rätt vy för sidan du är på. Innehållet i korten är exempel.</p>
+
+<div class="cols">
+  <div class="col"><h3>Idag (0.60.0)</h3><div class="w" id="old"></div></div>
+  <div class="col"><h3>Förslag</h3>
+    <div class="ctrl">Du står på: <select id="page">
+      <option value="">Home</option><option value="training">Training Hall</option><option value="hunting">Hunting Grounds</option><option value="fightlog">Fight log</option><option value="gathering">Gathering</option><option value="market">Marketplace</option><option value="shops">Shops</option>
+      <option value="inventory">Inventory</option><option value="armour">Arms &amp; Armour</option><option value="guild">Adventurers' Guild</option><option value="deeds">Deeds</option><option value="lodgings">Lodgings &amp; Stables</option>
+    </select></div>
+    <div class="w" id="new"></div></div>
+</div>
+
+<h2>Version 3: en flik per plats i spelet</h2>
+<ul>
+<li><b>Flikarna heter som spelets egna platser.</b> Training, Hunting, Gathering, Market följer spelets meny (Training Hall, Hunting Grounds, Gathering, Marketplace). Den som vet var något finns i spelet vet var det finns i NullTools (Jakobs lag: folk förväntar sig att saker fungerar som det de redan kan).</li>
+<li><b>"För den här sidan" blir enkelt.</b> Varje spelsida pekar på precis en flik. Står du på Marketplace visar fönstret "📍 For this page: Worth listing".</li>
+<li><b>Now och Goals är kvar</b> för det som inte är en plats: vad gör jag nu, och vad sparar och jobbar jag mot.</li>
+<li><b>Log försvinner.</b> Fights och Stats handlar om jakt, så de flyttar till Hunting tillsammans med alla monster och bossar.</li>
+<li><b>Items får Gear.</b> Rustnings- och vapenuppgraderingar du har råd med (t.ex. Tier 2 Riveted Mail) får en egen plats, med badge när en uppgradering finns.</li>
+<li><b>Library krymper till uppslagsverk</b> (alla items, recept). Market prices och Hunting stats flyttar in i flikarna, med "⤢ Larger" för en större vy.</li>
+</ul>
+<h2>Var hamnar allt</h2>
+<table>
+<tr><th>Idag</th><th>Version 3</th></tr>
+<tr><td>Now</td><td class="n">Now</td></tr>
+<tr><td>Goals › Plan</td><td class="n del">tas bort; delarna till Training, Market, Gathering, Goals</td></tr>
+<tr><td>Goals › My goals</td><td class="n">Settings › Advice; sparmål → Goals › Save for</td></tr>
+<tr><td>Goals › Missions, Deeds</td><td class="n">Goals › Missions, Deeds</td></tr>
+<tr><td>Goals › Tracked</td><td class="n">Items › Tracked</td></tr>
+<tr><td>Items › Train Planner</td><td class="n">Training › Happy jump</td></tr>
+<tr><td>Items › Bag</td><td class="n">Items › Bag</td></tr>
+<tr><td>Items › Sell or keep, Market</td><td class="n">Market › Keep or sell, Worth listing</td></tr>
+<tr><td>Log › Fights, Stats</td><td class="n">Hunting › Fights, Stats</td></tr>
+<tr><td>Library › Market prices, Hunting stats</td><td class="n">Market › Prices, Hunting › Stats (⤢ Larger)</td></tr>
+<tr><td>Library › Tools</td><td class="n">Gathering › Tools</td></tr>
+<tr><td>Library › Plan, Training calc, Tracked</td><td class="n del">tas bort ur Library</td></tr>
+</table>
+<h2>Risker att tänka på</h2>
+<ul>
+<li><b>7 flikar är taket.</b> Fler än så och man börjar leta igen (Hicks lag). Nästa nya funktion måste in i en befintlig flik, inte få en egen.</li>
+<li><b>Mobilen:</b> 7 flikar + Settings ryms inte med text i en rad på 390 px. Förslag: bottom sheet visar ikoner med kort text i två rader, eller Now, Training, Hunting, Market + "More".</li>
+<li><b>Muskelminne och ✎ Customise:</b> gamla vyer och egna namn flyttas över automatiskt, och strukturen ändras en gång.</li>
+</ul>
+
+<script>
+const OLD = {
+  rail: [['now','⏱','Now'],['goals','🎯','Goals'],['items','🎒','Items'],['log','📜','Log']],
+  subs: { now:[['Now','⏱']], goals:[['Plan','🧭'],['My goals','🎯'],['Tracked','⭐'],['Missions','📋'],['Deeds','🏅']], items:[['Bag','🎒'],['Train Planner','🏋'],['Sell or keep','📦'],['Market','📈']], log:[['Fights','⚔'],['Stats','📊']] },
+};
+const NEW = {
+  rail: [['now','⏱','Now'],['train','🏋','Training'],['hunt','⚔','Hunting'],['gather','⛏','Gathering'],['market','⚖','Market'],['items','🎒','Items'],['goals','🎯','Goals']],
+  subs: {
+    now:[['Now','What to do right now']],
+    train:[['Get stronger','Which stat gets you past your next monster'],['Happy jump','The training kit to buy and how to use it'],['Programme','Your next training programme']],
+    hunt:[['Monsters','Where to hunt and your win chance'],['Bosses','Boss timers and what they drop'],['Fights','Loot and drops from your fights'],['Stats','Gold, XP and loot per hour']],
+    gather:[['Spots','Your best open spot per skill'],['Tools','Your next gathering tool'],['Orders','What the guild asks for']],
+    market:[['Keep or sell','What to sell, keep or give a merchant'],['Worth listing','Listings and buy orders that pay'],['Prices','Trends and what really sells']],
+    items:[['Bag','What you carry and your travel pack'],['Gear','Armour and weapon upgrades you can afford'],['Tracked','Your farming and shopping list']],
+    goals:[['Save for','Home, horses and training, best gain first'],['Missions','Guild missions and progress'],['Deeds','Deeds close to done']],
+  },
+  badges:{goals:2, items:1},
+};
+const HERE = { training:['train',1,'Training Hall','Happy jump'], hunting:['hunt',0,'Hunting Grounds','Monsters'], fightlog:['hunt',2,'Fight log','Fights'], gathering:['gather',0,'Gathering','Spots'], market:['market',1,'Marketplace','Worth listing'], shops:['market',0,'Shops','Keep or sell'], inventory:['items',0,'Inventory','Bag'], armour:['items',1,'Arms & Armour','Gear'], guild:['goals',1,"Adventurers' Guild",'Missions'], deeds:['goals',2,'Deeds','Deeds'], lodgings:['goals',0,'Lodgings & Stables','Save for'] };
+const BODY = {
+  'now':() => `<div class="card hot"><small>Next up · Now</small><b>Train – energy 205/205</b><br>41 sessions available.<br><button class="go" data-to="train,1">Open Happy jump →</button></div><div class="card"><small>Missions</small>8/8 done · 2 to hand in</div><div class="card"><small>Boosters</small>15m 37s left</div>`,
+  'train,0':() => `<div class="card"><small>Next step</small><b>Fey Knight 71% today</b><br>Fastest to 95%: Defense +2,800 (~22 sessions)</div><div class="card"><small>Alternatives</small>Accuracy +2,900 · Evasion +3,900</div>`,
+  'train,1':() => `<span class="full">⤢ Larger</span><div class="card hot"><small>Kit</small><b>Best value</b> · Budget / Medium / Best gains</div><div class="card">Items you have, items to buy, one Buy button each.<br><small>How to do it ▸</small></div>`,
+  'train,2':() => `<div class="card">Next programme, its cost and gain…</div>`,
+  'hunt,0':() => `<span class="full">⤢ Larger</span><div class="card">Every monster you've seen: win chance, gold and XP per courage…</div>`,
+  'hunt,1':() => `<div class="card">Boss timers, drops…</div>`,
+  'hunt,2':() => `<div class="card">Loot and drops…</div>`,
+  'hunt,3':() => `<span class="full">⤢ Larger</span><div class="card">Gold, XP and loot per hour…</div>`,
+  'gather,0':() => `<div class="card">Best open spot per skill…</div>`,
+  'gather,1':() => `<div class="card">Next tool per skill and what it needs…</div>`,
+  'gather,2':() => `<div class="card">Guild gathering orders…</div>`,
+  'market,0':() => `<span class="full">⤢ Larger</span><div class="card"><small>Summary</small>Sell now · Needed for your next step · Worth keeping</div>`,
+  'market,1':() => `<div class="card">Worth listing · buy orders above merchant price…</div>`,
+  'market,2':() => `<span class="full">⤢ Larger</span><div class="card">Price trends, most sold, dropping, rising…</div>`,
+  'items,0':() => `<div class="card">Pack 0/12 · what you carry…</div>`,
+  'items,1':() => `<div class="card hot"><small>Upgrade you can afford</small><b>Riveted Mail (Tier 2)</b><br>Materials on the market now…</div>`,
+  'items,2':() => `<span class="full">⤢ Larger</span><div class="card">Your tracking list…</div>`,
+  'goals,0':() => `<div class="card"><small>Save for</small><b>Next home improvement</b></div><div class="card">Horses: one quality up</div>`,
+  'goals,1':() => `<div class="card hot"><b>2 missions ready to hand in</b></div><div class="card">Mission progress…</div>`,
+  'goals,2':() => `<div class="card">Deeds closest to done…</div>`,
+};
+let o = {sec:'goals', sub:0}, n = {sec:'now', sub:0}, page = '';
+function pill(){ const h = HERE[page]; return h && !(n.sec===h[0] && n.sub===h[1]) ? `<div class="pill" title="You are on ${h[2]}"><span>📍 For this page: <b>${h[3]}</b></span><button data-to="${h[0]},${h[1]}">Open</button></div>` : ''; }
+function drawOld(){
+  const s = OLD.subs[o.sec];
+  document.getElementById('old').innerHTML = `<div class="t"><b>NullTools</b><span>Lv 23 · 0g</span></div><div class="main"><nav class="rail">${OLD.rail.map(([k,i,l])=>`<button data-os="${k}" class="${o.sec===k?'on':''}"><i>${i}</i>${l}${k==='goals'?'<span class="bd">1</span>':''}</button>`).join('')}<span class="sp"></span><button><i>⚙</i>Settings</button><button><i>📚</i>Library</button></nav>
+  <div class="pane"><div class="subs old">${s.length>1?s.map(([l,i],x)=>`<button data-ov="${x}" class="${o.sub===x?'on':''}">${o.sub===x?i+' '+l:i}</button>`).join(''):''}</div><div class="b"><div class="card">${s[o.sub][0]}</div><p class="note">Bara den valda fliken visar sitt namn. Resten är ikoner.</p></div></div></div>`;
+}
+function drawNew(){
+  const s = NEW.subs[n.sec], here = HERE[page];
+  const body = BODY[n.sec==='now'?'now':n.sec+','+n.sub] || (()=>'');
+  document.getElementById('new').innerHTML = `<div class="t"><b>NullTools</b><span>Lv 23 · 0g</span></div><div class="main"><nav class="rail">${NEW.rail.map(([k,i,l])=>`<button data-ns="${k}" class="${n.sec===k?'on':''}"><i>${i}</i>${l}${NEW.badges[k]?`<span class="bd">${NEW.badges[k]}</span>`:''}</button>`).join('')}<span class="sp"></span><button><i>⚙</i>Settings</button><button><i>📚</i>Library</button></nav>
+  <div class="pane">${s.length>1?`<div class="subs">${s.map(([l],x)=>`<button data-nv="${x}" class="${n.sub===x?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="what" title="Shown the first 3 times you open a view">${s[n.sub][1]}</div><div class="b">${n.sec==='now'?'':pill()}${body()}</div></div></div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.os) { o = {sec:b.dataset.os, sub:0}; drawOld(); }
+  if (b.dataset.ov) { o.sub = +b.dataset.ov; drawOld(); }
+  if (b.dataset.ns) { n = {sec:b.dataset.ns, sub:0}; drawNew(); }
+  if (b.dataset.nv) { n.sub = +b.dataset.nv; drawNew(); }
+  if (b.dataset.to) { const [s,x] = b.dataset.to.split(','); n = {sec:s, sub:+x}; drawNew(); }
+});
+document.getElementById('page').addEventListener('change', (e) => { page = e.target.value; drawNew(); });
+drawOld(); drawNew();
+</script>
+</body></html>

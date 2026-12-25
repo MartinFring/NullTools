@@ -28,6 +28,10 @@ test('a kit you cannot afford is not a plan: train as usual', () => {
   assert.match(P.recs[0].title, /^Train – energy 100\/100/);
   assert.deepStrictEqual(plain(P.route), []);
 });
+test('no jump because the kit is out of reach: Train says why, and that the booster cooldown is not the reason', () => {
+  const P = run({ nt_snap: snap(), nt_gold: { g: 50 }, nt_inventory: inv({ X: 1 }) });
+  assert.match(P.recs[0].why, /No happy jump yet: your kit costs .+, more than your gold\. The booster cooldown is not what stops it/);
+});
 test('someone who never jumps gets no jump advice', () => {
   const P = run({ nt_snap: snap(), nt_gold: { g: 200000 }, nt_inventory: inv(KITX), nt_goals: { skip: { jump: true } } });
   assert.match(P.recs[0].title, /^Train – /);

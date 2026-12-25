@@ -1,4 +1,4 @@
-/* NullTools – 🏋 Train Planner view (Items › Train Planner, view key `bank`) and the happy jump helper.
+/* NullTools – 🏋 Train Planner view (Training › Kits, view key `bank`) and the happy jump helper.
  * The bank holds items you've set aside: pinned for your next happy jump (in the order you'll use them), kept for later,
  * or marked for sale. Pinned and "later" items are reserved: sell advice and quick focus jumps leave them alone.
  * The helper walks you through a jump one step at a time. Every Use is your own click (read-only otherwise). */
@@ -13,7 +13,7 @@
   const SHELVES = [['jump', 'Next jump'], ['later', 'Later'], ['sale', 'For sale']];
   const getBank = () => { const b = load(BANK, {}) || {}; return { jump: b.jump || [], later: b.later || [], sale: b.sale || [] }; };
   const saveBank = (b) => save(BANK, b);   // the Player context is rebuilt with it, so sell advice leaves these items alone
-  const haveMap = () => { const h = {}; for (const it of load(KEYS.inventory)?.items || []) h[it.name] = (h[it.name] || 0) + (it.qty || 0); return h; };
+  const haveMap = () => NT.items.haveOf(load(KEYS.inventory)?.items);   // event copies count as the usual item
   const catalogBy = () => { const o = {}; for (const it of Object.values(load(KEYS.shops)?.items || {})) o[it.name] = it; return o; };
   // half-hour booster slots an item takes (sweets 1, tonics 4 …) – from the shop's "+N min booster cooldown"
   const unitsOf = (cat, name) => { const it = cat[name]; const m = it ? NT.items.cooldownMin(it.stats) : 0; return m ? Math.max(1, Math.round(m / 30)) : 0; };
@@ -82,9 +82,10 @@
     const sub = (p) => (p.same ? `same as ${esc(p.same.replace(/ kit$/, ''))}` : p.kit.toBuyGold ? `buy ${g(p.kit.toBuyGold)}${p.over ? ' ⚠' : ''}` : 'you have it all');
     const match = ps.filter((p) => sameKit(p.list, J)), onP = match.find((p) => p.key === C.ui.bkPre) || match[0], onK = kits.findIndex((k) => sameKit(k.items, J));
     const custom = !onP && onK < 0;
-    const seg = ps.map((p) => `<button type="button" data-bkpre="${p.key}" class="${onP === p ? 'on' : ''}" aria-pressed="${onP === p}" title="${esc(p.why + ' ' + p.kit.items.map((x) => `${x.n}× ${x.name}`).join(' + '))}"><b>${esc(p.name.replace(/ kit$/, '').replace('Late game', 'Late'))}</b><small>${sub(p)}</small></button>`).join('')
+    const seg = ps.map((p) => `<button type="button" data-bkpre="${p.key}" class="${onP === p ? 'on' : ''}" aria-pressed="${onP === p}" title="${esc(p.why + ' ' + p.kit.items.map((x) => `${x.n}× ${x.name}`).join(' + '))}"><b>${esc(p.name.replace(/ kit$/, ''))}</b><small>${sub(p)}</small></button>`).join('')
       + `<button type="button" data-bk="custom" class="${custom ? 'on' : ''}" aria-pressed="${custom}"><b>Custom</b><small>your own</small></button>`;
-    const ih = `<b>Kits</b><p><b>Starter</b>: from what you have. Boosters you already own are used first (they cost you nothing now), and the rest only from shop gold, within your gold (carried and Bank). <b>Mid</b>: the most extra training per gold, any booster you can make (materials counted at what they'd sell for). If that's the same as Starter, Mid steps up to the best-value kit that trains at least a quarter more. <b>Late</b>: the biggest jump one booster cooldown holds, whatever it costs.</p><p>Under each button: the gold still to spend. They're worked out from your bars, focus, programme, Discipline, Iron stomach, your gold and what you own, so they change as you grow. Pick one, then change any number below: it becomes <b>Custom</b>.${(have[ELIXIR] || 0) > 0 ? ' Your Dawnbreak Elixir is added to each.' : ''}</p>`;
+    const JJ = (() => { try { return C.plannerNow().jump; } catch (e) { return null; } })(), tg = JJ?.tolGold || 0;
+    const ih = `<b>Kits</b><p><b>Budget</b>: the most training per gold, within your gold (carried and Bank). Boosters you own count as free; materials are only bought on the market, and only those that really sell there. If nothing fits, it takes what you own first and the rest from shop gold. <b>Medium cost/gain</b>: where more gold stops paying: past it, another 1,000 g buys less than half the training per gold so far. <b>Best gains>cost</b>: the biggest jump one booster cooldown holds. Only if two kits train exactly the same does it take the cheaper one.</p><p>Prices: materials at market price when they really sell, else what a merchant pays.${tg ? ` Tolerance counts too, at what cleansing it at the Temple costs at your level (${fmtNum(Math.round(tg * 10) / 10)} g a point). Turn that off in Settings → Item tier list.` : C.cfg?.tolCost === false ? ' Tolerance is not counted (Settings).' : ' Tolerance is free to cleanse below level 10, so it costs nothing.'}</p><p>They're worked out from the bars you start from: <b>${C.ui.bkFrom === 'full' ? 'full bars' : 'your bars right now'}</b> (switch in step 3), and from your focus, programme, Discipline, Iron stomach, gold and what you own, so they change as you grow. Under each button: the gold still to spend. Pick one, then change any number below: it becomes <b>Custom</b>.</p><p>Every kit ends with a Dawnbreak Elixir and a second Train max, and is picked with that counted.${(have[ELIXIR] || 0) > 0 ? '' : ' You don\'t have one yet: hand in a full day of Guild missions first.'}</p>`;
     let h = `<div class="tp-step">${stepHd(1, 'Pick a kit', info(ih, 'About the kits'))}<div class="tp-pick" role="group" aria-label="Kit" style="grid-template-columns:repeat(${ps.length + 1},1fr)">${seg}</div>`;
     if (kits.length) h += `<div class="tp-saved"><span class="sub">Saved:</span>${kits.map((k, i) => `<span class="bk-kit${i === onK ? ' on' : ''}"><button type="button" data-bkkit="${i}" title="${esc(k.items.map((x) => `${x.qty}× ${x.name}`).join(' + '))}">${esc(k.name)}</button><button type="button" class="x" data-bkkitdel="${i}" aria-label="Delete kit ${esc(k.name)}">×</button></span>`).join('')}</div>`;
     return h + '</div>';
@@ -96,9 +97,9 @@
     const rows = J.map((e, i) => { const own = have[e.name] || 0;
       return `<div class="bk-r tp-k" data-i="${i}">${ic('item', e.name, C.FALLBACK.potion)}<span class="m"><b${NT.itemTip.attr(e.name)}>${esc(e.name)}</b><small class="${own >= e.qty ? '' : 'warn'}">${eff(e.name)} · have ${own}${own < e.qty ? ` · get ${e.qty - own} more` : ''}</small></span>
         <span class="bk-q"><button type="button" data-bkq="-1" aria-label="One fewer ${esc(e.name)}">−</button><b>${e.qty}</b><button type="button" data-bkq="1" aria-label="One more ${esc(e.name)}">+</button></span></div>`; }).join('');
-    // boosters you could add: the shops' list (owned first) + the Elixir if you have one
+    // boosters you could add: the shops' list (owned first) + the Elixir
     const all = Object.keys(cat).filter((n) => unitsOf(cat, n) > 0 && /energy|focus|courage/i.test(NT.items.shortEffect?.(cat[n]) || ''));
-    if ((have[ELIXIR] || 0) > 0) all.push(ELIXIR);
+    all.push(ELIXIR);
     const left = all.filter((n) => !J.some((e) => e.name === n)).sort((a, b) => ((have[b] ? 1 : 0) - (have[a] ? 1 : 0)) || unitsOf(cat, b) - unitsOf(cat, a));
     const open = !!C.ui.bkAdd;
     let h = `<div class="tp-step">${stepHd(2, 'Your kit', info('<b>Your kit</b><p>Change a number with − and +. Down to 0 takes it out. NullTools puts them in the right order for you: tonics first, sweets last (their extra focus fades at the next quarter hour), then Train max, then the Dawnbreak Elixir and Train max again.</p><p>Tonics and sweets share one booster cooldown: the bar shows how much of it the kit fills. Kit items are reserved, so sell advice leaves them alone.</p>', 'About your kit'))}<div class="tp-kit">`;
@@ -126,6 +127,7 @@
     const r1 = R.round1, r2 = R.round2;
     const ih = `<b>What you get</b><p>Your bars once every item is used, starting from <b>${full ? 'full bars' : 'your bars right now'}</b>. Tonics stop at 1,000 energy, ale at twice your max courage; sweets have no cap.</p>
       <p>Train max: ${fmtNum(r1.sessions)} sessions at ×${r1.avgMult.toFixed(2)} on average (focus ends at ${fmtNum(Math.round(r1.endFocus))})${r2 ? `. Then the Dawnbreak Elixir refills energy and keeps your extra focus: ${fmtNum(r2.sessions)} more at ×${r2.avgMult.toFixed(2)}` : ''}. "A normal day" is all the energy you get back in 24 hours (${fmtNum(NT.barPerDay(X.bars.energy) || 480)}), trained at ${fmtNum(R.max.focus)} focus.${R.stats == null ? ' Open the Training Hall with at least 5 energy to see stats instead of sessions.' : ''}</p>
+      <p>${(() => { const f = NT.planner.fpsInfo(); return f.src === 'api' ? `A session uses ${f.per} focus (from your Player API).` : f.src === 'hall' ? `A session uses ${f.per} focus (read from the Training Hall).` : 'A session uses about 2.5 focus (the wiki says 2–3). With a Player API key NullTools reads your exact number; without one, open the Training Hall with focus and energy and NullTools reads it from there.'; })()}</p>
       ${R.overFocus > 0 ? `<p>Focus above ${fmtNum(R.max.focus)} fades at the next quarter hour: eat the sweets last and train straight away.</p>` : ''}
       ${R.add.courage ? '<p>Courage doesn\'t help training. Extra courage stays, so it\'s for hunting afterwards.</p>' : ''}
       ${R.tol ? `<p>Adds ${fmtNum(R.tol)} tolerance. Boosters stop working at ${fmtNum(NT.planner.tolLimit(load(KEYS.boons)?.ranks))} until you cleanse at the Temple.</p>` : ''}`;
@@ -150,11 +152,12 @@
     if (C.ui.bkSave) h += `<div class="lo-save tp-save"><input type="text" data-bkkitname maxlength="30" placeholder="Name, e.g. Cheap kit" aria-label="Kit name"><button type="button" data-bk="buildsave">Save</button></div>`;
     return h;
   }
-  /* Kit presets: Starter / Mid / Late game, picked by the jump planner for training gain (shared/planner.js kitPresets) */
+  /* Kit presets: Budget / Medium cost/gain / Best gains>cost, picked by the jump planner for training gain (shared/planner.js kitPresets) */
   function presetList(have) {
-    let ps = []; try { ps = C.plannerNow().jump?.presets || []; } catch (e) { /* planner not ready */ }
-    const el = (have[ELIXIR] || 0) > 0;
-    return ps.map((p) => ({ ...p, list: [...p.kit.items.map((x) => ({ name: x.name, qty: x.n })), ...(el ? [{ name: ELIXIR, qty: 1 }] : [])] }));
+    // "Bars now" in step 3: the kits from the bars you have now, so the one called Best gains is best for what you see
+    let ps = []; try { const J = C.plannerNow().jump, now = C.ui.bkFrom !== 'full' && trainCtx().E; ps = (now && J?.presetsNow ? J.presetsNow() : J?.presets) || []; } catch (e) { /* planner not ready */ }
+    // every kit ends with a Dawnbreak Elixir and a second Train max (25 Dec 2026), owned or not
+    return ps.map((p) => ({ ...p, list: [...p.kit.items.map((x) => ({ name: x.name, qty: x.n })), { name: ELIXIR, qty: 1 }] }));
   }
   const kitOrder = (items, cat) => { const el = items.filter((x) => x.name === ELIXIR); return [...items.filter((x) => x.name !== ELIXIR).sort((a, b) => unitsOf(cat, b.name) - unitsOf(cat, a.name)), ...el]; };
   function laterShelf(b, have) {
@@ -272,11 +275,11 @@
     const b = getBank(), i = +n.closest('.bk-r').dataset.i; if (b.later[i]) { b.later[i].note = n.value.trim().slice(0, 60); saveBank(b); }
   });
 
-  // 🍯 Jump on boosters in the Bag: marks an item for your next happy jump (Items › Train Planner). Not the game's 📍 pack pin.
+  // 🍯 Jump on boosters in the Bag: marks an item for your next happy jump (Training › Kits). Not the game's 📍 pack pin.
   C.bankPinBtn = (name) => {
     ensureCss();
     const on = getBank().jump.find((x) => x.name === name);
-    return `<button type="button" data-bkpin="${esc(name)}" class="jp${on ? ' on' : ''}" aria-pressed="${!!on}" title="${on ? `In your next happy jump plan (${on.qty}) – press to take it out` : 'Add to your next happy jump plan (Items › Train Planner)'}">🍯 ${on ? `In jump ×${on.qty}` : 'Jump'}</button>`;
+    return `<button type="button" data-bkpin="${esc(name)}" class="jp${on ? ' on' : ''}" aria-pressed="${!!on}" title="${on ? `In your next happy jump plan (${on.qty}) – press to take it out` : 'Add to your next happy jump plan (Training › Kits)'}">🍯 ${on ? `In jump ×${on.qty}` : 'Jump'}</button>`;
   };
 
   /* =====================================================================
@@ -369,7 +372,8 @@
       busy = true; drawHelper();
       try {
         if (!C.bag || Date.now() - C.bag.at > 20000) await C.loadBag(true);
-        const row = C.bag?.rows.find((r) => r.name === st.name && r.forms.use);
+        // the item itself or its event copy; bound copies first, they can't be sold anyway
+        const row = NT.items.pickUseRow(C.bag?.rows || [], st.name);
         if (!row) hmsg = `Couldn't find ${st.name} to use in your Inventory.`;
         else {
           const before = row.qty, max = row.forms.use.max || st.qty, q = Math.min(st.qty, max);

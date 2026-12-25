@@ -22,7 +22,7 @@
 
   const KEYS = [K.cfg, K.boons, K.prices, K.inventory, K.shops, 'nt_bank', K.keepAll, K.tracked, K.snap, K.fights,
     K.mons, K.gold, K.skills, K.guild, K.train, K.cal, K.goals, 'nt_travel', 'nt_here', 'nt_bankgold',
-    'nt_bosslog', 'nt_depths', 'nt_pack', 'nt_jumprun'];
+    'nt_bosslog', 'nt_depths', 'nt_pack', 'nt_jumprun', 'nt_api', K.home, 'nt_stables', 'nt_trips', 'nt_arms', 'nt_terr'];
 
   function build(record) {
     const r = record || {};
@@ -40,7 +40,9 @@
     // indexes: prices and inventory rows by item name, what you own
     const priceBy = {}; for (const p of Object.values(prices)) if (p?.name) priceBy[p.name] = p;
     const invBy = {}, have = inv?.items ? {} : null;
-    for (const it of inv?.items || []) { invBy[it.name] = it; have[it.name] = (have[it.name] || 0) + (it.qty || 0); }
+    for (const it of inv?.items || []) invBy[it.name] = it;
+    // event copies ("Yuletide Stormbrew Mead") count as the usual item too (wiki: Realm Events)
+    if (have) Object.assign(have, NT.items.haveOf(inv.items));
 
     // Bank: pinned for the next jump and "later" items are set aside (sale is ignored, as before)
     const bank = r.nt_bank || null, bankReserved = {};
@@ -65,6 +67,8 @@
       guild: r[K.guild] || null, train: r[K.train] || null, cal: r[K.cal] ? { ...r[K.cal], base: NT.calBase(r[K.cal], r[K.boons]?.ranks?.discipline) } : null, goals: r[K.goals] || null,
       here: r.nt_here || null, bossLog: r.nt_bosslog || null, depths: r.nt_depths || null, pack: r.nt_pack || null, jumpRun: r.nt_jumprun || null, travelSpeed: B.speedOf(r.nt_travel, boons),
       tracked: r[K.tracked] || {}, have, bank, bankReserved, keepAll, kept,
+      home: r[K.home] || null, gear: NT.items.gearOfInv(inv),   // your home (Lodgings page) and the gear you wear (Inventory)
+      stables: r.nt_stables || null, trips: Array.isArray(r.nt_trips) ? r.nt_trips : [], arms: r.nt_arms || null, terr: r.nt_terr || null,   // your horses (Stables page) and journeys seen
       uses: NT.items.usesFor(catalog),
       priceBy, invBy,
     };
@@ -72,6 +76,15 @@
     // qty: how many you'd sell at once, so one buyer who wants a single piece doesn't set the price of a whole haul
     pc.valueOf = (n, qty = 1) => (qty > 1 ? Math.max(0, NT.sellPlan(priceBy[n], invBy[n], pc, qty).each) : NT.sellNow(priceBy[n], invBy[n], pc));
     pc.priceOf = (n) => NT.marketValue(priceBy[n], pc);
+    // focus one training session uses: Player API, else the Training Hall's own estimate, else 2.5 (25 Dec 2026)
+    pc.fps = NT.focusPerSession ? NT.focusPerSession(pc.train, r.nt_api) : { per: 2.5, src: null };
+    /* a material in a booster kit (25 Dec 2026, ansjo): its market price when real trades back it (at least 3 sold in a
+     * week, not an empty ask), else what a merchant pays. `real` says whether you could buy it on the market. */
+    pc.matPrice = (n) => {
+      const p = priceBy[n], a = p && (p.sales || p.hist || p.shop) ? NT.assessMarket(p, pc) : null;
+      const real = !!(a && a.fair != null && a.value != null && a.sold7 >= 3 && !a.phantom);
+      return { each: real ? a.value : (NT.merchantPrice(p, invBy[n]) || 0), real };
+    };
     // an item on keep-all or set aside in the Bank is never suggested for sale or as a flip (a buy deal still counts)
     pc.notForSale = (n) => !!kept[n] || (bankReserved[n] || 0) > 0;
     return pc;

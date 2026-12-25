@@ -100,5 +100,46 @@
     $$('.nt-sortbar button').forEach((b) => b.classList.toggle('btn-primary', b.dataset.sort === key));
   }
 
-  Object.assign(C, { huntEnhance });
+  /* Travel with no healing packed: a red line under each Travel button, and a question if you press it anyway.
+   * The pack is read from /inventory (a plain page load, once a minute here). Pressing Travel stays yours. */
+  let packAt = 0, packBusy = false;
+  async function readPack() {
+    if (packBusy || Date.now() - packAt < 60000) return;
+    packBusy = true;
+    try {
+      const html = await fetch('/inventory', { credentials: 'same-origin' }).then((r) => r.text());
+      const card = new DOMParser().parseFromString(html, 'text/html').querySelector('.pack-card');
+      const sl = (card?.querySelector('.pack-head')?.textContent || '').match(/(\d+)\s*\/\s*(\d+)\s*slots/);
+      if (sl) save('nt_pack', { used: +sl[1], slots: +sl[2], heal: NT.nextUp.packHeal(card), at: Date.now() });
+    } catch (e) { /* keep the last pack we saw */ }
+    packAt = Date.now(); packBusy = false; travelGuard();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) packAt = 0; });   // back from packing in another tab
+  const noHeal = () => load('nt_pack')?.heal === false;
+  function travelGuard() {
+    if (!/^\/hunting-grounds/.test(path)) return;
+    // the game's Travel forms (action=travel); never the way back to the city
+    const forms = $$('form').filter((f) => f.querySelector('input[name="action"][value="travel"]') && !/nullvald|return|head back/i.test(f.textContent));
+    if (!forms.length) return;
+    readPack();
+    const none = noHeal();
+    for (const f of forms) {
+      const next = f.nextElementSibling, w = next?.classList.contains('nt-noheal') ? next : null;
+      if (none && !w) {
+        const el = document.createElement('div');
+        el.className = 'nt-noheal';
+        el.style.cssText = 'margin:6px 0 2px;color:#ff5a4e;font-weight:700;font-size:13px;line-height:1.3';
+        el.innerHTML = `⚠ No health potions packed <a href="inventory" style="color:#ff8a80;font-weight:400;text-decoration:underline;white-space:nowrap">Pack some</a>`;
+        f.after(el);
+      } else if (!none && w) w.remove();
+      if (!f.dataset.ntGuard) {
+        f.dataset.ntGuard = '1';
+        f.addEventListener('submit', (e) => {
+          if (noHeal() && !confirm('No health potions packed.\n\nAre you sure you want to go empty handed?')) { e.preventDefault(); e.stopImmediatePropagation(); }
+        }, true);
+      }
+    }
+  }
+
+  Object.assign(C, { huntEnhance, travelGuard });
 })();

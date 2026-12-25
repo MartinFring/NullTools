@@ -3,7 +3,7 @@
  * - shows a number on the toolbar icon
  */
 // Chrome runs this as a service worker (importScripts); Firefox runs it as an event page with the same files listed in its manifest
-if (typeof importScripts === 'function') importScripts('shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/api.js', 'shared/pricebook.js', 'shared/playercontext.js', 'shared/mymarket.js', 'shared/bosses.js', 'shared/reminder.js');
+if (typeof importScripts === 'function') importScripts('shared/core.js', 'shared/bestiary.js', 'shared/deeds.js', 'shared/missions.js', 'shared/items.js', 'shared/home.js', 'shared/api.js', 'shared/pricebook.js', 'shared/playercontext.js', 'shared/mymarket.js', 'shared/bosses.js', 'shared/reminder.js');
 // toolbar badge / title and window focus are desktop-only extras: never let a missing API (Android) break the rest
 const ACTION = chrome.action || chrome.browserAction;
 const act = (fn, arg) => { try { const r = ACTION?.[fn]?.(arg); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not available here */ } };
@@ -438,8 +438,19 @@ const noteBosses = (seen) => (bossQueue = bossQueue.then(async () => {
   if (log) await set({ [k]: log });
 }).catch((e) => console.warn('[NullTools] boss log', e)));
 
+// items seen in the inventory (Library's "New" marks): whoever saved the inventory (this worker, the Bag tab, the
+// Inventory page), the list is kept here, one write at a time
+let seenQueue = Promise.resolve();
+const noteSeenItems = (items) => (seenQueue = seenQueue.then(async () => {
+  const r = await get([KEYS.seen, KEYS.shops]);
+  const extra = new Set(Object.values(r[KEYS.shops]?.items || {}).map((it) => NT_BESTIARY.norm(it.name)));
+  const seen = NT.items.noteSeen(r[KEYS.seen] || null, items, Date.now(), extra);
+  if (seen) await set({ [KEYS.seen]: seen });
+}).catch((e) => console.warn('[NullTools] seen items', e)));
+
 chrome.storage.onChanged.addListener((changes) => {
   const bosses = changes[KEYS.snap]?.newValue?.bosses; if (bosses?.length) noteBosses({ bosses });
+  const invItems = changes[KEYS.inventory]?.newValue?.items; if (invItems?.length) noteSeenItems(invItems);
   if (changes[KEYS.snap] || changes[KEYS.cfg]) updateBadge();
 });
 

@@ -1,4 +1,4 @@
-/* NullTools – Lodgings page: remember your home (for the training maths) and a "Track as goal" tick box on every home for sale.
+/* NullTools – Lodgings page: remember your home, improvements, trade-in and the game's prices (shared/home.js, for the training maths) and a "Track as goal" tick box on every home for sale.
  * Ticking a home makes "Save gold for it" your main goal in Goals › My goals. Reads the page only; never buys anything. */
 (function () {
   'use strict';
@@ -9,15 +9,14 @@
 
   function lodgingsPage() {
     if (!/^\/lodgings\/?$/.test(path)) return;
-    const name = document.querySelector('.lodge-head h2')?.textContent.trim();
-    let maxFocus = null;
-    for (const d of document.querySelectorAll('.lodge-facts > div')) if (/max focus/i.test(d.textContent)) maxFocus = num(d.querySelector('b')?.textContent);
-    if (name) save(KEYS.home, { name, maxFocus, at: Date.now(), ...(NT.deedNudges?.parseUpkeep(document.documentElement.outerHTML) || { upkeepShare: 0, dueAt: null }) });
+    const rec = NT.home.parse(document.documentElement.outerHTML);
+    if (rec) save(KEYS.home, rec);
     const goals = () => Object.assign({ prio: [], skip: {}, ignored: [] }, load(KEYS.goals, {}));
-    for (const card of document.querySelectorAll('.school-card')) {
+    for (const card of document.querySelectorAll('.lodge-sale .school-card')) {   // homes for sale only, not the improvements
       if (card.classList.contains('school-mine')) continue;
       const home = card.querySelector('.school-top b')?.textContent.trim(); if (!home) continue;
-      const price = (NT.goals?.homeBy(home)?.price) || num(card.querySelector('.small.muted span[title]')?.textContent || '');
+      // what the game asks after your trade-in (on its Buy button), else the list price
+      const price = num((card.querySelector('.school-action button')?.textContent.match(/Buy\s*·\s*([\d.,]+\s*[km]?)/i) || [])[1]) || NT.home.homeBy(home)?.price || num(card.querySelector('.small.muted span[title]')?.textContent || '');
       let lab = card.querySelector('.nt-trk-home');
       if (!lab) {
         lab = document.createElement('label'); lab.className = 'nt-trk-home';

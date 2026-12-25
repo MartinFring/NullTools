@@ -10,7 +10,8 @@ const shop = (name, effect, price, cd, tol, needs = []) => ({ name, effect, pric
 const recipes = [shop('Stamina Tonic', '+25 energy', 600, '2 h', 60), shop('Honey Cake', '+25 focus', 200, '30 min', 15),
   shop('Candied Figs', '+75 focus', 1000, '30 min', 30)];
 const en = { cur: 200, max: 200 }, fo = { cur: 400, max: 400 };
-const input = { recipes, skills: {}, level: 21, boons: { ranks: {} }, snap: {}, tracked: {} };
+// tolerance at its cleanse price is left out here (cfg.tolCost): these tests are about owned items and gold, not tolerance
+const input = { recipes, skills: {}, level: 21, boons: { ranks: {} }, snap: {}, tracked: {}, cfg: { tolCost: false } };
 const have = { 'Honey Cake': 1, 'Dawnbreak Elixir': 1 };
 
 test('the kit uses the sweets you own before telling you to buy more', () => {
@@ -94,4 +95,18 @@ test('happy jump and Training calculator agree on the Elixir round', () => {
   assert.ok(run(kit(10, 9), false) > run(kit(8, 17), false));
   const extra0 = run(kit(10, 9), false) - run({ energy: 200, focus: 450 }, false);
   assert.ok(Math.abs(extra0 - J0.biggest.extra) < 0.01);
+});
+
+test('the Plan tab shows one kit at a time: the tracked one first, the switch for the others', () => {
+  const J = pl.jumpPlanner(input, { have, gold: 1e6, en, fo });
+  const card = (view) => pl.jumpCardHtml(J, { esc: NT.esc, fmt: NT.fmtNum, view });
+  const first = card();
+  assert.equal((first.html.match(/data-trkkit=/g) || []).length, 1, 'one track button');
+  assert.equal(first.kit, J.cur || J.best, 'the kit the plan follows shows first');
+  assert.ok(first.info.length > 0, 'the guide still sits behind (i)');
+  if (J.biggest && pl.kitKey(J.biggest) !== pl.kitKey(J.best)) {
+    assert.match(first.html, /data-hjview="biggest"/);
+    assert.equal(card('biggest').kit, J.biggest);
+  }
+  assert.doesNotMatch(first.html, /\bNaN\b|\bundefined\b/);
 });

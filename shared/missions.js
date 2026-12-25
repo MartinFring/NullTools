@@ -67,7 +67,7 @@
       const gi = B.findMaterial(m.target), P = NT.planner;
       if (!gi) return { text: `${left} more to gather`, courage: null, href: 'gathering' };
       return { text: `${left} more · ${gi.skill} at ${gi.spot}${gi.bonus ? ' (bonus find)' : ''} · ${gi.courage} courage/gather`,
-               courage: P ? P.gatherCourage(gi, left, P.bonusChance(ctx?.boons?.ranks)) : null, href: 'gathering', note: gi.bonus ? 'Bonus materials are random extra finds' : '' };
+               courage: P ? P.gatherCourage(gi, left, P.bonusChance(ctx?.boons?.ranks) + (NT.terr ? NT.terr.bonusAdd(ctx?.terr, gi.region) : 0)) : null, href: 'gathering', note: gi.bonus ? 'Bonus materials are random extra finds' : '' };
     }
     if (m.kind === 'collect') {
       const it = (ctx.inv?.items || []).find((i) => i.name === m.target);

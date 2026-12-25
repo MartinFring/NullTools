@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load, NOW, PC_FILES } = require('./load');
 
-const S = load([...PC_FILES, 'shared/goals.js', 'tierlist/stats.js']);
+const S = load([...PC_FILES, 'shared/home.js', 'shared/goals.js', 'tierlist/stats.js']);
 const NT = S.NT, P = NT.planner;
 const build = (r = {}) => NT.playerContext.build(r);
 const near = (a, b, tol = 0.02) => assert.ok(Math.abs(a - b) <= tol * Math.abs(b), `${a} is not about ${b}`);

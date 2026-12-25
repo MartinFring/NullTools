@@ -2,6 +2,68 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.60.0 – Tabs that match the game, and your home counted right
+- **The window's tabs now follow the game's own menu:** Now and Goals first, then Training · Market · Hunting · Gathering · Items. If you know where something is in the game, you know where to look in NullTools. Hover a tab for the game place it belongs to.
+- **Plan is split up, so each part has one home:** today's training, the happy jump kit and the Train Planner are one view, Training › Kits; "Get stronger" is Training › Gains, "Where gold buys the most training" is Training › Programme, weapon, armour and tool upgrades are Items › Upgrades, your home and horses are Goals › Save for, and Gathering has its own tab.
+- **New: Hunting › Monsters** lists where to hunt, with your win chance and gold and XP per courage. **New: Market › Prices** shows what you own whose price is rising or dropping, backed by real sales.
+- **Gathering always lists your five skills,** with your level, what the spot you can use gives (and what it's used for), the next spot and the best material later in the game.
+- **Item grades in colour:** S orange, A purple, B yellow, C white, wherever a grade shows: Items › Keep or sell, item tooltips, the Library and the Marketplace page. Keep or sell explains the grades in a small legend instead of one line of text.
+- **⟳ Refresh in the title bar** reads your inventory, market prices, shops and training again in one press.
+- **"📍 For this page":** when the game page you're on has its own view in NullTools, a line at the top takes you there in one press. The window never switches by itself.
+- **Each view says what it's for** the first three times you open it, and **⤢ Larger** opens the bigger copy in the Library.
+- **The Library is a reference now:** its menu shows Items and Recipes. Plan, Training calc, Hunting stats, Tracked, Tools and Market prices open from ⤢ Larger in the window.
+- **On phones** the tab bar has two rows, with an icon and a short name on each button.
+- **✎ Customise** still hides, reorders and renames tabs and views. Moving a view to another tab is gone, so the game's menu and "For this page" always point to the same place. Your old layout moves over by itself; a hidden Log becomes a hidden Hunting.
+- **A warning before you travel with no health potions.** On Hunting Grounds, every Travel button gets a red "No health potions packed" line when your travel pack has no Healing Draught or Elixir of Life. Press Travel anyway and NullTools asks "Are you sure you want to go empty handed?" first. NullTools checks your pack once a minute while you're on the page.
+- **Fixed: a pinned Healing Draught counted as packed.** The Inventory page also names pinned items that are not packed right now, and NullTools read those as packed. So the "Pack healing draughts first" step in Next up never showed. Now only what is really in your pack counts. Items › Bag also warns when your pack has things in it but no health potions.
+- **Home improvements are now in "Where gold buys the most training"** (Training › Programme). Each Study, Garden, Bathhouse or Household staff you haven't built is listed with its gold, the logs it needs and how many you have. They are often the cheapest way to more focus.
+- **Moving to a better home is worked out with the focus you'd really have.** Improvements stay behind when you move, so they are no longer counted in the new home. A move that gives no more focus than you have now is named as such.
+- **The game's own prices.** NullTools reads what the Lodgings page asks for each home after your trade-in, so "Save for it" and "you can afford it" use that amount.
+- **A home's cost counts what you get back.** You get 75% of what you paid back when you move or sell, so only the quarter you lose, plus upkeep, counts against it. Homes no longer look two to three times dearer than they are.
+- Open Lodgings once after updating so NullTools sees your improvements, trade-in and prices.
+- **New kits in the Train Planner: Budget, Medium cost/gain and Best gains>cost** (Training › Kits). They replace Starter, Mid and Late.
+  - **Budget:** the most training per gold that fits your gold (carried and Bank). Boosters you own count as free. It only buys materials that really sell on the market. If nothing fits, it uses what you own first and the rest from shop gold.
+  - **Medium cost/gain:** where more gold stops paying. Past it, another 1,000 g buys less than half the training per gold you got so far.
+  - **Best gains>cost:** the biggest jump one booster cooldown holds. Only on an exact tie do you get the cheaper one.
+- **Kit prices count everything.** Materials are priced at market price when they really sell, otherwise at what a merchant pays. Tolerance is priced too, at what cleansing it at the Temple costs at your level. It's free below level 10. You can turn this off in Settings › Item tier list.
+- **Your own focus per session.** A training session uses 2 to 3 focus. NullTools now uses your exact number: from the Player API if you have a key, otherwise read from the Training Hall's own estimate. Without either, it uses 2.5.
+- **Every kit includes a Dawnbreak Elixir.** Each kit ends with the Elixir and a second Train max, even if you don't have one yet. A full day of Guild missions gives you one. The kits are picked with that second round counted, so they lean more on sweets.
+- **The kits follow "Bars now" and "Full bars".** Before, they were always worked out from full bars. With "Bars now" picked, a kit of your own could beat Late. Now Best gains is the best for the bars you're looking at.
+- **Fixed: kits could miss the best mix of energy and focus.** The kit search stopped at +5,000 extra focus, so with Starfall Sugarwork it filled the kit with Honey Cakes, sometimes losing over a third of the extra training. It also stopped up to 24 energy short of the 1,000 cap. Both are fixed, and every kit is now checked against a search of every kit that fits.
+- **Library › Items has categories.** A bar above the list: All items, Materials, Consumables, Loot and Special Items. Consumables and special items (event and supporter items) are listed too now. They get no keep or sell advice, and bound items show as bound.
+- **Event items count as the usual item.** A Yuletide Stormbrew Mead works like a Stormbrew Mead, so the happy jump planner and kits count it. The happy jump helper uses the event copies first, since they can't be sold.
+- **"New" marks.** Items that turn up in your inventory for the first time get a "New" tag in Library for 7 days, and the Items button shows how many there are.
+- **The happy jump is easier to read.** It shows one kit at a time. A switch flips between Best value, Biggest and, when it differs, With your gold now. The kit you track shows first.
+  - One list per kit: each item with how many you have and a Buy button. The full steps, the Max warning and the finer numbers are under "How to do it".
+  - Next programme now lives only in Training › Programme. "Sweets for the energy you have now" only shows when eating sweets now pays off. The gold bar only shows when you can't afford the kit.
+  - Best monsters shows 3 rows, with "Show more" for the rest.
+  - Small text in the NullTools window is a bit bigger and lighter.
+- **Keep or sell counts what you really need next.** An item's needs for your next step are now added up, not just the biggest one. Oak Log for your next bow and your home's improvements is kept for both.
+  - **Your next step:** the next rank of the weapon type you use, the next armour set of the weight you wear, the next tool for gathering skills you've levelled, and the improvements you haven't built in your home. Gear ranks you're already past no longer hold materials back. Open your Inventory once so NullTools sees what you wear; until then it keeps the next rank of every weapon type and armour weight.
+  - **Home improvements count.** Logs your home's Study, Garden, Bathhouse and Household staff still need are kept. Open Lodgings once so NullTools knows which ones you've built.
+  - **Gathering orders:** 10 are kept only of the material from each skill's best open spot, the only one the guild asks for. Open Gathering once so NullTools knows your levels.
+  - **New: "Worth keeping".** Spare items that a later use needs, like your next home's improvements or gear further up, are shown as Worth keeping. They are never suggested for sale and not counted in what you can sell for.
+  - **Guild hall:** logs now say which hall level uses them and how many each upgrade needs. NullTools doesn't hold them back for the guild; use ✋ Keep all if you want to give them.
+- **New: Training › Gains (Get stronger).** Which stat gets you to a 95% win against your next monsters, and how far.
+  - Shown like this: "Next step: Fey Knight 71% today · Fastest to 95%: Defense +2,800 (~22 sessions) · Alternatives: Accuracy +2,900 · Evasion +3,900". The two harder monsters after it are listed below.
+  - **Your next step** is the nearest monsters above the strongest one you already beat 95% of the time, in any hunting ground, up to 10 levels above you. Bosses are left out. Pick "Pin your own monster" to put one first.
+  - **How it's worked out:** NullTools plays the fight out many times with the wiki's fight rules, your battle stats and martial school from the Training Hall, and each monster's stats from the wiki. Against the game's own % it comes out 0 to 6 points lower, so it errs on the careful side. A % with ~ in front is this estimate; once NullTools has read a monster card at full health, the game's own % is shown.
+  - It also says how much health a won fight costs at 95%, so you know when to bring healing potions.
+  - Open the Training Hall once after updating so NullTools sees your battle stats and school.
+- **New: Save for.** One list of what to save gold for, each with its own gain: the next training programme, the best step for your home (an improvement or the next home), and horses.
+  - **Horses:** one quality up on the horse you ride, and the other kinds at Common. Each shows how much quicker your journeys get, the minutes it saves a day from your own trips over the last week, pack slots and feed per day. You get a warning when the feed is more than your courage earns a day.
+  - NullTools counts your journeys from now on (it sees where you stand on the Hunting Grounds and Gathering maps). Open the Stables once so it knows your horses; until then it works your horse out from your journey times.
+  - **Weapons and armour:** the next weapon at Brannoc's Forge that beats yours and the next full armour set of the weight you wear, each with your win chance against your next-step monster before and after ("Fey Knight ~71% → ~84%"), the price and the materials. Open Arms & Armour once so NullTools knows what you wear.
+- **Gathering advice only shows when it pays off:** when a skill's best spot gives more gold per courage than your best hunt (a material you need for your next step counts at its Marketplace price), or a new spot opens within one level. The (!) next to each skill tells what its materials are used for, now and at the next spot.
+- **Armour you can gather yourself:** when the next armour set is your best gear step, Gathering lists the materials you still lack, where to gather them, the courage it takes and what they would cost on the Marketplace.
+- **Guild territories count:** open Territories once and NullTools knows your guild's land. Journeys to and from a hunting ground where your guild holds land are 5% shorter per territory, and gathering there has +2% bonus material chance per territory (wiki: Territories).
+- **Mastery echoes count in the win chance:** a mastered school's echo works in every fight, so Get stronger now counts it too.
+- **Fixed:** the Stables page is read as the game draws it now: the horse you ride and every horse you own.
+- **Next up: a happy jump kit short of materials is still a plan.** Materials you lack (like Wild Honeycomb for Candied Figs) now count at their Marketplace price, so Next up says "Get your jump kit" and what to buy instead of "Train now". When no kit is in reach, the Train step says why. The booster cooldown only stops a jump when it is near its 24 h limit.
+- **Armour upgrades are suggested on their own.** Whenever the next armour set of the weight you wear is within your gold (with the materials you lack at their Marketplace price), Items › Upgrades says "Upgrade your armour: tier N set", what it adds and what to buy. Open Arms & Armour once so NullTools knows what you wear.
+- **Gear shows its tier.** Every armour piece is marked "Tier 1" to "Tier 6" and every weapon with the school rank it needs ("Rank 2"), on the game's Inventory page and in Items › Bag. Hover for the details.
+- **Suggest a feature.** A link at the bottom of the Library menu opens a new idea on GitHub. NullTools sends nothing by itself.
+
 ## 0.59.1 – Safer market sale reading
 - **Fixed:** reading the "Latest sales" table on a market item page could freeze the tab on unusual page markup. It now reads it in one quick pass. Prices and sales come out the same as before.
 - **Fixed:** a sale without a gold price in that table no longer swallows the sale below it.

@@ -1,4 +1,5 @@
-/* NullTools – 🧭 Planner tab (same engine as the Items hub's planner). */
+/* NullTools – the planner's views in the window (same engine as the Library's planner): Kits, Gains, Save for, Gathering,
+ * Upgrades and Monsters. */
 (function () {
   'use strict';
   const NT = self.NT, C = NT.content;
@@ -17,87 +18,200 @@
     C.planCache = { at: Date.now(), pc, P };
     return P;
   }
-  let plSort = 'gold';
-  function renderPlannerTab() {
-    if (ui.plFoldV !== 2) { ui.plFold = [...new Set([...(ui.plFold || []).filter((k) => k !== 'Happy jump'), 'Gathering', 'Upgrades & gold'])]; ui.plFoldV = 2; saveUi(); }
-    const P = plannerNow(), PL = self.NT.planner;
-    if (!P.recs.length && !P.hunts.length) return '<div class="empty">Play a little – open Hunting Grounds, Gathering and your Inventory – and the planner fills up.</div>';
-    let rp;
-    const row = (r) => {
-      const tl = r.link === 'tool' || r.link === 'tierlist';
-      return `<div class="plw"><a class="pl" href="${esc(tl ? '#' : abs(r.link || ''))}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''} title="${esc(r.why)}" data-cat="${esc(r.cat)}">${(rp = PL.recParts(r)).icon}<span class="pm">${rp.title}${rp.why}</span></a>${C.rxBtn(r)}</div>`;
-    };
-    // each section can be hidden to its header (and a one-line summary); remembered per section
-    const folded = new Set(ui.plFold || ['Gathering', 'Upgrades & gold']);
-    const sec = (cat, title, sub, body, info, summary) => {
-      if (!body) return '';
-      const key = title.replace(/&amp;/g, '&'), isF = folded.has(key);
-      const fold = `<button type="button" class="fold-b" data-fold="${esc(key)}" aria-expanded="${!isF}" title="${isF ? 'Show' : 'Hide'} ${esc(key)}">${isF ? 'Show' : (self.NT.ICONS ? self.NT.ICONS.span('minimize') : '–')}</button>`;
-      return `<section class="pls ${isF ? 'folded' : ''}" data-cat="${cat}"><h6><span>${title}${sub ? ` <span class="sub">${sub}</span>` : ''}</span><span class="h6b">${info && !isF ? PL.infoHtml(info) : ''}${fold}</span></h6>${isF ? (summary ? `<div class="pls-sum" data-fold="${esc(key)}">${summary}</div>` : '') : body}</section>`;
-    };
-    let h = '';
-
-    // 1. do now – full bars, missions to hand in, repairs
-    h += sec('now', 'Do now', '', P.recs.filter((r) => r.cat === 'now' || r.cat === 'missions').slice(0, 4).map(row).join(''));
-
-    // 1b. training – when a focus jump pays off (sweets push focus over max, then train a big pile of energy)
-    // one Training section: what to do with today's energy, the happy jump you're working towards, and what to buy for it
-    const T = P.train;
-    const craftCard = (c) => {
-      const href = abs((c.r.path || 'shops') + (c.r.id ? '#nt-item-' + c.r.id : ''));
-      const head = `<a class="ct-h" href="${esc(href)}">${ic('item', c.r.name, c.r.icon) || `<span class="nt-ci">${c.icon}</span>`}<span class="pm"><b class="nt-tt">${c.qty > 1 ? c.qty + '× ' : ''}${esc(c.r.name)}${wTrk(c.r.name)}</b>
-        <small class="nt-why"><span class="nt-cat">${esc(c.famLabel || 'Recipe')}</span>${esc(c.why || c.effect)}${c.gold ? ` · ${PL.fmtG(NT.fmtNum, c.gold)}` : ''}</small></span>
-        <span class="ct-st">${c.ready ? ((c.r.needs || []).length ? '<span class="pill ok">Ready</span>' : '<span class="pill buy">Buy</span>') : `<span class="pill">${c.pct}%</span>`}</span></a>`;
-      const bar = c.ready ? '' : `<span class="nt-pb"><i style="width:${c.pct}%"></i></span>`;
-      const mats = c.missing.slice(0, 3).map((m) => `<li class="${m.open === false ? 'blk' : ''}"><a href="${esc(abs(m.link))}"><b>${m.miss}× ${esc(m.name)}</b> <span>${esc(m.where)}${m.courage ? ` · ~${m.courage} courage` : ''}</span></a></li>`).join('');
-      return `<div class="ct" data-cat="craft">${head}${bar}${mats ? `<ul>${mats}</ul>` : ''}</div>`;
-    };
-    const trainBuys = (P.crafts || []).filter((c) => c.planned), otherBuys = (P.crafts || []).filter((c) => !c.planned);
-    if (T || P.jump) {
-      const tx = T ? PL.trainHtml(T, { esc, fmt: NT.fmtNum, href: abs('training-hall') }) : { html: '', info: '' };
-      const jx = P.jump ? PL.jumpHtml(P.jump, { esc, fmt: NT.fmtNum }) : { html: '', info: '' }, B = P.jump?.cur || P.jump?.best;
-      const kit = B ? B.items.map((p) => `${p.n}× ${p.name}`).join(' + ') : '';
-      const onList = B && B.items.every((p) => self.NT.items.trackedQty(load(KEYS.tracked, {}), p.name) >= p.n);
-      // once the kit is on your list it shrinks to one line; open it for the details
-      const jump = jx.html ? `<details class="hj-det" ${onList && !P.jump.ready ? '' : 'open'}><summary><span class="hj-lbl">Happy jump</span>${onList ? `<span class="hj-s">${esc(kit)} · on your tracking list</span>` : ''}</summary>${jx.html}</details>` : '';
-      const buys = trainBuys.length ? `<div class="hj-sub">Shopping for training</div>${trainBuys.slice(0, 6).map(craftCard).join('')}` : '';
-      h += sec('craft', 'Training', '', tx.html + jump + buys, tx.info + (jx.info ? '<hr>' + jx.info : ''),
-        `${T ? `${T.E}/${T.Emax} energy · ${Math.round(T.F)}/${T.Fmax} focus` : ''}${B ? ` · jump: ${esc(kit)}${P.jump.ready ? ' – <b>ready</b>' : ''}` : ''}`);
-    }
-
-    // 2. monsters – gold and XP per courage, from your own fights
-    const safe = P.hunts.filter((x) => x.win >= 0.6);
-    const bestG = safe[0], bestX = [...safe].sort((a, b) => b.xpc - a.xpc)[0];
-    const list = [...P.hunts.filter((x) => x.win >= 0.35)].sort(plSort === 'xp' ? (a, b) => (b.win >= 0.6) - (a.win >= 0.6) || b.xpc - a.xpc : (a, b) => (b.win >= 0.6) - (a.win >= 0.6) || b.gpc - a.gpc).slice(0, 6);
-    if (list.length) {
-      const sortBtn = (k, l) => `<button data-plsort="${k}" class="${plSort === k ? 'on' : ''}" aria-pressed="${plSort === k}">${l}</button>`;
-      let t = `<div class="plh"><div class="seg sm">${sortBtn('gold', 'Gold / courage')}${sortBtn('xp', 'XP / courage')}</div></div><table class="mt"><tr><th>Monster</th><th>Win</th><th>Gold</th><th>XP</th></tr>`;
-      for (const x of list) {
-        const badge = x === bestG ? '<span class="bdg g">best gold</span>' : x === bestX ? '<span class="bdg x">best XP</span>' : '';
-        t += `<tr class="${x.win < 0.6 ? 'risky' : ''}"><td><a href="${esc(abs('hunting-grounds'))}">${ic('monster', x.name)}<span><b>${esc(x.name)}</b>${x.level ? ` <span class="sub">Lv ${x.level}</span>` : ''}${badge}${x.missionLeft ? `<span class="bdg m">📜 ${x.missionLeft} left</span>` : ''}</span></a></td>
-          <td class="${x.win >= 0.8 ? 'good' : x.win >= 0.6 ? '' : 'bad'}">${Math.round(x.win * 100)}%</td><td class="${plSort === 'gold' ? 'k' : ''}">${x.gpc.toFixed(1)}</td><td class="${plSort === 'xp' ? 'k' : ''}">${x.xpc.toFixed(2)}</td></tr>`;
-      }
-      t += `</table>`;
-      var monInfo = `<b>Best monsters</b><p>Gold and XP per courage. Gold only, like the Hunting Grounds page: what the loot sells for is not in this number. Win is your chance at full health. ${list.some((x) => x.useHist) ? 'Numbers come from your own fights' : 'These are estimates from the monster cards – fight a few times for real numbers'}. A monster under 60% win is shown dimmed with its win chance in red.</p><p>The 📜 tag shows how many kills your open guild missions still need.</p>`;
-      t += P.recs.filter((r) => r.cat === 'hunt' && (r.icon === '🧭' || r.icon === '🎯' || r.icon === '💀')).slice(0, 2).map(row).join('');
-      h += sec('hunt', 'Best monsters', '', t, typeof monInfo !== 'undefined' ? monInfo : '');
-    }
-
-    // 3. shopping & crafting – your tracked recipes (what the training plan needs is in Training); without a Training
-    // section everything lands here
-    const shopList = T || P.jump ? otherBuys : (P.crafts || []);
-    if (shopList.length) h += sec('craft', 'Shopping &amp; crafting', '', shopList.slice(0, 6).map(craftCard).join(''));
-
-    // 4. gathering and 5. upgrades & gold
-    const gR = P.recs.filter((r) => r.cat === 'gather').slice(0, 3), uR = P.recs.filter((r) => r.cat === 'upgrade' || r.cat === 'money').slice(0, 3);
-    h += sec('gather', 'Gathering', '', gR.map(row).join(''), '', gR.length ? esc(gR[0].title) + (gR.length > 1 ? ` · +${gR.length - 1} more` : '') : '');
-    h += sec('upgrade', 'Upgrades &amp; gold', '', uR.map(row).join(''), '', uR.length ? esc(uR[0].title) + (uR.length > 1 ? ` · +${uR.length - 1} more` : '') : '');
-    return h + `<div class="row-btns" style="margin-top:8px"><button data-act="planner">Open the full planner</button></div>`;
+  /* v0.61: the old Plan view is split over the sections that match the game's menu: Training › Kits and Gains, Goals › Save for,
+   * Gathering, Items › Upgrades and Hunting › Monsters. Each view shows its part at full size: no folding. */
+  let rp;
+  const recRow = (r) => {
+    const PL = self.NT.planner, tl = r.link === 'tool' || r.link === 'tierlist';
+    return `<div class="plw"><a class="pl" href="${esc(tl ? '#' : abs(r.link || ''))}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''} title="${esc(r.why)}" data-cat="${esc(r.cat)}">${(rp = PL.recParts(r)).icon}<span class="pm">${rp.title}${rp.why}</span></a>${C.rxBtn(r)}</div>`;
+  };
+  // a block with its heading and the (i) that explains it; summary/fold are gone with the long Plan page
+  const sec = (cat, title, sub, body, info) => {
+    if (!body) return '';
+    return `<section class="pls" data-cat="${cat}"><h6><span>${title}${sub ? ` <span class="sub">${sub}</span>` : ''}</span><span class="h6b">${info ? self.NT.planner.infoHtml(info) : ''}</span></h6>${body}</section>`;
+  };
+  const EMPTY = '<div class="empty">Play a little – open Hunting Grounds, Gathering and your Inventory – and NullTools fills this in.</div>';
+  /* Training › Kits (v0.61, ansjo: kits and the Train Planner are one job): today's energy on top, then the Train Planner –
+   * pick a kit, see what's missing, set things aside and run the jump step by step (content/tabs/bank.js) */
+  function renderKitsTab() {
+    const P = C.cfg.mods.planner !== false ? plannerNow() : null, T = P?.train;
+    const tx = T ? self.NT.planner.trainHtml(T, { esc, fmt: NT.fmtNum, href: abs('training-hall'), compact: true }) : null;
+    const top = tx ? sec('craft', 'Today', '', tx.html, tx.info) : '';
+    const bank = C.cfg.mods.bag !== false && C.renderBankTab ? C.renderBankTab() : '';
+    return top + bank || '<div class="empty">Open the Training Hall once so NullTools knows your energy, focus and programme.</div>';
   }
+
+  /* Training › Gains: the stat that gets you to 95% against your next monsters */
+  function renderGainsTab() {
+    const P = plannerNow();
+    return strongerHtml(C.pc(), P, sec, recRow) || EMPTY;
+  }
+
+  /* Goals › Save for: your home and horses (programmes are in Training › Programme, weapons and armour in Items › Upgrades) */
+  function renderSaveForTab() {
+    return saveForHtml(C.pc(), plannerNow(), sec, (r) => !['prog', 'weapon', 'armour'].includes(r.kind))
+      || '<div class="empty">Nothing to save for yet. Open Lodgings and the Stables once so NullTools knows your home and horses.</div>';
+  }
+
+  /* Gathering: when it pays off, and the armour you can gather for */
+  function renderGatherTab() {
+    return gatherHtml(C.pc(), plannerNow(), sec)
+      || `<div class="empty">Gathering doesn't pay more than hunting for you right now. NullTools shows it here when it does, or when you can gather for your next armour. <a href="${esc(abs('gathering'))}">Open Gathering</a> once so NullTools knows your skills.</div>`;
+  }
+
+  /* Items › Upgrades: weapon and armour against your next monster, tools to forge, and the armour you can afford */
+  const isUpRec = (r) => r.cat === 'upgrade' && (r.icon === '🛡' || r.icon === '🛠');
+  function renderUpgradesTab() {
+    const pc = C.pc(), P = plannerNow();
+    let h = saveForHtml(pc, P, sec, (r) => r.kind === 'weapon' || r.kind === 'armour', { title: 'Weapons and armour', gearOnly: true });
+    const hasArmour = h.includes('data-kind="armour"');
+    const recs = (P.recs || []).filter(isUpRec).filter((r) => !(hasArmour && r.icon === '🛡' && /^Upgrade your armour/.test(r.title)));
+    if (recs.length) h += sec('upgrade', 'To do', '', recs.map(recRow).join(''));
+    return h || `<div class="empty">No upgrade in sight. <a href="${esc(abs('arms-and-armour'))}">Open Arms &amp; Armour</a> and Gathering once so NullTools knows what you wear and your skills.</div>`;
+  }
+  // the Items section's badge: upgrades you can do now (an armour set within your gold, a tool with every material)
+  function upgradeCount() {
+    try { return (plannerNow().recs || []).filter((r) => isUpRec(r) && (/^Upgrade your armour/.test(r.title) || /^Forge /.test(r.title))).length; } catch (e) { return 0; }
+  }
+
+  /* Hunting › Monsters: where to hunt, best gold per courage first */
+  function renderMonstersTab() {
+    const P = plannerNow(), hs = [...(P.hunts || [])];
+    if (!hs.length) return '<div class="empty">Open the Hunting Grounds and fight a little: NullTools lists the monsters you have seen here.</div>';
+    const key = { gold: (x) => x.tpc ?? x.gpc, xp: (x) => x.xpc, win: (x) => x.win }[ui.monSort || 'gold'] || ((x) => x.gpc);
+    hs.sort((a, b) => (key(b) || 0) - (key(a) || 0));
+    const g = (n) => (n == null ? '–' : n >= 100 ? NT.fmtNum(Math.round(n)) : n.toFixed(1));
+    const seg = [['gold', 'Gold'], ['xp', 'XP'], ['win', 'Win']].map(([k, l]) => `<button type="button" data-monsort="${k}" class="${(ui.monSort || 'gold') === k ? 'on' : ''}" aria-pressed="${(ui.monSort || 'gold') === k}">${l}</button>`).join('');
+    const rows = hs.slice(0, 12).map((x) => `<div class="sf-row"><span class="sf-l"><a href="${esc(monHref(x))}"><b>${esc(x.name)}</b></a>${x.mission ? ' <span title="A guild mission wants this monster">📜</span>' : ''}<small>Lv ${x.level ?? '?'} · <span class="${pctCls(x.win)}">${Math.round((x.win || 0) * 100)}% win</span></small></span><span class="sf-r"><b title="Gold and loot per courage">${g(x.tpc ?? x.gpc)}g / courage</b><small>${g(x.xpc)} XP / courage</small></span></div>`).join('');
+    const info = '<b>Monsters</b><p>The monsters you have seen, with your win chance and what a fight brings per courage: gold and loot at what they really sell for, and XP. Sort by what you want more of. ⤢ Larger shows every monster with its drops.</p>';
+    return sec('hunt', 'Where to hunt', `<span class="seg sm">${seg}</span>`, rows, info);
+  }
+
+  /* ---------- 1 · Get stronger (replaces Best monsters, 0.60): the stat that gets you to 95% against your next step ---------- */
+  // the fight model takes a moment, so its answer is kept per Player context and pin
+  let gsCache = null;
+  function strongerNow(pc) {
+    const pin = ui.pinMon || '';
+    if (gsCache && gsCache.pc === pc && gsCache.pin === pin) return gsCache.R;
+    let R;
+    try { R = self.NT.fight ? self.NT.fight.stronger(pc, { pin, hp: C.snap?.bars?.health?.max, level: C.snap?.level }) : { missing: ['monsters'] }; } catch (e) { console.warn('[NullTools] fight model', e); R = { missing: ['error'] }; }
+    gsCache = { pc, pin, R };
+    return R;
+  }
+  // weapons and armour against your next-step monster (NT.gear), kept with the Get stronger answer
+  let gearCache = null;
+  function gearNow(pc) {
+    if (gearCache && gearCache.pc === pc && gearCache.pin === (ui.pinMon || '')) return gearCache.R;
+    let R = null;
+    const t = strongerNow(pc).targets?.find((x) => !x.done);
+    try { if (t && self.NT.gear) R = self.NT.gear.options(pc, t.mo, { hp: C.snap?.bars?.health?.max }); } catch (e) { console.warn('[NullTools] gear', e); }
+    gearCache = { pc, pin: ui.pinMon || '', R };
+    return R;
+  }
+  const pctCls = (w) => (w >= 0.8 ? 'good' : w >= 0.6 ? '' : 'bad');
+  function monHref(mo) {
+    const node = self.NT_BESTIARY?.NODE?.[mo.region];
+    return abs('hunting-grounds') + (node ? `#nt-go=${node}&nt-m=${encodeURIComponent(mo.name)}` : '');
+  }
+  function strongerHtml(pc, P, sec, row) {
+    const R = strongerNow(pc), fmt = (n) => Math.round(n).toLocaleString('en');
+    const moves = (P.recs || []).filter((r) => r.cat === 'hunt' && (r.icon === '🧭' || r.icon === '🎯' || r.icon === '💀')).slice(0, 2).map(row).join('');
+    const info = `<b>Get stronger</b><p>Your next step is the nearest monsters above the strongest one you already beat 95% of the time, in any hunting ground, at most 10 levels above you. Bosses are left out. Pin one to put it first.</p><p>A % with ~ in front is NullTools' estimate: the game's own % from the monster card is used once NullTools has read it at full health.</p><p>NullTools plays each fight out many times with the wiki's fight rules: your battle stats from the Training Hall (weapon, armour, school and Boons counted), your school's abilities at your rank, and the monster's stats from the wiki. It was checked against the game's own % on the monster cards and comes out 0 to 6 points lower, so it errs on the careful side.</p><p>"Train Defense +2,500" next to a monster means: train <b>your own</b> Defense by 2,500 points to win 95% against it. It is the stat that needs the fewest training points. Hover a row for the details. Sessions use what one session gives you now (the Training Hall's own estimate). </p>`;
+    if (R.missing) {
+      const why = R.missing.includes('training') ? 'Open the Training Hall once so NullTools sees your battle stats and martial school.' : R.missing.includes('health') ? 'NullTools hasn\'t read your health yet: open any game page.' : 'The fight model could not run.';
+      return sec('hunt', 'Get stronger', 'at full health', `<div class="note">${esc(why)}</div>${moves}`, info);
+    }
+    // ~: NullTools' estimate (the monster card hasn't been read at full health)
+    const T = R.targets, pct = (w, est) => `${est ? '~' : ''}${Math.round(w * 100)}%`;
+    const pinSel = () => {
+      const lv = pc.snap?.level || 1;
+      const list = (self.NT_MONSTERS?.all() || []).filter((m) => !m.boss && m.level != null && m.level <= lv + 20).sort((a, b) => a.level - b.level);
+      return `<label class="gs-pin">📌 <select data-pinmon aria-label="Pin your own monster"><option value="">${ui.pinMon ? 'Unpin' : 'Pin your own monster'}</option>${list.map((m) => `<option value="${esc(m.name)}" ${m.name === ui.pinMon ? 'selected' : ''}>${esc(m.name)} (Lv ${m.level})</option>`).join('')}</select></label>`;
+    };
+    // hover text: this is training advice for you, not the monster's own stat
+    const tipOf = (x) => x.done ? `You already win 95% or more against ${x.mo.name}.`
+      : x.best ? `Train your own ${x.best.stat} by ${fmt(x.best.add)} points to win 95% of fights against ${x.mo.name}. Of your four stats, it needs the fewest points.${x.best.sessions ? ` About ${fmt(x.best.sessions)} training session${x.best.sessions > 1 ? 's' : ''}.` : ''}`
+      : `No single stat gets you to 95% against ${x.mo.name}: train more than one.`;
+    let body = '';
+    if (!T.length) body = `<div class="note">You win 95% or more against every monster up to 10 levels above you. Move on, or pin a monster to aim at.</div>`;
+    else {
+      const t = T[0], mo = t.mo;
+      const est = t.game == null ? ' <span class="sub">(estimate)</span>' : '';
+      let lines = `<div class="gs-big">${t.pinned ? '📌 ' : ''}Next step: <a href="${esc(monHref(mo))}">${C.ic('monster', mo.name)}<b>${esc(mo.name)}</b></a> <span class="sub">Lv ${mo.level}</span> <b class="${pctCls(t.today)}">${pct(t.today, t.game == null)}</b> today${est}</div>`;
+      if (t.done) lines += `<div class="gs-l">You already win 95% or more.</div>`;
+      else if (t.best) {
+        lines += `<div class="gs-l" title="${esc(tipOf(t))}">Fastest to 95%: <b>🏋 Train your ${esc(t.best.stat)} +${fmt(t.best.add)}</b>${t.best.sessions ? ` <span class="sub">(~${fmt(t.best.sessions)} session${t.best.sessions > 1 ? 's' : ''})</span>` : ''}</div>`;
+        if (t.alts.length) lines += `<div class="gs-s">Alternatives: ${t.alts.map((a) => `${esc(a.stat)} +${fmt(a.add)}`).join(' · ')}</div>`;
+        lines += `<div class="gs-s">At 95% a won fight costs about ${Math.round(t.lost * 100)}% of your health${t.lost >= 0.5 ? ': expect about one healing potion per fight' : ''}.</div>`;
+      } else lines += `<div class="gs-l">No single stat gets you to 95%. Train more than one.</div>`;
+      body += `<div class="gs-card">${lines}</div>`;
+      const rest = T.slice(1);
+      if (rest.length) body += `<div class="gs-card gs-list">${rest.map((x) => `<div class="gs-row"><a href="${esc(monHref(x.mo))}">${C.ic('monster', x.mo.name)}<span><b>${esc(x.mo.name)}</b> <span class="sub">Lv ${x.mo.level}</span> <b class="${pctCls(x.today)}">${pct(x.today, x.game == null)}</b></span></a><span class="gs-r" title="${esc(tipOf(x))}">${x.done ? 'won 95%+' : x.best ? `🏋 Train ${esc(x.best.stat)} +${fmt(x.best.add)}` : 'train several stats'}</span></div>`).join('')}</div>`;
+    }
+    body += pinSel();
+    if (R.notes?.length) body += `<div class="gs-s">${R.notes.map(esc).join(' ')}</div>`;
+    body += moves;
+    return sec('hunt', 'Get stronger', 'at full health', body, info);
+  }
+
+  /* ---------- 2 · Save for: the next programme, the next step for your home, and horses ---------- */
+  function saveForHtml(pc, P, sec, keep = () => true, opt = {}) {
+    const G = self.NT.goals, snap = pc.snap || {}, bars = snap.bars || {}, fmt = NT.fmtNum;
+    const jb = P.jump?.cur || P.jump?.best;
+    const stat = G.statOptions({ maxFocus: bars.focus?.max || pc.home?.maxFocus, home: pc.home, prog: pc.train?.prog || 1, energyMax: bars.energy?.max,
+      energyDay: G.perDay(bars.energy), jump: jb ? { extra: jb.extra, cost: jb.cost } : null, gold: pc.funds });
+    const safe = (P.hunts || []).filter((x) => x.win >= 0.6), cDay = G.perDay(bars.courage);
+    const earnDay = safe.length && cDay ? Math.max(...safe.map((x) => x.tpc ?? x.gpc)) * cDay : null;
+    const gear = gearNow(pc), S = G.saveFor(stat, pc, earnDay, gear?.opts?.length ? gear : null);
+    S.rows = S.rows.filter(keep);
+    if (!S.rows.length) return '';
+    const g = (n) => G.gold(n);
+    const body = S.rows.map((r) => `<div class="sf-row" data-kind="${esc(r.kind || '')}"><span class="sf-l"><b>${esc(r.title)}</b><small>${esc(r.gain)}${r.sub ? ` · <span class="${r.fewer ? 'warn' : ''}">${esc(r.sub)}</span>` : ''}</small></span><span class="sf-r"><b>${g(r.price)}</b><small>${r.afford ? '<span class="good">✓ affordable</span>' : r.days ? `~${esc(G.days(r.days))}` : ''}</small>${r.feed ? `<small>feed ${g(r.feed)}/day</small>` : ''}</span>${r.warn ? `<div class="sf-warn">${esc(r.warn)}</div>` : ''}</div>`).join('');
+    const tr = S.trips, cur = S.horse;
+    const info = `<b>Save for</b><p>One list, each thing with its own gain. Training gains are in training a day, with all your energy at full natural focus. Only the next step of each is shown: the next programme, the best step for your home (an improvement, or the next home), one quality up on your horse and the other kinds of horse at Common.</p><p>Horses: ${cur?.kind ? `you ride a ${esc(cur.name)} (${esc(self.NT.stables.QUALITY[cur.tier - 1])})${cur.src === 'map' ? ', worked out from your journey times; open the Stables once to be sure' : ''}` : cur?.src ? 'you travel on foot' : 'open the Stables once so NullTools knows your horses'}. ${tr ? `Time saved counts your own ${tr.trips} journeys over the last ${Math.round(tr.days)} day${tr.days >= 1.5 ? 's' : ''}.` : 'NullTools hasn\'t seen you travel yet, so it shows the time saved on one journey to where you hunt.'} Feed is paid every day, ridden or not; NullTools warns when it's more than your courage earns a day.</p><p>Weapons and armour: the next weapon at the Forge that beats yours, and the next full set of the armour weight you wear most, with your win chance against your next step in Get stronger before and after (NullTools' estimate). ${pc.arms ? '' : 'Open Arms &amp; Armour once so NullTools knows what you wear. '}A weapon needs its school rank to work: without it you fight with your fists.</p><p>"~N days" is the gold still to go at what your best hunt earns a day. Gold counts what you carry and your Bank.</p>`;
+    const gearInfo = `<b>Weapons and armour</b><p>The next weapon at the Forge that beats yours, and the next full set of the armour weight you wear most, with your win chance against your next step in Training › Gains before and after (NullTools' estimate). ${pc.arms ? '' : 'Open Arms &amp; Armour once so NullTools knows what you wear. '}A weapon needs its school rank to work: without it you fight with your fists.</p><p>"~N days" is the gold still to go at what your best hunt earns a day. Gold counts what you carry and your Bank.</p>`;
+    return sec('upgrade', opt.title || 'Save for', pc.funds != null ? `you have ${g(pc.funds)}` : '', body, opt.gearOnly ? gearInfo : info);
+  }
+
+  /* ---------- 4 · Gathering: only when it pays off, with what each skill gives behind its (!) ---------- */
+  function gatherHtml(pc, P, sec) {
+    const A = self.NT.goals.gatherAdvice(pc, P), PL = self.NT.planner;
+    // armour you can gather for yourself, when armour is your better gear step (part 6)
+    const gear = gearNow(pc), ar = gear?.opts?.find((o) => o.kind === 'armour'), wp = gear?.opts?.find((o) => o.kind === 'weapon');
+    const AM = ar && (!wp || ar.after - ar.before >= wp.after - wp.before) ? self.NT.goals.armourMaterials(pc, gear, P) : null;
+    const allHtml = skillsHtml(A, sec);
+    if (!A.rows.length && !AM) return `<div class="note">Gathering doesn't pay more than your best hunt right now. NullTools shows it here when it does, or when you can gather for your next armour.</div>` + allHtml;
+    const tip = (sk) => (A.tips[sk] ? PL.infoHtml(A.tips[sk], `What ${sk} gives`) : '');
+    const g = (n) => `${n >= 100 ? NT.fmtNum(Math.round(n)) : n.toFixed(1)}g`;
+    let body = A.rows.slice(0, 3).map((r) => `<div class="sf-row"><span class="sf-l"><span class="sf-gt"><a href="${esc(abs('gathering'))}"><b>${esc(r.skill)}</b></a> ${tip(r.skill)}</span><small>${esc(r.reasons.slice(0, 2).join(' · ') || `${r.main} at ${r.spot}`)}</small></span><span class="sf-r"><b>${g(r.vpc)}/courage</b><small>${r.hunt != null ? `hunting: ${g(r.hunt)}` : ''}</small></span></div>`).join('');
+    if (AM) {
+      const G = self.NT.goals, s = AM.set;
+      body = `<div class="sf-row"><span class="sf-l"><b>${esc(s.name)}</b><small>${esc(gear.mo.name)} ~${Math.round(s.before * 100)}% → ~${Math.round(s.after * 100)}%</small></span><span class="sf-r"><b>${G.gold(s.price)}</b><small>+ materials</small></span></div>`
+        + AM.rows.map((m) => `<div class="sf-row"><span class="sf-l"><span class="sf-gt"><a href="${esc(abs('gathering'))}"><b>${esc(m.left)} ${esc(m.name)}</b></a></span><small>${esc(m.skill)} ${m.level} at ${esc(m.spot)}${m.skillOk ? '' : ` <span class="warn">(your ${esc(m.skill)} is too low)</span>`}</small></span><span class="sf-r"><b>${m.courage != null ? `${NT.fmtNum(m.courage)} courage` : ''}</b><small>${m.buy ? `or ~${G.gold(m.buy)} to buy` : 'no market price yet'}</small></span></div>`).join('') + body;
+    }
+    const info = '<b>Gathering</b><p>Shown only when it pays off. Short run: gold per courage at the skill\'s best spot you can use, where a material you need for your next step counts at its Marketplace price, against your best hunt (gold and loot per courage). Long run: a new spot opens within one level. The (!) next to a skill says what its materials are used for, now and at the next spot.</p>';
+    return sec('gather', 'Worth gathering now', 'when it pays more than hunting', body, info.replace('</p>', ' Armour: when the next armour set is your best gear step, the materials you still lack for it, with the courage it takes to gather them yourself and what they cost on the Marketplace.</p>')) + allHtml;
+  }
+  /* Gathering always lists the five skills (ansjo, 25 Dec 2026): your level, what the spot you can use gives and what the next
+   * spot opens, from the game's gathering spots (NT_BESTIARY) and what each material is used for */
+  function skillsHtml(A, sec) {
+    const rows = Object.entries(A.about || {}).map(([sk, a]) => {
+      const now = a.now ? `Now: ${esc(a.now)}` : a.first ? `Starts with ${esc(a.first)}` : '';
+      const nx = a.next ? `Next at ${a.next.level}: ${esc(a.next.spot)}, ${esc(a.next.main)}${a.next.toolOk === false ? ' <span class="warn">(needs a better tool)</span>' : ''}` : '';
+      const later = a.top && !(a.next && a.next.level >= a.top.match(/\d+$/)?.[0]) ? `Later: ${esc(a.top)}` : '';
+      return `<div class="sf-row"><span class="sf-l"><a href="${esc(abs('gathering'))}"><b>${esc(sk)}</b></a><small>${now}</small>${nx ? `<small>${nx}</small>` : ''}${later ? `<small>${later}</small>` : ''}</span><span class="sf-r"><b>${a.level != null ? `Lv ${a.level}` : '–'}</b></span></div>`;
+    }).join('');
+    const info = '<b>Your gathering skills</b><p>Each skill has one spot in every gathering zone; a spot opens when the skill reaches the zone\'s level. Every point of courage spent gathering gives 10 experience in that skill. In brackets: what the material is used for (gear, home improvements, the guild hall).</p>';
+    return sec('gather', 'Your gathering skills', '', rows + (Object.values(A.about || {}).some((a) => a.level == null) ? `<div class="note"><a href="${esc(abs('gathering'))}">Open Gathering</a> once so NullTools knows your levels.</div>` : ''), info);
+  }
+  onBody.change.push((e) => {
+    const s = e.target.closest?.('[data-pinmon]'); if (!s) return false;
+    ui.pinMon = s.value || ''; saveUi(); redraw(true); return true;
+  });
   onBody.click.push((e) => {
-    const fb = e.target.closest('[data-fold]'); if (fb) { const k = fb.dataset.fold, f = new Set(ui.plFold || ['Gathering', 'Upgrades & gold']); if (f.has(k)) f.delete(k); else f.add(k); ui.plFold = [...f]; saveUi(); redraw(true); return true; }
-    const ps = e.target.closest('[data-plsort]'); if (ps) { plSort = ps.dataset.plsort; redraw(true); return true; }
+    const ms = e.target.closest('[data-monsort]'); if (ms) { ui.monSort = ms.dataset.monsort; saveUi(); redraw(true); return true; }
+    const hv = e.target.closest('[data-hjview]'); if (hv) { ui.hjView = hv.dataset.hjview; saveUi(); redraw(true); return true; }
   });
 
-  Object.assign(C, { plannerNow, renderPlannerTab });
+  Object.assign(C, { plannerNow, upgradeCount, renderKitsTab, renderGainsTab, renderSaveForTab, renderGatherTab, renderUpgradesTab, renderMonstersTab });
 })();

@@ -10,6 +10,13 @@
   const NT = g.NT, B = g.NT_BESTIARY;
   const ELIXIR = 'Dawnbreak Elixir', SOON = 120, FAIR = 0.6;
   const HEAL = /healing draught|elixir of life/i;
+  /* does the Inventory page's travel pack hold healing? Only what is packed counts: the card also names
+   * pinned items that are not packed right now ("Also pinned, none packed right now: …") and a note */
+  function packHeal(card) {
+    if (!card) return null;
+    const c = card.cloneNode(true); c.querySelectorAll('.pack-pinned-out, .pack-note').forEach((x) => x.remove());
+    return HEAL.test(c.textContent || '');
+  }
   const TOP = { midJump: 100, boss: 90, donate: 82, missions: 80, route: 70, likely: 50 };
   const list = (items) => items.map((p) => `${p.n}× ${p.name}`).join(' + ');
   // what a bar holds after `min` minutes
@@ -30,6 +37,7 @@
 
   /* the kit to plan for: what the player pinned in the Train Planner, else the planner's own, else the one that needs only
    * gold they have. null = no jump they can get to with what they have */
+  let lastWhy = null;   // why pickKit's last kit didn't work out (for the Train advice)
   function pickKit({ pc, hj, have, funds }) {
     const recipe = (n) => (pc.recipes || []).find((r) => r.name === n);
     const boosters = (pc.bank?.jump || []).filter((e) => e.name !== ELIXIR && e.qty > 0);
@@ -42,16 +50,25 @@
     const check = (k) => {
       if (!k?.items?.length) return null;
       const missing = k.items.map((p) => ({ ...p, n: Math.max(0, p.n - (have[p.name] || 0)) })).filter((p) => p.n);
-      const cost = missing.reduce((a, p) => a + p.n * (NT.items.goldOf(p.r?.price) || 0), 0), mats = {};
+      let cost = missing.reduce((a, p) => a + p.n * (NT.items.goldOf(p.r?.price) || 0), 0), priced = true;
+      const mats = {};
       for (const p of missing) for (const m of p.r?.needs || []) mats[m.name] = (mats[m.name] || 0) + m.qty * p.n;
-      const ok = missing.every((p) => p.r) && Object.entries(mats).every(([n, q]) => (have[n] || 0) >= q) && (!cost || (funds != null && funds >= cost));
-      return ok ? { ...size(k), missing, cost } : null;
+      // 25 Dec 2026 (ansjo): materials you lack can be bought on the Marketplace, so they count at its price instead of
+      // ruling the kit out (a kit short of 26 Wild Honeycomb used to fall back to "Train now")
+      const buy = Object.entries(mats).map(([name, q]) => ({ name, n: Math.max(0, q - (have[name] || 0)) })).filter((m) => m.n);
+      for (const m of buy) { const pr = pc.priceOf ? pc.priceOf(m.name) : null; if (pr > 0) { m.gold = pr * m.n; cost += m.gold; } else priced = false; }
+      const ok = missing.every((p) => p.r) && priced && (!cost || (funds != null && funds >= cost));
+      lastWhy = ok ? null : { kit: k, missing, buy, cost, priced, short: funds != null && cost > funds };
+      return ok ? { ...size(k), missing, buy, cost } : null;
     };
     if (!hj) return null;
     if (pinned) return check(pinned);
     const cur = check(hj.cur); if (cur) return cur;
+    const why = lastWhy;
     const starter = check((hj.presets || [])[0]?.kit || (hj.presets || [])[0]);
-    return starter && starter.extra >= 0.5 * hj.base ? starter : null;   // less than that is a nibble, not a jump
+    if (starter && starter.extra >= 0.5 * hj.base) return starter;   // less than that is a nibble, not a jump
+    lastWhy = why || lastWhy;
+    return null;
   }
 
   /* recs: the planner's suggestions so far (changed in place). Returns the route steps, in order: { rec, then } */
@@ -125,7 +142,7 @@
 
     /* 3. today's missions, when they end soon and can still be finished */
     const todo = L && !L.stale ? L.missions.filter((m) => !m.handed && !m.ready) : [], open = todo.filter((m) => m.kind !== 'train');
-    const planOf = (m) => NT.missions.plan(m, { monsters: pc.monsters, fights: pc.fights, inv: pc.inv, boons: pc.boons });
+    const planOf = (m) => NT.missions.plan(m, { monsters: pc.monsters, fights: pc.fights, inv: pc.inv, boons: pc.boons, terr: pc.terr });
     const doable = (m) => { const p = planOf(m); return p.courage != null && !p.warn ? p.courage : null; };
     const handin = find(/^Hand in \d+ guild mission/), last = find(/^(Finish the last Guild mission|\d+ Guild missions left)/);
     const wholeDay = L && !L.stale && L.total && L.handed + L.ready + todo.length >= L.total;
@@ -160,7 +177,7 @@
         const canEarn = wholeDay && orders.every((x) => x != null) && orders.reduce((a, x) => a + x, 0) <= co && todo.length <= 2;
         const earnAfter = canEarn && !!trainLeft, earnNow = canEarn && !trainLeft, drinks = owned || earnAfter || earnNow;
         const S = {};
-        if (kit.missing.length) S.kit = { rec: add({ cat: 'now', icon: '🛠', title: `Get your jump kit: ${list(kit.missing)}`, why: `The booster cooldown has room for a happy jump${R.ready ? ' now' : ` from ${NT.clock(R.startAt)}`}${kit.cost ? `, and the kit costs ${NT.fmtGold(kit.cost)}` : ''}. Keep your energy until then.${tp?.prog?.canBuy && funds < tp.prog.price + kit.cost ? ` You can't afford ${tp.prog.name} as well.` : ''}`, link: kit.missing[0].r?.path || 'shops', dest: kit.missing[0].r?.shopName || 'the Shops', score: 97 }), then: 'get the kit' };
+        if (kit.missing.length) S.kit = { rec: add({ cat: 'now', icon: '🛠', title: `Get your jump kit: ${list(kit.missing)}`, why: `The booster cooldown has room for a happy jump${R.ready ? ' now' : ` from ${NT.clock(R.startAt)}`}${kit.cost ? `, and the kit costs ${NT.fmtGold(kit.cost)}` : ''}.${kit.buy?.length ? ` Buy ${list(kit.buy)} on the Marketplace first (or gather them): the shop needs them for the kit.` : ''} Keep your energy until then.${tp?.prog?.canBuy && funds < tp.prog.price + kit.cost ? ` You can't afford ${tp.prog.name} as well.` : ''}`, link: kit.missing[0].r?.path || 'shops', dest: kit.missing[0].r?.shopName || 'the Shops', score: 97 }), then: 'get the kit' };
         if (tp?.prog?.canBuy && funds >= tp.prog.price + kit.cost) S.learn = { rec: find(/^Learn /), then: `learn ${tp.prog.name}` };
         if (ext) S.ext = { rec: ext, then: 'Extermination' };
         if (earnNow && open.length) S.courage = { rec: last, then: 'finish your missions' };
@@ -182,6 +199,10 @@
         if (drinks && health >= 0.2) drop(/^Heal before hunting/);   // the Elixir fills health too
         if (earnAfter) drop(/^Finish the last Guild mission/);       // the jump does it
       }
+    } else if (!kit && !skip.jump && bars.energy && lastWhy) {
+      const w = lastWhy, tr = find(/^Train – /);
+      const need = w.buy.filter((m) => !m.gold || w.short);
+      if (tr) tr.why += ` No happy jump yet: your kit ${w.short ? `costs ${NT.fmtGold(w.cost)}, more than your gold` : `still needs ${list(need.length ? need : w.buy)}${w.priced ? '' : ' (no Marketplace price NullTools trusts yet: gather them or check the Marketplace)'}`}. The booster cooldown is not what stops it: up to 24 h fits.`;
     } else if (skip.jump && have[ELIXIR] && bars.energy && en < 0.2 * bars.energy.max && bars.courage && co < 0.2 * bars.courage.max) {
       add({ cat: 'now', icon: '🧪', title: `Drink your ${ELIXIR}`, why: 'Your energy and courage are nearly used up, and it fills every bar.', link: 'inventory', score: 93 });
     }
@@ -225,5 +246,5 @@
     return out.filter(Boolean).slice(0, 3);
   }
 
-  NT.nextUp = { build, packFirst, route, holdPays, HEAL };
+  NT.nextUp = { build, packFirst, route, holdPays, HEAL, packHeal };
 })(typeof self !== 'undefined' ? self : this);
