@@ -283,7 +283,7 @@
     const ls = html.indexOf('Latest sales');
     if (ls > 0) {
       const tb = html.slice(ls, html.indexOf('</table>', ls) + 8);
-      r.sales = [...tb.matchAll(/<tr>\s*<td[^>]*title="([^"]+)"[^>]*>[\s\S]*?<\/td>\s*<td[^>]*>\s*([\d,]+)\s*<\/td>\s*<td[^>]*>\s*(?:<\w+[^>]*>\s*)*([\d,.]+\s*[km]?)\s*g/g)]
+      r.sales = [...tb.matchAll(/<tr>\s*<td[^>]*title="([^"]+)"[^>]*>[\s\S]*?<\/td>\s*<td[^>]*>\s*([\d,]+)\s*<\/td>\s*<td[^>]*>\s*(?:<\w[^>]*>\s*)*([\d,.]+\s*[km]?)\s*g/g)]
         .map((m) => ({ ts: Date.parse(decode(m[1]).replace(',', '')) || null, qty: num(m[2]), price: parseGold(m[3]) }))
         .filter((x) => x.price > 0).slice(0, 25);
     }

@@ -2,6 +2,9 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.59.1 – Safer market sale reading
+- **Fixed:** reading the "Latest sales" table on a market item page could freeze the tab on unusual page markup. It now reads it in one quick pass. Prices and sales come out the same as before.
+
 ## 0.59.0 – Next up plans your next happy jump
 - **Next up now plans backwards from your next happy jump.** When the booster cooldown has room, it no longer just says "Train": it walks you through getting the kit, emptying your courage, the jump, the Dawnbreak Elixir and training again. A line under it shows the steps that follow.
 - **Courage first, if you have a Dawnbreak Elixir.** The Elixir fills courage too, so what you have left would be lost. Mission orders come first, then gathering close by. Without an Elixir your courage is left alone.
