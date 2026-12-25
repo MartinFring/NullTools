@@ -74,7 +74,8 @@ A full-page companion (opened from the Library button in the window's rail): pla
   - **⋯ on every suggestion:** ignore it (with Undo) or change your goals; the planner, popup and hub all follow your main goal
   - **✎ Customise** (title bar), in four tabs: **Layout** (starter layouts, rename sections and views, section icons, pick the view the window opens on, ↑ ↓ and hide), **Now** (per card options: how many suggestions, which shortcuts, chips on one line, training line or card), **Window** (rail icons/names, badge style, item tags everywhere / only in NullTools / off) and **Share** (layout code). Every change has Undo; the buttons only show while ✎ is on.
   - **⚙ Settings** (bottom of the rail, next to the Library): one settings page for everything – look, window size and position, features, market numbers, backup – opened over the game, with a live preview of what each setting changes
-  - item tooltips: hover any material or consumable for what it's used for, its S–C grade and why
+  - every block is its own card with a coloured edge for its kind (sell, keep, later, gathering, training, fights, goals); help text sits behind a small ⓘ, and buttons, tabs and badges show a hint on hover (tap ⓘ on a phone)
+  - item tooltips: hover any material or consumable for what it's used for, its S–C grade and why – also on item names in Market (Deals, Prices), Hunting drops, Tracked and Items (dotted underline)
 - **Next up** plans backwards from your next happy jump: kit, courage, jump, Dawnbreak Elixir, train again, with the following steps in one line. It holds your energy when a jump is close and sends you to a boss you can beat and reach in time.
   - **Bosses on Now:** awake, when you can claim one again, and a likely time window once your own sightings show a rhythm. Read from pages you open; no extra requests, no alerts.
 - **Toolbar popup:** a launcher: Next up, what needs you, quick links, the Library and Open NullTools.

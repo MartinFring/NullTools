@@ -36,7 +36,7 @@
     if (unknown.length) h += `<h6 title="NullTools knows no use for these yet. The game may give them one later, so there is no sell or keep advice.">No known use – your call</h6>`
       + unknown.map((r) => line(r, `${r.it.qty}${r.each ? ' · worth ~' + NT.fmtGold(r.each) + ' each' : ''}${kBtn(r, true)}`)).join('');
     return h + `<div class="row-btns" style="margin-top:8px"><button data-act="tierlist">Open the full tier list</button></div>
-      <h6><span>What the grades mean</span></h6>${legend()}`;
+      <details class="grx"${C.grxOpen ? ' open' : ''}><summary data-grx>Item rankings <span class="sub">– what S, A, B and C mean</span></summary>${legend()}</details>`;
   }
 
   // ✋ Keep all: the player's own "don't sell this" (nt_keepall), with Undo
@@ -48,6 +48,7 @@
       () => { save(KEYS.keepAll, before); redraw(true); });
   }
   onBody.click.push((e) => {
+    if (e.target.closest('[data-grx]')) { C.grxOpen = !C.grxOpen; return false; }   // stays open when the view redraws
     if (e.target.closest('[data-opts]')) { e.preventDefault(); C.msg({ type: 'options' }); return true; }
     const b = e.target.closest('[data-keepall]'); if (!b) return false;
     chooseKeepAll(b.dataset.keepall, b.dataset.on === '1'); return true;

@@ -44,7 +44,7 @@
     // materials for everything still to get: the Player context with only the open part of the list
     const openPc = { ...C.pc(), tracked: Object.fromEntries(Object.entries(T).filter(([, t]) => !isDone(t))) };
     const farm = self.NT.items.farmList({ have, skills: load(KEYS.skills)?.skills, level: C.snap?.level, pc: openPc }).filter((m) => m.miss > 0);
-    if (farm.length) h += `<h6><span>Materials to get</span></h6><ul class="trk-m">${farm.map((m) => `<li>${ic('item', m.name)}<span><b>${fmtNum(m.miss)}× ${esc(m.name)}</b>${m.have ? ` <span class="sub">(have ${fmtNum(m.have)})</span>` : ''}<small>${esc(m.src?.text || 'Marketplace')}${m.canGather === false ? ' – skill too low for now' : ''}</small></span></li>`).join('')}</ul>`;
+    if (farm.length) h += `<h6><span>Materials to get</span></h6><ul class="trk-m">${farm.map((m) => `<li${self.NT.itemTip.attr(m.name)}>${ic('item', m.name)}<span><b>${fmtNum(m.miss)}× ${esc(m.name)}</b>${m.have ? ` <span class="sub">(have ${fmtNum(m.have)})</span>` : ''}<small>${esc(m.src?.text || 'Marketplace')}${m.canGather === false ? ' – skill too low for now' : ''}</small></span></li>`).join('')}</ul>`;
     // add anything the shops sell
     const names = catalogItems().map((x) => x.name).sort();
     h += `<div class="trk-add"><input list="nt-trk-names" placeholder="Add an item from the shops…" data-trkname aria-label="Item to track"><input type="number" min="1" value="1" data-trkn aria-label="How many"><button data-trkadd>Add</button>

@@ -63,14 +63,14 @@
     for (const m of Object.values(per)) for (const [d, c] of Object.entries(m.drops)) allDrops[d] = (allDrops[d] || 0) + c;
     const dl = Object.entries(allDrops).sort((a, b) => b[1] - a[1]);
     if (dl.length) h += '<h6>Loot collected</h6><div class="loot">' + dl.map(([d, c]) =>
-      `<a class="chip" href="${esc(itemHref(d))}" title="${esc(d)} – show in your inventory">${ic('item', d, FALLBACK.item)}<b>${c}</b> ${esc(d)}</a>`).join('') + '</div>';
+      `<a class="chip" href="${esc(itemHref(d))}"${self.NT.itemTip.attr(d)}>${ic('item', d, FALLBACK.item)}<b>${c}</b> ${esc(d)}</a>`).join('') + '</div>';
     h += '<h6>Per monster</h6>';
     for (const [name, m] of Object.entries(per).sort((a, b) => b[1].n - a[1].n)) {
       const drops = Object.entries(m.drops).sort((a, b) => b[1] - a[1]);
       h += `<details class="mon"><summary><span>${link(abs('hunting-grounds'), ic('monster', name) + esc(name), 'Go to the Hunting Grounds', wikiRegion(m.region))}</span>
         <span>${m.n} · ${Math.round((m.w / m.n) * 100)}% · ${(m.gold / m.n).toFixed(0)}g</span></summary>
         <div class="kv"><span>Avg XP / fight</span><b>${(m.xp / m.n).toFixed(1)}</b></div>
-        ${drops.length ? drops.map(([d, c]) => `<div class="kv"><span>${link(itemHref(d), ic('item', d, FALLBACK.item) + esc(d), 'Show in your inventory')}</span><b>${c} · ${((c / m.w || 0) * 100).toFixed(1)}%</b></div>`).join('')
+        ${drops.length ? drops.map(([d, c]) => `<div class="kv"><span>${link(itemHref(d), `<span${self.NT.itemTip.attr(d)}>` + ic('item', d, FALLBACK.item) + esc(d) + '</span>', 'Show in your inventory')}</span><b>${c} · ${((c / m.w || 0) * 100).toFixed(1)}%</b></div>`).join('')
           : '<div class="empty">No drops yet.</div>'}</details>`;
     }
     return h + '<div class="note">Drop rate = drops per won fight.</div>';

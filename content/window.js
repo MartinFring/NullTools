@@ -58,8 +58,18 @@
   .mini div{height:100%;background:linear-gradient(90deg,#8a6a2a,#e0b45a)}
   .warnrow td{background:rgba(224,160,58,.08)}
   .kv{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dotted #3a2e20}
+  [data-nt-item]{cursor:help;text-decoration:underline dotted rgba(227,182,92,.5);text-decoration-skip-ink:none;text-underline-offset:3px}
   .kv span{color:#c9b894}
   .tier-tag{display:inline-block;margin-left:5px;padding:0 5px;border:1px solid currentColor;border-radius:6px;font-size:11px;font-weight:700;line-height:15px;color:#c9b894}
+  /* cards and hints (25 Dec 2026) */
+  .card{position:relative;margin:0 0 10px;padding:8px 10px 9px;border:1px solid #3d3020;border-left:3px solid var(--ac,#d9a441);border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.14));--cc:var(--ac,#d9a441)}
+  .card>h6:first-child{margin:0 0 6px;padding:0;border-bottom:0;color:#f1e4c8} .card>h6:first-child::before{display:none} .card>:last-child{margin-bottom:0}
+  .card .kv:last-child{border-bottom:0} .card .note{margin-top:6px}
+  .ih{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:6px;vertical-align:1px;border-radius:50%;border:1px solid #8a7a5e;color:#a8977a;font:italic 700 9.5px/1 Georgia,serif;cursor:help;flex:none}
+  .ih-c{position:absolute;top:7px;right:8px;margin:0;z-index:1} .card:has(>.ih-c){padding-right:28px}
+  .ih:hover,.ih:focus-visible{color:#f0d08a;border-color:#d9a441;outline:none}
+  .hint{position:fixed;left:0;top:0;z-index:2147483647;max-width:250px;padding:7px 9px;border:1px solid #6b5430;border-radius:8px;background:#0f0b08;color:#eadcc2;font-family:Inter,"Segoe UI",Roboto,Ubuntu,Cantarell,"Noto Sans","DejaVu Sans",Arial,sans-serif;font-size:12px;font-weight:400;font-style:normal;line-height:1.4;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.7);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s;white-space:pre-line}
+  .hint.on{opacity:1;visibility:visible}
   .note{margin-top:8px;padding:6px 8px;border-radius:6px;background:rgba(0,0,0,.25);font-size:12.5px;color:#c4b391}
   .empty{color:#7d6f58;font-style:italic;padding:4px 0}
   .dn{margin:0 0 10px} .dn-h{font-size:12px;font-weight:600;color:#e3b65c;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px} .dn-tips{margin-top:10px;padding-top:8px;border-top:1px solid #3d3020} .dn-tips .dn-h{color:#c4b391}
@@ -440,6 +450,8 @@
   .ib.rf.busy{animation:ntspin 1s linear infinite;pointer-events:none} @keyframes ntspin{to{transform:rotate(360deg)}}
   /* item grades in their own colour (S orange, A purple, B yellow, C white) and the legend under Keep or sell */
   .grd{display:inline-block;min-width:16px;margin-left:5px;padding:0 4px;border:1px solid;border-radius:5px;font-size:11px;font-weight:700;line-height:15px;text-align:center;background:rgba(0,0,0,.25)}
+  .grx{margin-top:8px;border:1px solid #3d3020;border-radius:8px;padding:6px 9px} .grx summary{cursor:pointer;font-weight:600;font-size:12.5px;color:#d9a441;list-style:none}
+  .grx summary::before{content:'▸ ';color:#a8977a} .grx[open] summary::before{content:'▾ '} .grx summary::-webkit-details-marker{display:none} .grx[open] .grl{margin-top:8px}
   .grl{display:flex;flex-direction:column;gap:6px;margin:2px 0 4px} .grl-r{display:flex;gap:8px;align-items:flex-start} .grl-r .grd{margin:1px 0 0;flex:none}
   .grl-r span{display:flex;flex-direction:column;min-width:0} .grl-r b{font-size:12.5px} .grl-r small{color:#a8977a;font-size:11.5px;line-height:1.35}
   .grl-f{color:#a8977a;font-size:11.5px;margin-top:2px} .grl-f a{color:#d9a441}
@@ -469,7 +481,7 @@
       <div class="main"><nav class="tabs" aria-label="Sections">${secs().filter((s) => s[0] !== 'settings').map(([k, i, l]) => `<button data-sec="${k}" aria-label="${l}" title="${esc(SEC_TITLE[k] || l)}"><span class="ti">${i}</span><span class="tl">${l}</span><span class="bd"></span></button>`).join('')}<button type="button" class="setb" data-a="settings" aria-label="Settings" title="Settings: look, window, features, market numbers, backup"><span class="ti">⚙</span><span class="tl">Settings</span></button><button type="button" class="lib" data-a="lib" aria-label="Open the Library" title="Library: items, recipes, tools, market prices"><span class="ti">📚</span><span class="tl">Library</span></button></nav>
         <div class="col"><div class="sect" role="tablist"></div><div class="ebar" style="display:none"><span>Customising. Changes save as you go.</span><button type="button" data-a="done">Done</button></div><div class="b"></div></div></div>
       <div class="grip" title="Drag to resize"></div>`;
-    C.root.appendChild(C.win);
+    C.root.appendChild(C.win); hints();
     // a layout saved by an older version (sections Now · Goals · Items · Log, the Plan view) moves over once
     if (ui.layoutV !== 2) { LAY.migrate(ui); saveUi(); }
     if (ui.startOn === 'now') ui.tab = 'meters'; else if (ui.startOn && ui.startOn !== 'last' && viewOf(ui.startOn)) ui.tab = ui.startOn;
@@ -958,13 +970,67 @@
     if (C.seenTab === k) return; C.seenTab = k;
     const s = ui.seenV || (ui.seenV = {}); if ((s[k] || 0) < 3) { s[k] = (s[k] || 0) + 1; saveUi(); }
   }
+  /* Every block is its own card with a coloured edge that says what kind it is, and plain explanation text moves
+   * into an (i) hint on the card's heading (ansjo, 25 Dec 2026: "windows for everything, info on hover").
+   * Done on the rendered DOM, so every view gets it without each renderer knowing. */
+  const ACCENT = [[/no known|unknown/i, '#9c8b6c'], [/sell|worth listing|rising|merchant|profit/i, '#7fd06a'], [/keep|save for|saving|priorit|upgrade/i, '#f0b44c'],
+    [/later|next|soon|dropping|tracked|price/i, '#7fb0ff'], [/gather|skill|mining|forag|fishing|woodcut|trapping/i, '#5fc9a8'],
+    [/train|kit|jump|gain|today|programme|energy|focus|stat/i, '#ff8a5c'], [/fight|monster|hunt|loot|boss|win/i, '#e0675a'], [/mission|deed|goal/i, '#b98cff']];
+  const accentFor = (t) => (ACCENT.find(([re]) => re.test(t)) || [0, '#d9a441'])[1];
+  function cardify(root) {
+    let card = null;
+    const start = (h) => { card = document.createElement('div'); card.className = 'card'; card.style.setProperty('--ac', accentFor(h?.textContent || '')); return card; };
+    for (const el of [...root.children]) {
+      if (el.matches('.here,.vwhat,.card')) { card = null; continue; }
+      if (el.matches('section.pls')) { card = null; el.classList.add('card'); el.style.setProperty('--ac', accentFor(el.querySelector('h6')?.textContent)); continue; }
+      if (el.tagName === 'DIV' && el.querySelector(':scope > h6, :scope > section.pls')) { card = null; cardify(el); continue; }
+      if (el.tagName === 'H6' || !card) el.before(start(el.tagName === 'H6' ? el : null));
+      card.appendChild(el);
+    }
+    // explanation notes (and a loose grey .sub line) go into the card's (i): on its heading, or in its top corner
+    root.querySelectorAll('.card .note, .card > div.sub').forEach((n) => {
+      if (n.querySelector('a,button,input,select,details,[data-nt-item]') || !n.textContent.trim()) return;   // a note you can act on stays
+      const c = n.closest('.card'), h = c.querySelector(':scope > h6, :scope > section > h6');
+      const i = document.createElement('i'); i.className = 'ih'; i.tabIndex = 0; i.textContent = 'i';
+      const old = (h ? h.querySelector('.ih') : c.querySelector(':scope > .ih-c'));
+      if (old) { old.dataset.hint += '\n\n' + n.textContent.trim(); n.remove(); return; }
+      i.dataset.hint = n.textContent.trim();
+      if (h) (h.querySelector(':scope > span:first-child') || h).appendChild(i); else { i.classList.add('ih-c'); c.prepend(i); }
+      n.remove();
+    });
+  }
+  /* One small hint box for anything with data-hint or a title: buttons, badges, the (i)s. Item names (data-nt-item) keep
+   * their own item tooltip (shared/itemtip.js). On phones a tap on an (i) opens it and the next tap closes it. */
+  function hints() {
+    const tip = document.createElement('div'); tip.className = 'hint'; tip.setAttribute('role', 'tooltip'); C.root.appendChild(tip);
+    let cur = null, t = 0;
+    const show = (el) => {
+      tip.textContent = el.dataset.hint; tip.classList.add('on');
+      const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      let y = r.bottom + 6; if (y + h > innerHeight - 6) y = r.top - h - 6;
+      tip.style.left = Math.round(Math.max(6, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 6))) + 'px'; tip.style.top = Math.round(Math.max(6, y)) + 'px';
+    };
+    const hide = () => { clearTimeout(t); cur = null; tip.classList.remove('on'); };
+    const find = (e) => {
+      const el = e.target.closest?.('[data-hint],[title]');
+      if (!el || el.closest('[data-nt-item]')) return null;
+      if (el.hasAttribute('title')) { if (el.title) el.dataset.hint = el.title; el.removeAttribute('title'); }   // ours instead of the browser's
+      return el.dataset.hint ? el : null;
+    };
+    C.root.addEventListener('mouseover', (e) => { const el = find(e); if (el === cur) return; hide(); if (el) { cur = el; t = setTimeout(() => show(el), 160); } });
+    C.root.addEventListener('focusin', (e) => { const el = find(e); hide(); if (el && el.matches(':focus-visible')) { cur = el; show(el); } });
+    C.root.addEventListener('focusout', hide);
+    C.root.addEventListener('mousedown', hide, true);
+    addEventListener('scroll', hide, true);
+    C.root.addEventListener('click', (e) => { const i = e.target.closest('.ih'); if (i) { e.stopPropagation(); cur = i; show(i); } });
+  }
   function topHtml(en) {
-    const k = ui.tab, what = (ui.seenV?.[k] || 0) <= 3 && LAY.WHAT[k];
+    const k = ui.tab;
     const pv = LAY.viewForPath(location.pathname), pvv = pv && pv !== k && en[pv] ? viewOf(pv) : null;
     const lg = LARGER[k] ? `<a href="#" class="vlg" data-tl="${LARGER[k]}" title="Open this view larger in the Library">⤢ Larger</a>` : '';
     let h = '';
     if (pvv) h += `<div class="here"><span>📍 For this page: <b>${esc(pvv.l)}</b></span><button type="button" data-gotab="${pv}">Open</button></div>`;
-    if (what || lg) h += `<div class="vwhat">${what ? `<span>${esc(LAY.WHAT[k])}</span>` : '<span></span>'}${lg}</div>`;
+    if (lg) h += `<div class="vwhat"><span></span>${lg}</div>`;   // the view's description is the hover hint on its tab now
     return h;
   }
   function redraw(force) {
@@ -990,7 +1056,7 @@
     // the tabs above the content: the section's views, or just its name when it has one view
     const vs = sec[3].filter(([k]) => en[k]);
     const sectHtml = vs.length > 1
-      ? vs.map(([k, l]) => `<button type="button" class="vt${k === ui.tab ? ' on' : ''}" role="tab" aria-selected="${k === ui.tab}" tabindex="${k === ui.tab ? 0 : -1}" data-view="${k}">${l}<span class="bd" data-b="${k}" style="display:none"></span></button>`).join('')
+      ? vs.map(([k, l]) => `<button type="button" class="vt${k === ui.tab ? ' on' : ''}" role="tab" aria-selected="${k === ui.tab}" tabindex="${k === ui.tab ? 0 : -1}" data-view="${k}" data-hint="${esc(LAY.WHAT[k] || '')}">${l}<span class="bd" data-b="${k}" style="display:none"></span></button>`).join('')
       : `<span class="sh">${esc((vs[0] || sec[3][0])[1])}</span>`;
     const sect = C.win.querySelector('.sect');
     if (sect.dataset.h !== sectHtml) { sect.innerHTML = sectHtml; sect.dataset.h = sectHtml; sect.setAttribute('aria-label', sec[2]); chromeAt = 0; }
@@ -1005,7 +1071,7 @@
     const html = render ? topHtml(en) + render() : settingsHtml(ui.tab);
     if (html !== lastHtml || force) {
       const open = $$('details[open] summary a.lnk', C.body).map((a) => a.textContent);
-      C.body.innerHTML = html; lastHtml = html; self.NT.ICONS?.iconize(C.body);
+      C.body.innerHTML = html; lastHtml = html; self.NT.ICONS?.iconize(C.body); if (render) cardify(C.body);
       $$('details', C.body).forEach((d) => { if (open.includes(d.querySelector('summary a.lnk')?.textContent)) d.open = true; });
       const sel = C.body.querySelector('select[data-cfg="lootRange"]'); if (sel) sel.value = C.cfg.lootRange;
     }

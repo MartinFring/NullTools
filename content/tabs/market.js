@@ -41,7 +41,7 @@
       : `${d.a.sold7} sold in the last 7 days at about ${NT.fmtGold(d.ref)}${d.profit > 0 ? ` – reselling pays about ${NT.fmtGold(d.profit)} each after tax` : ''}`;
     const dealTag = (d) => d.kind === 'flip' ? `<span class="good">+${NT.fmtGold(d.profit)} at merchants</span>` : `<span class="good">−${Math.round(d.off * 100)}%</span>${d.kind === 'rare' ? ' <span class="muted">rare</span>' : ''}`;
     h += `<h6>Deals right now</h6>`;
-    h += deals.length ? deals.slice(0, 8).map((d) => `<div class="kv"><span>${link(abs('market?view=' + d.id), ic('item', d.p.name, FALLBACK.item) + esc(d.p.name), 'Open it on the Marketplace')}</span>
+    h += deals.length ? deals.slice(0, 8).map((d) => `<div class="kv"><span>${link(abs('market?view=' + d.id), `<span${self.NT.itemTip.attr(d.p.name, d.id)}>` + ic('item', d.p.name, FALLBACK.item) + esc(d.p.name) + '</span>', 'Open it on the Marketplace')}</span>
         <b title="${esc(dealWhy(d))}">${G(d.ask)} ${dealTag(d)}</b></div>`).join('')
       : '<div class="empty">No offers well under their real price among the items NullTools has seen.</div>';
     const st = load(KEYS.syncStatus, {}).prices?.msg || '';
@@ -64,7 +64,7 @@
     const rows = Object.entries(P).filter(([id, p]) => own[id] && p?.name).map(([id, p]) => ({ id, p, a: NT.assessMarket(p, pc) || {}, n: own[id] }))
       .filter((r) => r.a.trend != null && (r.a.sold7 || 0) > 0);
     const pct = (t) => `${t > 0 ? '+' : ''}${Math.round(t * 100)}%`;
-    const row = (r) => `<div class="sf-row"><span class="sf-l"><span>${ic('item', r.p.name) || ''}<b>${esc(r.p.name)}</b></span><small>you have ${fmtNum(r.n)} · ${fmtNum(r.a.sold7)} sold this week</small></span><span class="sf-r"><b class="${r.a.trend > 0 ? 'good' : 'bad'}">${pct(r.a.trend)}</b><small>${r.a.value != null ? G(r.a.value) + ' each' : ''}</small></span></div>`;
+    const row = (r) => `<div class="sf-row"><span class="sf-l"><span${self.NT.itemTip.attr(r.p.name)}>${ic('item', r.p.name) || ''}<b>${esc(r.p.name)}</b></span><small>you have ${fmtNum(r.n)} · ${fmtNum(r.a.sold7)} sold this week</small></span><span class="sf-r"><b class="${r.a.trend > 0 ? 'good' : 'bad'}">${pct(r.a.trend)}</b><small>${r.a.value != null ? G(r.a.value) + ' each' : ''}</small></span></div>`;
     const up = rows.filter((r) => r.a.trend >= 0.1).sort((a, b) => b.a.trend - a.a.trend).slice(0, 6);
     const down = rows.filter((r) => r.a.trend <= -0.1).sort((a, b) => a.a.trend - b.a.trend).slice(0, 6);
     if (!up.length && !down.length) return '<div class="empty">No big price moves on what you own this week.</div>';

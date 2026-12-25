@@ -2,6 +2,11 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.61.0 – Cards, hover hints and what items are for
+- **Every block in the window is its own card,** with a coloured edge that shows what kind it is: green to sell, gold to keep, blue for later, teal for gathering, orange for training, red for fights, purple for goals.
+- **Explanations hide until you hover them.** Grey help text moved into a small ⓘ on its card; buttons, tabs and badges show a hint when you rest the mouse on them. On a phone, tap the ⓘ. The grade legend in Items › Keep or sell folds away under "Item rankings".
+- **Hover an item name to see what it's for.** More lists in the window now show the item card when you rest the mouse on a name: Market › Deals right now and Prices, Hunting drops, the materials in Tracked, and your tools and gear in Items. Names with a card have a dotted underline. To look up any item by name, use the search in Library › Items.
+
 ## 0.60.0 – Tabs that match the game, and your home counted right
 - **The window's tabs now follow the game's own menu:** Now and Goals first, then Training · Market · Hunting · Gathering · Items. If you know where something is in the game, you know where to look in NullTools. Hover a tab for the game place it belongs to.
 - **Plan is split up, so each part has one home:** today's training, the happy jump kit and the Train Planner are one view, Training › Kits; "Get stronger" is Training › Gains, "Where gold buys the most training" is Training › Programme, weapon, armour and tool upgrades are Items › Upgrades, your home and horses are Goals › Save for, and Gathering has its own tab.
