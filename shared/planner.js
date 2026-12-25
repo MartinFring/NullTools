@@ -21,9 +21,11 @@
   /* ---------- hunting: expected value per courage for every monster you've seen ---------- */
   // A monster card's win chance is close to the real odds, but it is for your health right now. Keep the last one read at
   // (nearly) full health beside it: that is what you can beat. hp: health share when the card was read, null = unknown.
+  // hurt: only ever read while hurt, so the real chance is higher than the card says.
   function monsterCard(old, card, { hp = null, at = Date.now() } = {}) {
-    const m = { ...old, ...card };
+    const m = { ...old, ...card, win: card.win ?? old?.win };   // a card we couldn't read the chance from keeps the last one
     if (card.win != null && ((hp != null && hp >= 0.9) || (old?.winFull != null && card.win > old.winFull))) { m.winFull = card.win; m.winFullAt = at; }
+    m.hurt = m.winFull == null && (hp != null ? hp < 0.9 : !!old?.hurt);
     return m;
   }
   /* Your win chance now. The card at full health leads, and the fights since it was read adjust it (it counts as 10 fights).
@@ -37,6 +39,9 @@
     const last = list.slice(0, 20), share = last.length ? last.filter((f) => f.won).length / last.length : null;
     return last.length >= 5 ? share : m.win ?? share;
   }
+  const newestFirst = (list) => list.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  // the same chance for one monster, for whoever has the stored cards and fight log (missions, deeds). null = nothing known
+  const winOf = (name, monsters, fights) => winNow(monsters?.[name] || {}, newestFirst(Object.values(fights || {}).filter((f) => f.monster === name && !f.boss))) ?? null;
   // the caller's price lookup. Own property only: every object inherits a valueOf(), so a default would never apply
   const valueFn = (o) => (Object.prototype.hasOwnProperty.call(o, 'valueOf') ? o.valueOf : () => 0);
   // how many times a full courage bar pays for something that costs `cost`
@@ -47,8 +52,8 @@
     const hist = {};
     for (const f of Object.values(fights)) {
       if (f.boss) continue;
-      const h = (hist[f.monster] ||= { n: 0, list: [], drops: {} });
-      h.n++; h.list.push(f);
+      const h = (hist[f.monster] ||= { n: 0, won: 0, list: [], drops: {} });
+      h.n++; h.list.push(f); if (f.won) h.won++;
       for (const it of f.items || []) { h.drops[it.name] = (h.drops[it.name] || 0) + it.n; }
     }
     const rows = [];
@@ -59,21 +64,23 @@
       const bm = B.findMonster(name);
       const courage = m.courage || null;
       if (!courage) continue;                         // need the card (Hunting Grounds) to know the courage cost
-      const list = h ? h.list.sort((a, b) => (b.ts || 0) - (a.ts || 0)) : [];
+      const list = h ? newestFirst(h.list) : [];
       const win = winNow(m, list);
       if (win == null) continue;
       // what a win pays: your last 20 wins, else the middle of the card's range
       const wins = list.filter((f) => f.won).slice(0, 20), useHist = wins.length >= 5, avg = (k) => wins.reduce((a, f) => a + (f[k] || 0), 0) / wins.length;
       const goldFight = win * (useHist ? avg('gold') : ((m.gMin || 0) + (m.gMax || 0)) / 2);
       const xpFight = win * (useHist ? avg('xp') : m.xp || 0);
-      // what the drops sell for, a full courage bar of them at a time
+      // drops per fight: what a win gives times your win chance now. What they sell for: a full courage bar of them at a time
       const bar = perBar(input, courage);
-      const lootFight = h ? Object.entries(h.drops).reduce((a, [k, v]) => a + (v / h.n) * (valueOf(k, Math.max(1, Math.round((v / h.n) * bar))) || 0), 0) : 0;
+      const drops = h?.won ? Object.entries(h.drops).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: k, n: v, per: win * v / h.won })) : [];
+      const lootFight = drops.reduce((a, d) => a + d.per * (valueOf(d.name, Math.max(1, Math.round(d.per * bar))) || 0), 0);
       rows.push({
         name, level: m.lvl || bm?.level || null, region: bm?.region || m.region || '', courage, win, n: h?.n || 0, useHist,
         goldFight, lootFight, xpFight,
         gpc: goldFight / courage, tpc: (goldFight + lootFight) / courage, xpc: xpFight / courage,   // gpc = gold only, like the Hunting Grounds page
-        drops: h ? Object.entries(h.drops).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: k, n: v, per: v / h.n })) : [],
+        drops,
+        hurt: !!m.hurt && list.length < 5,             // the chance is a card read while hurt: at full health it is higher
         risky: win < 0.6, mission: !!m.mission,
         gap: m.lvl && level ? m.lvl - level : null,
       });
@@ -783,6 +790,7 @@
     const gathers = gatherTable(input);
     const safeHunts = hunts.filter((h) => h.win >= 0.6);
     const bestGold = safeHunts[0] || null;
+    const bestPay = [...safeHunts].sort((a, b) => b.tpc - a.tpc)[0] || null;   // gold + loot: what gathering has to beat
     const bestXp = [...safeHunts].sort((a, b) => b.xpc - a.xpc)[0] || null;
     const openSpots = gathers.filter((s) => s.open);
     const bestSpot = openSpots[0] || null;
@@ -802,7 +810,8 @@
     } else if (en && en.pct >= 0.8) add({ cat: 'now', icon: '🏋', title: `Train – energy ${en.cur}/${en.max}`, why: `Stats decide every fight and training is the only way to raise them. ${Math.floor(en.cur / 5)} sessions available (5 energy each)${fo && fo.cur > fo.max ? ' – your focus is above max, train before the next quarter hour' : ''}.`, link: 'training-hall', score: 95 - (1 - en.pct) * 30 });
     if (co && co.pct >= 0.8) {
       const sk = input.goals?.skip || {};   // what you don't do is never the target
-      const g0 = sk.hunt ? null : bestGold, s0 = sk.gather ? null : bestSpot;
+      const s0 = sk.gather ? null : bestSpot;
+      const g0 = sk.hunt ? null : s0 && bestGold && s0.vpc > bestGold.tpc ? bestPay : bestGold;   // gathering beats the best gold hunt: does it beat the best loot too?
       const target = g0 && s0 && s0.vpc > g0.tpc ? `gather at ${s0.spot}` : g0 ? `hunt ${g0.name}` : s0 ? (sk.hunt ? `gather at ${s0.spot}` : `hunt, or gather at ${s0.spot}`) : sk.gather ? 'hunt' : sk.hunt ? 'gather' : 'hunt or gather';
       add({ cat: 'now', icon: '🔥', title: `Spend courage – ${co.cur}/${co.max}: ${target}`, why: 'Courage refills every 5 minutes; a full bar is wasted regen.', link: /gather/.test(target) ? 'gathering' : 'hunting-grounds', score: 90 - (1 - co.pct) * 30, ...(/^hunt /.test(target) && g0 ? at(g0.region) : {}) });
     }
@@ -815,7 +824,7 @@
       // the last mission or two of the day come first: all 8 handed in = a Dawnbreak Elixir (a second full Train max)
       const todo = L.missions.filter((x) => !x.handed && !x.ready);
       if (todo.length && todo.length <= 2 && L.total) {
-        const m = todo[0], mp = NT.missions.plan(m, { monsters: input.monsters, inv, boons: input.boons });
+        const m = todo[0], mp = NT.missions.plan(m, { monsters: input.monsters, fights: input.fights, inv, boons: input.boons });
         const mon = m.kind === 'hunt' ? B.findMonster(m.target) : null, gi = m.kind === 'gather' ? B.findMaterial(m.target) : null;
         const loc = mon ? at(mon.region, m.target) : gi ? { ...at(gi.region), where: `${gi.spot} (${gi.region})`, link: 'gathering' } : { link: mp.href || 'adventurers-guild' };
         const what = m.kind === 'hunt' ? `slay ${m.need - m.liveHave} more ${m.target}` : m.kind === 'train' ? `${m.need - m.liveHave} more energy of training` : `${m.need - m.liveHave} more ${m.target}`;
@@ -846,7 +855,7 @@
     const nextRegion = B.REGIONS[B.REGIONS.indexOf(curRegion) + 1];
     // only say "move on" when you can actually beat what's left here: every monster of this ground we have numbers for
     // is an easy win (80%+), and we have numbers for most of them. Otherwise it's "Coming up", with what still stands in the way.
-    const here = hunts.filter((h) => h.region === curRegion.name);
+    const here = hunts.filter((h) => h.region === curRegion.name && !(h.hurt && h.win < 0.8));   // read while hurt says nothing about too hard
     const regionCount = Object.values(B.MONSTERS).filter((m) => m.region === curRegion.name && !m.boss).length;
     const hard = here.filter((h) => h.win < 0.8).sort((a, b) => a.win - b.win);
     const seenEnough = here.length >= Math.min(3, regionCount) && here.length >= regionCount * 0.6;
@@ -863,8 +872,8 @@
 
     /* 5. gathering */
     if (bestSpot) {
-      const vsHunt = bestGold ? bestSpot.vpc / bestGold.tpc : null;   // both count what the materials/loot sell for
-      add({ cat: 'gather', icon: '⛏', title: `Best gathering: ${bestSpot.main} at ${bestSpot.spot}`, why: `≈ ${bestSpot.vpc.toFixed(1)}g per courage (${bestSpot.skill}, ${bestSpot.courage} courage/gather: about 2× ${bestSpot.main} at ~${NT.fmtGold(bestSpot.mainV)} + a ${Math.round(bestSpot.bonusP * 100)}% chance of ${bestSpot.bonus} at ~${NT.fmtGold(bestSpot.bonusV)})${vsHunt ? ` · ${vsHunt >= 1 ? `beats your best hunt (${bestGold.tpc.toFixed(1)}g/courage with loot)` : `hunting pays more (${bestGold.tpc.toFixed(1)}g/courage with loot) – gather for skill levels and recipes`}` : ''}`, link: 'gathering', score: vsHunt && vsHunt >= 1 ? 64 : 48, data: bestSpot });
+      const vsHunt = bestPay ? bestSpot.vpc / bestPay.tpc : null;   // both count what the materials/loot sell for
+      add({ cat: 'gather', icon: '⛏', title: `Best gathering: ${bestSpot.main} at ${bestSpot.spot}`, why: `≈ ${bestSpot.vpc.toFixed(1)}g per courage (${bestSpot.skill}, ${bestSpot.courage} courage/gather: about 2× ${bestSpot.main} at ~${NT.fmtGold(bestSpot.mainV)} + a ${Math.round(bestSpot.bonusP * 100)}% chance of ${bestSpot.bonus} at ~${NT.fmtGold(bestSpot.bonusV)})${vsHunt ? ` · ${vsHunt >= 1 ? `beats your best hunt (${bestPay.tpc.toFixed(1)}g/courage with loot)` : `hunting pays more (${bestPay.tpc.toFixed(1)}g/courage with loot) – gather for skill levels and recipes`}` : ''}`, link: 'gathering', score: vsHunt && vsHunt >= 1 ? 64 : 48, data: bestSpot });
     }
     for (const s of openSpots.filter((x) => x.tracked)) {
       const items = s.needFor.map((n) => `${Math.max(0, tn[n] - (have[n] || 0))}× ${n}`).filter((x) => !/^0×/.test(x));
@@ -978,5 +987,5 @@
 .nt-where{display:block;color:var(--soft);font-weight:600;font-size:.92em;margin:1px 0}
 .nt-cat{color:var(--cc);font-weight:600} .nt-cat:not(:empty)::after{content:" · ";color:var(--dim);font-weight:400}`;
 
-  NT.planner = { monsterCard, tolLimit, bonusChance, gatherCourage, kitKey, fmtG, jumpsBeforeLimit, kitPresets, kitAfter, boosterOf, jumpReadyAt, PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, calcTraining, calcJump, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
+  NT.planner = { monsterCard, winOf, tolLimit, bonusChance, gatherCourage, kitKey, fmtG, jumpsBeforeLimit, kitPresets, kitAfter, boosterOf, jumpReadyAt, PRIO, SKIP, GOAL_PRIO, prioOf, recKey, areaOf, steer, slotsFor, infoHtml, jumpPlanner, jumpHtml, PROGRAMMES, calcTraining, calcJump, trainHtml, focusMult, trainGain, cheapestSweets, trainingPlan, FAM_LABEL, craftTargets, CAT, CAT_VAR, CAT_CSS, recParts, splitPct, plan, huntTable, gatherTable, toolTierOf, toolMaxZone, ZONE_MERCHANT };
 })(typeof self !== 'undefined' ? self : this);

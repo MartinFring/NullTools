@@ -2,6 +2,15 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.57.2
+From a last check of 0.57.0 and 0.57.1 before release.
+- **Hunt or gather** now looks at the hunt that pays most with its loot, not only the best gold hunt. The same goes for a savings goal. *Best gold* still means gold alone, like on the Hunting Grounds page.
+- **Loot per fight follows your win chance now.** Old losses no longer make a monster's drops look rarer than they are.
+- **Guild missions and Deeds use the same win chance** as the planner, your latest fights included.
+- **First look at a hunting ground while hurt:** those monsters are no longer called too hard. Open the page at full health for the real chance.
+- **Archie and Daisy** also leave *Don't miss* when the game says today's pets are done.
+- **Upkeep warning:** a Bank amount older than a week is no longer trusted.
+
 ## 0.57.1
 Checked against the live game pages.
 - **Training gains fill themselves in.** The Training Hall shows what a session should give. NullTools now reads that, so the planner, happy jumps and the training calculator show real stats without calibrating by hand. The calibration fields are gone.

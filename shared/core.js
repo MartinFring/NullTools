@@ -107,18 +107,20 @@
 
   /* The game shortens big amounts ("15.4k g") but keeps the exact one in the title: <span title="15,412g">15.4k</span>.
    * Puts the exact amount in the text, so every parser below reads 15,412 instead of 15,400. */
-  const exactGold = (html) => String(html ?? '').replace(/<(\w+)([^>]*\btitle="([\d,]+)\s*g(?:old)?"[^>]*)>\s*[\d.,]+\s*[km]?\s*g?\s*<\/\1>(?:\s*g\b)?/gi, '<$1$2>$3g</$1>');
+  const exactGold = (html) => String(html ?? '').replace(/<(\w+)([^>]*\btitle=(["'])([\d,]+)\s*g(?:old)?\3[^>]*)>\s*([\d.,]+\s*[km]?)\s*g?\s*<\/\1>(?:\s*g\b)?/gi,
+    (all, tag, attrs, q, exact, shown) => (Math.abs(parseGold(shown) - parseGold(exact)) <= 0.1 * parseGold(exact) ? `<${tag}${attrs}>${exact}g</${tag}>` : all));   // only when both say the same amount
   /* Someone else's ask, to undercut: the exact amount from a title when there is one. "15.4k" alone can mean anything from
    * 15,350 up, so take the lowest: a price just under it is cheaper than theirs for certain. */
   function askPrice(text, title) {
-    if (/^\s*[\d,]+\s*g?/i.test(title || '') && /\d/.test(title)) return parseGold(String(title).match(/[\d,]+/)[0]);
+    const exact = String(title ?? '').match(/^\s*(\d[\d,]*)\s*(?:g(?:old)?\b.*)?$/i);
+    if (exact) return parseGold(exact[1]);
     const v = parseGold(text), m = String(text ?? '').replace(/,/g, '').match(/\d+(?:\.(\d+))?\s*([km])/i);
     if (v == null || !m) return v;
     return Math.round(v - ((m[2].toLowerCase() === 'k' ? 1e3 : 1e6) / 10 ** (m[1] || '').length) / 2);
   }
 
   // on phones the fight log adds the age to the place: "Whispering Wildwood · 9h 37m ago"
-  const placeOnly = (s) => (typeof s === 'string' ? s.replace(/\s*·[^·]*\bago\s*$/i, '') : s);
+  const placeOnly = (s) => (typeof s === 'string' ? s.replace(/\s*·\s*(?:[^·]*\bago|just now|yesterday)\s*$/i, '') : s);
   /* Fights stored before 0.49 read "11.7k g" as a loot item (the game shortened big gold amounts on 13 Dec 2026).
    * Moves those back into gold / XP. Returns true if it changed anything. */
   function repairFight(f) {

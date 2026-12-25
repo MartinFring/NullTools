@@ -45,7 +45,7 @@
     };
   }
 
-  /* what a mission needs. ctx: { monsters (nt_monsters), inv, boons } */
+  /* what a mission needs. ctx: { monsters (nt_monsters), fights, inv, boons } */
   function plan(m, ctx) {
     const left = Math.max(0, m.need - m.liveHave);
     if (m.handed) return { text: 'Handed in', courage: 0 };
@@ -53,7 +53,7 @@
     if (m.kind === 'hunt') {
       const card = ctx.monsters?.[m.target];
       const mon = B.findMonster(m.target);
-      const win = card?.winFull ?? card?.win;   // at full health
+      const win = NT.planner.winOf(m.target, ctx.monsters, ctx.fights);   // at full health, and your fights since
       const cost = card?.courage || null;
       const fights = win ? left / Math.max(win, 0.01) : left;
       const courage = cost ? Math.ceil(fights * cost) : null;

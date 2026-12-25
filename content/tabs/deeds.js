@@ -11,7 +11,9 @@
   const DEED_GROUP_LABEL = Object.fromEntries(self.NT.deeds.GROUPS.map(([k, l]) => [k, l]));
   function deedCtx() {
     const mons = {};
-    for (const [name, m] of Object.entries(load(KEYS.mons, {}))) if (m && m.win != null) mons[name] = { win: m.winFull ?? m.win };
+    const cards = load(KEYS.mons, {}), mine = {};
+    for (const f of Object.values(C.fights || {})) (mine[f.monster] ||= []).push(f);
+    for (const name of Object.keys(cards)) { const win = self.NT.planner.winOf(name, cards, mine[name]); if (win != null) mons[name] = { win }; }
     return { level: (C.snap || load(KEYS.snap))?.level || 1, monsters: mons, fights: self.NT.deeds.fightRecord(C.fights) };
   }
   function deedGroups() {
@@ -104,10 +106,10 @@
   const DN = self.NT.deedNudges;
   const seenNow = () => DN.addFights(DN.addDeeds(load(KEYS.deedSeen), load(KEYS.deeds)?.list), Object.values(C.fights || {}));
   function deedState() {
-    const snap = C.snap || load(KEYS.snap) || {}, home = load(KEYS.home), bank = load('nt_bankgold');
+    const snap = C.snap || load(KEYS.snap) || {}, home = load(KEYS.home), pc = C.pc();
     return { deeds: load(KEYS.deeds)?.list || null, seen: load(KEYS.deedSeen), level: snap.level || 1, pets: load('nt_pets'), home,
       guildLive: self.NT.missions.live(load(KEYS.guild), C.fights, load(KEYS.inventory)),
-      gold: bank?.g != null ? { bank: bank.g, carried: load(KEYS.gold)?.g ?? snap.gold ?? 0 } : null };
+      gold: pc.bankGold != null ? { bank: pc.bankGold, carried: pc.gold ?? 0 } : null };   // a Bank read more than a week ago is not trusted
   }
   // on every page: fold the fight log and deeds into the history; supporters: Player API at most once an hour
   async function refreshDeedSeen() {

@@ -72,12 +72,12 @@
     const out = { type: g?.type || null, steps: [], facts: [], unknown: [] };
     const cDay = perDay(ctx.bars?.courage);
     const safe = (ctx.hunts || []).filter((h) => h.win >= 0.6);
-    const bestG = safe[0] || null, bestX = [...safe].sort((a, b) => b.xpc - a.xpc)[0] || null;
+    const bestG = safe[0] || null, bestPay = [...safe].sort((a, b) => (b.tpc ?? b.gpc) - (a.tpc ?? a.gpc))[0] || null, bestX = [...safe].sort((a, b) => b.xpc - a.xpc)[0] || null;
     if (!g?.type) return out;
     if (g.type === 'zone') {
       const reg = ctx.region, nx = ctx.nextRegion;
       out.title = nx ? `Reach ${nx.name}` : 'Reach the next hunting ground';
-      const here = (ctx.hunts || []).filter((h) => h.region === reg?.name), hard = here.filter((h) => h.win < 0.8).sort((a, b) => a.win - b.win);
+      const here = (ctx.hunts || []).filter((h) => h.region === reg?.name && !(h.hurt && h.win < 0.8)), hard = here.filter((h) => h.win < 0.8).sort((a, b) => a.win - b.win);
       if (!nx) { out.facts.push('You are in the last hunting ground.'); return out; }
       if (!here.length) out.unknown.push(`NullTools has no win chances for ${reg?.name || 'your hunting ground'} yet. Open Hunting Grounds there once.`);
       else if (hard.length) out.facts.push(`Still hard here: ${hard.slice(0, 4).map((h) => `${h.name} ~${Math.round(h.win * 100)}%`).join(', ')}. Move on when you win 80%+ against all of them.`);
@@ -101,10 +101,10 @@
       const target = +g.gold || 0, have = ctx.gold || 0, left = Math.max(0, target - have);
       out.title = `Save ${gold(target)}${g.label ? ' for ' + g.label : ''}`;
       out.facts.push(left ? `${gold(have)} of ${gold(target)} · ${gold(left)} to go.` : `You have it: ${gold(have)} of ${gold(target)}.`);
-      if (left && bestG && cDay) {
-        const day = (bestG.tpc ?? bestG.gpc) * cDay; out.days = left / day;
-        out.facts.push(`All your courage on ${bestG.name}: ≈ ${gold(day)} a day → about ${days(out.days)}.`);
-        out.steps.push({ k: 'hunt', t: `Hunt ${bestG.name}`, s: `${(bestG.tpc ?? bestG.gpc).toFixed(1)}g per courage incl. loot, ${Math.round(bestG.win * 100)}% win`, where: bestG.region });
+      if (left && bestPay && cDay) {
+        const day = (bestPay.tpc ?? bestPay.gpc) * cDay; out.days = left / day;
+        out.facts.push(`All your courage on ${bestPay.name}: ≈ ${gold(day)} a day → about ${days(out.days)}.`);
+        out.steps.push({ k: 'hunt', t: `Hunt ${bestPay.name}`, s: `${(bestPay.tpc ?? bestPay.gpc).toFixed(1)}g per courage incl. loot, ${Math.round(bestPay.win * 100)}% win`, where: bestPay.region });
       } else if (left) out.unknown.push('No gold numbers yet: open Hunting Grounds so NullTools can read the monster cards.');
       if (left) out.steps.push({ k: 'sell', t: 'Sell what you don\'t need', s: 'Items › Sell or keep lists what is safe to sell and where.' });
       if (g.home) { const h = homeBy(g.home); if (h?.upkeep) out.facts.push(`${g.home} costs ${gold(h.upkeep)} upkeep a day after you buy it: keep that much coming in.`); }

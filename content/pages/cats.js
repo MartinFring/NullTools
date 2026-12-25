@@ -35,7 +35,9 @@
     document.body.appendChild(tag);
     const place = () => { const b = el.getBoundingClientRect(); tag.style.left = Math.round(b.left + scrollX + b.width / 2 - tag.offsetWidth / 2) + 'px'; tag.style.top = Math.round(b.top + scrollY - tag.offsetHeight - 6) + 'px'; };
     const show = () => {
-      const n = counts()[name] || 0, done = n >= DAILY || el.hasAttribute('data-pet-full');   // the game marks a cat that has had all of today's pets
+      const p = counts();
+      if (el.hasAttribute('data-pet-full') && (p[name] || 0) < DAILY) { p[name] = DAILY; save(KEY, p); }   // the game marks a cat that has had all of today's pets, also those from another device
+      const n = p[name] || 0, done = n >= DAILY;
       el.style.outline = done ? '' : '2px solid #f0c66e'; el.style.outlineOffset = done ? '' : '4px'; el.style.borderRadius = el.style.borderRadius || '10px';
       el.style.boxShadow = done ? '' : '0 0 14px 2px rgba(240,198,110,.55)';
       tag.style.display = done ? 'none' : '';

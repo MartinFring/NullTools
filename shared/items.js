@@ -442,7 +442,7 @@
     ale: 'Courage over max doesn\'t fade (up to 2× max) – a few ales cover a long hunt.',
     draught: 'Always carry draughts – outside Nullvald you can only use your travel pack. Works mid-fight.',
     salve: 'Salves only work in the Temple – cheap ones for short stays, strong ones for long stays.',
-    tolerance: 'Boosters build tolerance (cap 5,760) – take breaks so they keep working.',
+    tolerance: 'Boosters build tolerance (cap 5,760, more with the Constitution Boon) – take breaks so they keep working.',
   };
   function tipsOf(r) {
     const n = (r.name || '') + ' ' + (r.desc || '') + ' ' + (r.effect || '');

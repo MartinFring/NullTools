@@ -23,7 +23,7 @@
       else if ((m = x.t.match(/^([\d,.]+\s*[km]?)\s*g$/i))) gMin = gMax = NT.parseGold(m[1]);
       else if ((m = x.t.match(/([\d,]+)\s*XP/i))) xp = num(m[1]);
     }
-    const win = (+((card.querySelector('.threat')?.textContent || '').match(/~?(\d+)%/) || [0, 0])[1]) / 100;
+    const pct = (card.querySelector('.threat')?.textContent || '').match(/~?(\d+)%/), win = pct ? +pct[1] / 100 : null;   // null = not readable
     const mission = !!card.querySelector('img[src*="adventurers_guild"], [class*="mission"], [title*="ission"]') || card.classList.contains('is-mission');
     return { name, lvl, courage, gMin, gMax, xp, win, mission };
   }
@@ -44,7 +44,7 @@
       const m = parsed[i];
       if (!card.dataset.ntIdx) card.dataset.ntIdx = String(i);
       const t = HT[m.name] || { gpc: 0, xpc: 0, win: 0, useHist: false, n: 0 };
-      return { card, m, gpc: t.gpc, xpc: t.xpc, win: t.win, useHist: t.useHist, n: t.n,
+      return { card, m, gpc: t.gpc, xpc: t.xpc, win: t.win, useHist: t.useHist, n: t.n, known: !!HT[m.name], hurt: t.hurt,
                isMission: m.mission || missions.some((x) => x.monster === m.name && !x.done) };
     });
     save(KEYS.mons, mons);
@@ -61,10 +61,10 @@
       }
       const pill = (txt, color, title) =>
         `<span title="${esc(title)}" style="padding:1px 7px;border-radius:10px;border:1px solid ${color};color:${color};background:rgba(0,0,0,.25)">${txt}</span>`;
-      const src = r.useHist ? `your ${r.n} fights` : 'card estimate';
-      const html =
-        pill(`≈ ${r.gpc.toFixed(1)} g / courage`, r === bestG ? '#f0c060' : '#c9b894', `Expected gold per courage: gold per win (from ${src}) × ${Math.round(r.win * 100)}% win chance at full health ÷ courage`) +
-        pill(`≈ ${r.xpc.toFixed(2)} XP / courage`, r === bestX ? '#8fd16f' : '#c9b894', `Expected XP per courage, from ${src}`) +
+      const src = r.useHist ? 'your last wins' : 'card estimate';
+      const html = (r.known ?
+        pill(`≈ ${r.gpc.toFixed(1)} g / courage`, r === bestG ? '#f0c060' : '#c9b894', `Expected gold per courage: gold per win (from ${src}) × ${Math.round(r.win * 100)}% win chance ${r.hurt ? 'while hurt: open this page at full health for the real one' : 'at full health'} ÷ courage`) +
+        pill(`≈ ${r.xpc.toFixed(2)} XP / courage`, r === bestX ? '#8fd16f' : '#c9b894', `Expected XP per courage, from ${src}`) : '') +
         (r === bestG ? pill('★ best gold', '#f0c060', 'Best gold/courage with ≥60% win') : '') +
         (r === bestX ? pill('★ best XP', '#8fd16f', 'Best XP/courage with ≥60% win') : '') +
         (r.isMission ? pill(`📜 mission${(missions.find((x) => x.monster === r.m.name) || {}).left ? ' · ' + missions.find((x) => x.monster === r.m.name).left + ' left' : ''}`, '#7fb0ff', "Wanted by today's Adventurers' Guild mission") : '') +

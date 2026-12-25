@@ -7,7 +7,7 @@ NullTools is a read-only helper extension for the browser RPG Nullvald. It reads
 ### The player
 
 **Player context**:
-Everything NullTools knows about the player that advice depends on: their snapshot, inventory, Bank, keep-all choices, tracked items, boons, travel speed, where they are, focus points and market settings. Every surface (popup, hub, in-game window, background) gives the same advice for the same Player context.
+Everything NullTools knows about the player that advice depends on: their snapshot, inventory, Bank, keep-all choices, tracked items, boons, travel speed, where they are, the gold they can spend (carried and in the Bank), what a training session gives them and market settings. Every surface (popup, hub, in-game window, background) gives the same advice for the same Player context.
 _Avoid_: ctx, state, settings
 
 ### The market
