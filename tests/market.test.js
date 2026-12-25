@@ -127,3 +127,11 @@ test('Latest sales: many tags before a price read fast (CodeQL alert 6, slow reg
   const t = Date.now(); NT.parseMarketView(evil);
   assert.ok(Date.now() - t < 500, 'reading took too long');
 });
+
+test('Latest sales: a row without a gold price does not swallow the next sale (Graphify review of PR 19)', () => {
+  const html = '<h3>Latest sales</h3><table>'
+    + '<tr><td title="4 Dec 2026, 01:00">a</td><td class="num">5</td><td>—</td></tr>'
+    + '<tr><td title="4 Dec 2026, 02:00">b</td><td class="num">2</td><td><b>300g</b></td></tr></table>';
+  const s = NT.parseMarketView(html).sales;
+  assert.equal(JSON.stringify(s.map((x) => [x.qty, x.price, new Date(x.ts).getUTCHours()])), '[[2,300,2]]');
+});
