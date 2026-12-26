@@ -14,7 +14,7 @@ ${Object.entries(stats).map(([k, v]) => `<form class="card stat-card"><h3>${k}</
   <div class="stat-value" title="${v} trained">${v.toLocaleString('en')}</div>
   <div class="stat-battle">In battle <b>${battle[k].toLocaleString('en')}</b> <span class="good">+1%</span></div></form>`).join('')}
 <section class="card my-school"><div class="my-school-title"><h2>${school} <a class="wiki-help" href="/wiki/martial-schools">?</a></h2></div>
-  <div class="my-school-rank"><div><b>Rank 3</b> · Apprentice</div></div>
+  <div class="my-school-rank"><div><b>Rank 3</b> · Apprentice</div><div class="bar bar-xp" title="1,709 / 14,250 school XP"><div class="bar-fill"></div></div><div class="muted small">12,541 XP to rank 4 · Journeyman</div></div>
   ${active ? '<div class="my-school-status good-box">Active with <b>Some Weapon</b></div>' : ''}
   <h3 class="good">Strengths</h3><ul class="trait-list">${traits.map((t) => `<li>${t} <span class="muted small">(Master: +150%)</span></li>`).join('')}</ul>
   <h3 class="bad">Weaknesses</h3><ul class="trait-list"><li><b>−8%</b> Accuracy in battle</li></ul></section>`;
@@ -34,7 +34,7 @@ test('the Training Hall gives battle stats and the active school with its streng
   const t = trainOf({ stats: { Strength: 502, Defense: 10, Accuracy: 100, Evasion: 192 }, battle: { Strength: 688, Defense: 10, Accuracy: 92, Evasion: 228 }, school: 'Greatsword',
     traits: ['<b>+15%</b> Strength in battle', 'Executioner: <b>+30%</b> damage against an enemy below half health'] });
   assert.deepStrictEqual(plain(t.battle), { Strength: 688, Defense: 10, Accuracy: 92, Evasion: 228 });
-  assert.deepStrictEqual(plain(t.school), { name: 'Greatsword', rank: 3, active: true, traits: ['+15% Strength in battle', 'Executioner: +30% damage against an enemy below half health'] });
+  assert.deepStrictEqual(plain(t.school), { name: 'Greatsword', rank: 3, xpLeft: 12541, active: true, traits: ['+15% Strength in battle', 'Executioner: +30% damage against an enemy below half health'] });
 });
 
 test('school abilities are read from their lines; a stat % is left to the battle stats', () => {
@@ -177,10 +177,22 @@ test('Save for: the next weapon and armour set, each with the win chance against
   assert.deepStrictEqual(plain(ar.mats), [{ name: 'Goat Hide', qty: 12 }, { name: 'Copper Ore', qty: 12 }, { name: 'Mill Spider Thread', qty: 5 }]);
   const sf = G.saveFor(null, pc, 50e3, o);
   const row = sf.rows.find((r) => r.kind === 'weapon');
-  assert.match(row.gain, /^Fey Knight ~\d+% → ~\d+%$/); assert.match(row.sub, /15 Copper Ore/);
-  // a rank too low for the weapon is said
-  const low = pcWith({ extra: { nt_arms: GR.parse(armsPage({ pieces: MEDIUM })) } }); low.train.school.rank = 2;
-  assert.equal(GR.options(low, mo).opts.find((x) => x.kind === 'weapon').needRank, 3);
+  assert.match(row.gain, /^Win chance ~\d+% → ~\d+%$/); assert.equal(row.sub, '');
+  assert.deepStrictEqual(plain(row.mats.find((m) => m.name === 'Copper Ore')), { name: 'Copper Ore', qty: 15, have: null }); assert.equal(row.matsOk, false);
+  // a rank too low for the weapon is said, with the school XP to go (Training Hall's "XP to rank" + the wiki's table)
+  const low = pcWith({ extra: { nt_arms: GR.parse(armsPage({ pieces: MEDIUM })) } }); low.train.school.rank = 2; low.train.school.xpLeft = 7741;
+  const lw = GR.options(low, mo).opts.find((x) => x.kind === 'weapon');
+  assert.equal(lw.needRank, 3); assert.equal(lw.rankXp, 7741);
+  assert.equal(GR.schoolXpTo(5, { rank: 2, xpLeft: 7741 }), 7741 + 46350 - 13500);
+  assert.equal(GR.schoolXpTo(3, { rank: 2 }), null);
+  // never "affordable" while the rank is missing; the wait is the school XP when it is longer than the gold; it comes last
+  low.funds = 1e9;
+  const ls = G.saveFor(null, low, 50e3, GR.options(low, mo), 1000);
+  const lr = ls.rows.find((r) => r.kind === 'weapon');
+  assert.equal(lr.afford, false); assert.match(lr.dayTxt, /^rank 3 in ~8 days$/); assert.match(lr.sub, /needs Polearm rank 3 \(7,741 school XP to go\)/);
+  assert.ok(ls.rows.findIndex((r) => r.kind === 'armour') < ls.rows.findIndex((r) => r.kind === 'weapon'));
+  delete low.train.school.xpLeft;
+  assert.equal(G.saveFor(null, low, 50e3, GR.options(low, mo), 1000).rows.find((r) => r.kind === 'weapon').dayTxt, 'rank 3 first');
   // armour you lack the materials for: where to gather them and the courage it takes
   const P = { gathers: S.NT.planner.gatherTable({ skills: {} }) };
   const am = G.armourMaterials(pc, o, P);

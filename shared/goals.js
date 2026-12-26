@@ -125,21 +125,35 @@
    *   up on yours and the other kinds at Common (NT.stables.options).
    * stat: statOptions' result; pc: the Player context; earnDay: gold a day from your courage (best hunt), for "~N days" and
    * the feed warning. Each row: { kind, title, gain, sub, price, afford, days, warn } */
-  function saveFor(stat, pc, earnDay, gear) {
+  function saveFor(stat, pc, earnDay, gear, cDay = perDay(pc.snap?.bars?.courage)) {
     const funds = pc.funds, rows = [];
     const row = (o) => {
       const left = funds == null ? null : Math.max(0, o.price - funds);
-      rows.push({ ...o, afford: left === 0, days: left && earnDay > 0 ? left / earnDay : null });
+      const r = { ...o, afford: left === 0, days: left && earnDay > 0 ? left / earnDay : null };
+      // a weapon your school rank can't use yet (ansjo 26 Dec 2026): never "affordable"; the wait is the longer of the
+      // gold and the school XP (a won fight gives school XP equal to its courage, wiki/martial-schools)
+      if (o.needRank) {
+        const rd = o.rankXp != null && cDay > 0 ? o.rankXp / cDay : null;
+        r.afford = false;
+        if (rd != null && rd >= (r.days || 0)) { r.days = rd; r.dayTxt = `rank ${o.needRank} in ~${days(rd)}`; }
+        else if (rd == null) r.dayTxt = `rank ${o.needRank} first`;
+      }
+      rows.push(r);
     };
     const pct = (o) => `+${Math.max(1, Math.round(o.pct * 100))}% training a day`;
     const prog = stat?.opts.find((o) => o.kind === 'prog');
     if (prog) row({ kind: 'prog', title: `Next programme: ${prog.name}`, gain: pct(prog), sub: prog.note, price: prog.price });
     // weapons and armour (0.60): the win chance against your next-step monster before → after, both NullTools' estimate
+    // (ansjo 26 Dec 2026: a bare "Fey Knight ~93% → ~94%" was confusing: the monster gets its own line above the rows in
+    // Items › Upgrades, and each row says win chance)
     const w = (x) => `~${Math.round(x * 100)}%`;
-    for (const o of gear?.opts || []) {
-      const matTxt = o.mats.length ? o.mats.map((m) => `${m.qty} ${m.name}`).join(', ') : '';
-      row({ kind: o.kind, title: o.name, gain: `${gear.mo.name} ${w(o.before)} → ${w(o.after)}`, up: o.after - o.before,
-        sub: [o.needRank ? `needs ${o.school} rank ${o.needRank}` : '', matTxt].filter(Boolean).join(' · '), fewer: !!o.needRank, price: o.price });
+    // what you can use now first; a weapon that waits for a school rank last
+    for (const o of [...(gear?.opts || [])].sort((a, b) => !!a.needRank - !!b.needRank)) {
+      // what the shop wants besides the gold, with what you have (null: the Inventory hasn't been read)
+      const mats = o.mats.map((m) => ({ ...m, have: pc.have ? pc.have[m.name] || 0 : null }));
+      const rankTxt = !o.needRank ? '' : `needs ${o.school} rank ${o.needRank}${o.rankXp != null ? ` (${fmt(o.rankXp)} school XP to go)` : ''}`;
+      row({ kind: o.kind, title: o.name, gain: `Win chance ${w(o.before)} → ${w(o.after)}`, up: o.after - o.before,
+        before: o.before, after: o.after, mats, matsOk: mats.every((m) => m.have != null && m.have >= m.qty), sub: rankTxt, fewer: !!o.needRank, needRank: o.needRank, rankXp: o.rankXp, price: o.price });
     }
     const home = stat?.opts.find((o) => o.kind === 'improve' || o.kind === 'home');
     if (home) {

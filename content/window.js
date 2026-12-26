@@ -149,7 +149,9 @@
   .gs-pin{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#9c8b6c;margin:2px 0 6px} .gs-pin select{flex:1;min-width:0;max-width:260px;font-size:12.5px;padding:2px 6px;height:auto;min-height:0}
   .sf-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:4px 10px;padding:6px 0;border-top:1px dotted #3a2e20} .pls .sf-row:first-of-type{border-top:0}
   .sf-row .sf-l{flex:1 1 150px;min-width:0;display:flex;flex-direction:column} .sf-row .sf-l b{color:#e9dcc4;font-weight:500} .sf-row small{font-size:12px;color:#9c8b6c;line-height:1.35}
-  .sf-row .sf-r{flex:0 0 auto;text-align:right;display:flex;flex-direction:column;white-space:nowrap} .sf-row .sf-r b{color:#f0d08a} .sf-row .good{color:#8fd16f} .sf-row .warn{color:#e0a03a}
+  .mo-h{font-size:12px;color:#9c8b6c;margin-top:4px} .mo-w{display:flex;justify-content:space-between;gap:10px;font-size:13px;line-height:1.6} .mo-w b{flex:0 0 auto} .mo-w .good{color:#8fd16f} .mo-w .bad{color:#e07560}
+  .sf-gear .sf-l{flex-basis:90px} .sf-row a.sf-buy{color:inherit;cursor:pointer} .sf-row a.sf-buy:hover{color:#f0d08a} .sf-row .sf-d{flex:1 0 100%} .sf-row .sf-d.warn{color:#e0a03a} .sf-tip{cursor:help;text-decoration:underline dotted rgba(227,182,92,.5);text-underline-offset:3px}
+  .sf-row .sf-r{flex:0 0 auto;margin-left:auto;text-align:right;display:flex;flex-direction:column;white-space:nowrap} .sf-row .sf-r b{color:#f0d08a} .sf-row .good{color:#8fd16f} .sf-row .warn{color:#e0a03a}
   .sf-warn{flex-basis:100%;font-size:12px;color:#e0a03a} .sf-gt{display:inline-flex;align-items:center;gap:4px} .sf-gt a{text-decoration:none} .gt-all{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
   .pls.folded h6{margin-bottom:2px} .pls-sum{font-size:12.5px;color:#c4b391;padding:0 0 6px;cursor:pointer;line-height:1.4} .pls-sum b{color:var(--cc)} .pls-sum:hover{color:#e9dcc4}
   .wtrk{display:inline-flex;align-items:center;gap:2px;margin-left:4px;font-size:12px;font-weight:600;color:#f0d08a;vertical-align:1px} .wtrk .ni{width:12px;height:12px}

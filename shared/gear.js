@@ -76,6 +76,16 @@
     return Object.keys(by).sort((a, b) => by[b] - by[a])[0] || null;
   }
 
+  // school XP a rank needs, counted from 0 (wiki/martial-schools, 26 Dec 2026). A won fight gives the courage it cost.
+  const SCHOOL_XP = [0, 0, 4050, 13500, 27750, 46350, 69000, 95550, 125900, 159800, 197300];
+  /* School XP still to earn before `rank`: what the Training Hall says is left to the next rank, plus the full ranks after it.
+   * null when the Training Hall hasn't been read with a rank and XP left. */
+  function schoolXpTo(rank, sc) {
+    if (!sc?.rank || sc.rank >= rank) return sc?.rank ? 0 : null;
+    if (sc.xpLeft == null) return null;
+    return sc.xpLeft + (SCHOOL_XP[rank] - SCHOOL_XP[sc.rank + 1]);
+  }
+
   /* The next weapon at the Forge that beats yours and the next full armour set of the weight you wear, each with your win
    * chance against `mo` before and after (NT.fight's model). Needs the Arms & Armour page and the Training Hall. */
   function options(pc, mo, opts = {}) {
@@ -94,10 +104,12 @@
       const S = me.S + tr('Strength') * (w.str - curW);
       const after = F.simulate({ ...me, S }, mo, 1500).win;
       const kind = school === 'Bow' ? 'bow' : school === 'Unarmed' ? 'wraps' : 'weapon';
-      const myRank = pc.train?.school?.name === school ? pc.train.school.rank : A.weapon?.rank ?? null;
+      const mySc = pc.train?.school?.name === school ? pc.train.school : null;
+      const myRank = mySc ? mySc.rank : A.weapon?.rank ?? null;
+      const needRank = myRank != null && myRank < w.rank ? w.rank : null;
       out.push({ kind: 'weapon', name: kind === 'wraps' ? `Rank ${w.rank} hand wraps` : `Rank ${w.rank} ${kind === 'bow' ? 'bow' : `${school || ''} weapon`.trim()}`, rank: w.rank, school,
         str: w.str, price: w.price, mats: mats(kind === 'bow' ? w.bow : kind === 'wraps' ? WRAPS[w.rank] : w.other),
-        needRank: myRank != null && myRank < w.rank ? w.rank : null, before, after, stat: 'Strength', from: curW, to: w.str });
+        needRank, rankXp: needRank && mySc ? schoolXpTo(w.rank, mySc) : null, before, after, stat: 'Strength', from: curW, to: w.str });
     }
     // armour: the next full set of your weight that adds more than what you wear
     const weight = weightOf(A.pieces) || opts.weight || null;
@@ -181,5 +193,5 @@
     return { tier: set.tier, weight, price: set.price, mats, cost, priced, dD: dD - cur.D, dE: dE - cur.E };
   }
 
-  NT.gear = { TIER_COLOURS, tierOf, BY_NAME, nextSet, WEAPONS, WRAPS, SETS, SHARE, setMaterials, parse, weightOf, options };
+  NT.gear = { TIER_COLOURS, tierOf, BY_NAME, nextSet, WEAPONS, WRAPS, SETS, SHARE, setMaterials, parse, weightOf, options, SCHOOL_XP, schoolXpTo };
 })(typeof self !== 'undefined' ? self : this);

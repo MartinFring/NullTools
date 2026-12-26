@@ -542,6 +542,8 @@
       out.school = {
         name: decode(stripTags((ms.match(/<h2>([\s\S]*?)<(?:a|\/h2)/) || [])[1] || '')).trim(),
         rank: +((stripTags(ms).match(/Rank\s+(\d+)/) || [])[1] || 0) || null,
+        // school XP still needed for the next rank ("7,741 XP to rank 3 · Apprentice"); null at rank 10 or when not shown
+        xpLeft: num((stripTags(ms).match(/([\d,]+)\s*XP to rank/) || [])[1] || '') || null,
         active: /Active with/i.test(ms),
         traits: [...strong.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((x) => decode(stripTags(x[1].replace(/<span class="muted[^"]*">[\s\S]*?<\/span>/g, ''))).replace(/\s+/g, ' ').trim()).filter(Boolean),
       };

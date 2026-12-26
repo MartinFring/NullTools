@@ -2,6 +2,10 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.61.2 – Upgrades say what they mean
+- **Upgrades show what the % is.** Items › Upgrades has a box for your next monster with your chance to win: with what you wear now, and with each weapon or armour in the list. Hover a % to see what it means. The materials the shop wants have their own line, with how many you have; click a material to open it on the Marketplace.
+- **A weapon you can't use yet waits its turn.** When a weapon needs a higher school rank than you have, it is never marked affordable and comes after what you can use now. It shows the school XP you still need (read from the Training Hall) and roughly how many days of hunting that takes, when that is longer than saving up the gold.
+
 ## 0.61.1 – Market sale times fixed
 - **Fixed: market sale times.** The game writes the times of the latest sales in realm time (UTC), but NullTools read them as your own local time. In Sweden every sale looked an hour older than it was, so a sale near the edge could fall outside "last 7 days" or the price trend. The fight log already had this fix in 0.59.
 
