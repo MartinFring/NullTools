@@ -47,7 +47,7 @@
       .nt-trkb{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-basis:100%;margin-top:6px;white-space:nowrap}
       form.shop-item .row{flex-wrap:wrap}
       .nt-trkb .ni{width:15px;height:15px} .nt-trkb.on{border-color:#e0b45a;color:#f0d08a;box-shadow:inset 0 0 0 1px #e0b45a}
-      .nt-trk-badge{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px 1px 5px;border-radius:9px;font-size:11px;font-weight:600;line-height:1.5;vertical-align:2px;
+      .nt-trk-badge{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px 1px 5px;border-radius:9px;font-size:12px;font-weight:600;line-height:1.5;vertical-align:2px;
         color:#f0d08a;background:rgba(224,180,90,.14);border:1px solid rgba(224,180,90,.45);white-space:nowrap;font-family:inherit;letter-spacing:0;text-transform:none}
       .nt-trk-badge .ni{width:12px;height:12px}
       .nt-trk-badge.ok{color:#9be07a;background:rgba(143,209,111,.12);border-color:rgba(143,209,111,.5)}

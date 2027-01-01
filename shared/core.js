@@ -897,9 +897,9 @@
   }
   const clock = (epoch) => new Date(epoch * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const fmtNum = (n, d = 0) => (Math.abs(n) >= 10000 ? (n / 1000).toFixed(1) + 'k' : (+n).toFixed(d));
-  // gold: "600g" but "21.8k" – never "21.8kg", that reads as kilograms
-  const fmtGold = (n, d = 0) => { const t = fmtNum(n, d); return /k$/.test(t) ? t : t + 'g'; };
+  const fmtNum = (n, d = 0) => (Math.abs(n) >= 999950 ? (n / 1e6).toFixed(1) + 'm' : Math.abs(n) >= 10000 ? (n / 1000).toFixed(1) + 'k' : (+n).toFixed(d));
+  // gold: "600g" but "21.8k" and "1.5m" (ansjo, v0.56.2) – never "21.8kg", that reads as kilograms
+  const fmtGold = (n, d = 0) => { const t = fmtNum(n, d); return /[km]$/.test(t) ? t : t + 'g'; };
   const abs = (path) => { try { return new URL(path || '', ORIGIN + '/').href; } catch (e) { return ORIGIN; } };
   const slug = (s) => String(s || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 

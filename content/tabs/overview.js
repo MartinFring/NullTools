@@ -8,7 +8,7 @@
   function renderMeters() {
     const s = C.snap || load(KEYS.snap); const t = now();
     if (!s?.bars) return '<div class="empty">Top bar not found.</div>';
-    const card = {}; let h = '';
+    const card = {}; let h = '', topLink = null;
     if (C.cfg.mods.planner !== false) {
       try {
         const P = plannerNow(), recs = P.recs; const r = recs[0]; const no = C.nowOpt ? C.nowOpt('next') : { n: 1, why: true };
@@ -28,7 +28,8 @@
             const xp = self.NT.planner.recParts(x, { noCat: true, full: true });
             return `<div class="nx-it open">${head}<div class="nextup nx-body" data-cat="${esc(x.cat)}">${xp.icon}<div class="pm">${xp.why}<a class="go" href="${esc(xl ? '#' : abs(x.link || ''))}" ${tl}>Go to ${esc(destOf(x, xl))} →</a>${C.remindBtn(x)}</div>${C.rxBtn ? C.rxBtn(x) : ''}</div></div>`; }).join('');
           card.next = `<div class="nextup" data-cat="${esc(r.cat)}">${rp.icon}<div class="pm"><small class="up">Next up · ${esc(self.NT.planner.CAT[r.cat] || '')}</small>${rp.title}${no.why === false ? '' : rp.why}
-            <a class="go" href="${esc(href)}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''}>Go to ${esc(dest)} →</a>${C.remindBtn(r)}</div>${C.rxBtn ? C.rxBtn(r) : ''}</div>${P.route.length ? `<div class="route"><b>Then:</b> ${P.route.map(esc).join(' → ')}</div>` : ''}${more ? `<div class="nx-more">${more}</div>` : ''}`;
+            <a class="go" href="${esc(href)}" ${tl ? `data-tl="${r.link === 'tool' ? 'tools' : 'materials'}"` : ''}>Go to ${esc(dest)} →</a>${C.remindBtn(r)}</div>${C.rxBtn ? C.rxBtn(r) : ''}</div>${P.route.length ? `<div class="route"><b>Then:</b> ${P.route.map(esc).join(' → ')}</div>` : ''}${more ? `<div class="nx-more"><div class="nx-mh">Also ready</div>${more}</div>` : ''}`;
+          topLink = r.link;
         }
       } catch (e) { /* planner optional */ }
     }
@@ -63,10 +64,12 @@
     const bst = s.cds?.booster; const bLeft = bst?.end ? Math.max(0, bst.end - t) : 0;
     if (bLeft) chips.push(`<a class="chip" href="${abs('inventory')}">🍯 Boosters: ${fmtDur(bLeft)}</a>`);
     card.chips = C.nowOpt?.('chips').size === 'line' ? `<div class="chipline">${chips.map((c) => c.replace(/ class="chip[^"]*"/, '')).join(' · ')}</div>` : `<div class="chips">${chips.join('')}</div>`;
+    // v0.64: when Next up already sends you to train, the training line would only repeat it – show it only for fading bonus focus
     if (C.cfg.mods.focus && (s.bars.energy || s.bars.focus)) {
       const e = s.bars.energy ? projectBar(s.bars.energy, t) : null, f = s.bars.focus ? projectBar(s.bars.focus, t) : null;
       const q = fmtDur(nextQuarterHour(t) - t);
       if (C.nowOpt?.('train').size === 'card' && !(f && f.over > 0)) card.train = `<a class="traincard" href="${abs('training-hall')}"><b>🏋 Training</b>${e ? `<span>${Math.floor(e.cur / 5)}<small>sessions</small></span>` : ''}${f ? `<span>${f.cur}/${s.bars.focus.max}<small>focus</small></span>` : ''}<span>${q}<small>sweets fade in</small></span></a>`;
+      else if (topLink === 'training-hall' && !(f && f.over > 0)) { /* Next up says it */ }
       else card.train = f && f.over > 0
         ? `<div class="trainline warn">🏋 <b>Train now</b> · +${f.over} bonus focus fades in ${q}</div>`
         : `<a class="trainline" href="${abs('training-hall')}"><b>Training</b> · ${e ? Math.floor(e.cur / 5) + ' sessions' : ''}${f ? ` · focus ${f.cur}/${s.bars.focus.max}` : ''} · sweets fade in ${q}</a>`;

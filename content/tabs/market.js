@@ -9,7 +9,7 @@
 
   function renderMarketTab() {
     const pc = C.pc(), inv = pc.inv;
-    if (!inv?.items?.length) return '<div class="empty">Open your Inventory once so NullTools knows what you carry.</div>';
+    if (!inv?.items?.length) return C.emptyGo('Open your Inventory once so NullTools knows what you carry.', 'inventory', 'Open Inventory');
     let real = 0, mer = 0, missing = 0;
     const worth = [];
     for (const it of inv.items) {
@@ -59,7 +59,7 @@
    * Library's Market prices page (⤢ Larger). */
   function renderPricesTab() {
     const pc = C.pc(), inv = pc.inv, P = pc.prices || {};
-    if (!Object.keys(P).length) return '<div class="empty">No prices yet. Open the Marketplace in the game, or press Scan market &amp; inventory in the Library.</div>';
+    if (!Object.keys(P).length) return C.emptyGo('No prices yet. Open the Marketplace once, or press Scan market &amp; inventory in the Library.', 'market', 'Open Marketplace');
     const own = {}; for (const it of inv?.items || []) if (it.tradable !== false) own[it.id] = (own[it.id] || 0) + (it.qty || 1);
     const rows = Object.entries(P).filter(([id, p]) => own[id] && p?.name).map(([id, p]) => ({ id, p, a: NT.assessMarket(p, pc) || {}, n: own[id] }))
       .filter((r) => r.a.trend != null && (r.a.sold7 || 0) > 0);

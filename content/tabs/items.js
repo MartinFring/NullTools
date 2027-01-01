@@ -13,7 +13,7 @@
     <div class="grl-f">Change how much to keep in <a href="#" data-opts>Settings</a>.</div></div>`;
   function renderItemsTab() {
     const pc = C.pc(), inv = pc.inv;
-    if (!inv?.items?.length) return '<div class="empty">Open your Inventory once so NullTools knows what you carry.</div>';
+    if (!inv?.items?.length) return C.emptyGo('Open your Inventory once so NullTools knows what you carry.', 'inventory', 'Open Inventory');
     const rows = inv.items.filter((i) => self.NT.items.isMaterial(i)).map((it) => {
       const a = self.NT.items.advise(it, pc); const pi = priceInfo(it.id, it);
       const pl = pi.plan(Math.max(1, a.sell || 1)); const each = pl.each;
@@ -28,11 +28,20 @@
     const total = sell.reduce((s, r) => s + r.each * r.a.sell, 0);
     const line = (r, right) => `<div class="kv"><span>${link(itemHref(r.it.name), `<span${self.NT.itemTip.attr(r.it.name, r.it.id)}>` + ic('item', r.it.name, FALLBACK.item) + esc(r.it.name) + '</span>', '')}
       ${grade(r.a.tier)}</span><b>${right}</b></div>`;
-    const kBtn = (r, on) => ` <button type="button" class="kab" data-keepall="${esc(r.it.name)}" data-on="${on ? 1 : 0}" title="${on ? 'Keep all of these: NullTools stops suggesting to sell them' : 'You keep all of these. Press to follow NullTools advice again'}">${on ? '✋ Keep all' : '✋ Follow advice'}</button>`;
-    let h = `<h6>Safe to sell ≈ ${NT.fmtGold(total)}</h6>` + (sell.length ? sell.map((r) => line(r, `${r.a.sell}× ${r.each ? '~' + NT.fmtGold(r.each * r.a.sell) + (C.ui.tags === false ? '' : ' ' + r.where) : ''}${kBtn(r, true)}`)).join('') : '<div class="empty">Nothing spare right now.</div>');
-    h += `<h6>Keep</h6>` + (keep.length ? keep.map((r) => line(r, r.a.mine ? `${r.it.qty} · yours${kBtn(r, false)}` : `${r.it.qty} / ${r.a.reserve}`)).join('') : '<div class="empty">–</div>');
-    if (later.length) h += `<h6 title="Not needed for your next step, but used later. Not counted in what you can sell for.">Worth keeping</h6>`
-      + later.map((r) => line(r, `<span title="${esc(r.a.why.find((w) => /^Worth keeping/.test(w)) || '')}">${r.a.worth}× later</span>`)).join('');
+    const kBtn = (r, on) => ` <button type="button" class="kab" data-keepall="${esc(r.it.name)}" data-on="${on ? 1 : 0}" title="${on ? 'Keep all of these: NullTools stops suggesting to sell them' : 'You keep all of these. Press to follow NullTools advice again'}">${on ? 'Keep all' : 'Follow advice'}</button>`;
+    // v0.64 (UI review): one answer per item – "Sell 1,228 · keep 1" – instead of the same item under Sell and Worth keeping
+    const fmtQ = (n) => Math.round(n).toLocaleString('en');
+    const WHERE = { merchants: 'at merchants', 'buy order': 'to a buy order' };
+    const sellRow = (r) => { const keepN = r.a.worth || 0;
+      const q = `Sell ${fmtQ(r.a.sell)}${keepN ? ` <span class="kvk" title="${esc(r.a.why.find((w) => /^Worth keeping/.test(w)) || 'Used later')}">· keep ${fmtQ(keepN)}</span>` : ''}`;
+      const p = r.each ? `≈ ${NT.fmtGold(r.each * r.a.sell)}${C.ui.tags === false ? '' : ' ' + (WHERE[r.where] || r.where.replace(/^list ~(\d+)d$/, 'on the Marketplace, ~$1 days'))}` : '';
+      return line(r, `<span class="kvr"><span>${q}</span>${p ? `<small>${p}</small>` : ''}</span>${kBtn(r, true)}`); };
+    let h = `<h6>Sell${total ? ` ≈ ${NT.fmtGold(total)}` : ''}</h6>` + (sell.length ? sell.map(sellRow).join('') : '<div class="empty">Nothing spare right now.</div>');
+    if (keep.length) h += `<h6>Keep</h6>` + keep.map((r) => line(r, r.a.mine ? `${r.it.qty} · yours${kBtn(r, false)}` : `${r.it.qty} / ${r.a.reserve}`)).join('');
+    const laterOnly = later.filter((r) => !r.a.sell);   // items you also sell show their "keep N" on the Sell row
+    if (laterOnly.length) h += `<h6 title="Not needed for your next step, but used later. Not counted in what you can sell for.">Worth keeping</h6>`
+      + laterOnly.map((r) => line(r, `<span title="${esc(r.a.why.find((w) => /^Worth keeping/.test(w)) || '')}">${fmtQ(r.a.worth)} for later</span>`)).join('');
+    if (!keep.length && !laterOnly.length && sell.length) h += '<div class="kvnone">Nothing else to keep right now.</div>';
     if (unknown.length) h += `<h6 title="NullTools knows no use for these yet. The game may give them one later, so there is no sell or keep advice.">No known use – your call</h6>`
       + unknown.map((r) => line(r, `${r.it.qty}${r.each ? ' · worth ~' + NT.fmtGold(r.each) + ' each' : ''}${kBtn(r, true)}`)).join('');
     return h + `<div class="row-btns" style="margin-top:8px"><button data-act="tierlist">Open the full tier list</button></div>

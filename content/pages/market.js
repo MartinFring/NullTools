@@ -120,7 +120,7 @@
         const pi = priceInfo(it.id, it); sellN += a.sell; sellG += pi.plan(a.sell).total;
       }
       const html = `<b style="font-family:Cinzel,Georgia,serif;color:#e3b65c">NullTools value</b>
-        ${sellN ? `<span>📦 Safe to sell: <b>${sellN}</b> items ≈ <b>${G(sellG)}</b></span>` : ''}
+        ${sellN ? `<span>📦 Spare to sell: <b>${sellN}</b> items ≈ <b>${G(sellG)}</b></span>` : ''}
         <span title="What your items realistically bring: merchants for what barely sells, the Marketplace only for what sells at a real pace">Realistic value: <b>${G(totReal)}</b></span>
         <span>All to merchants: <b>${G(totMer)}</b></span>
         ${gain > 0 ? `<span style="color:#8fd16f" title="Only counts items that actually sell">Worth listing: <b>+${G(gain)}</b></span>` : ''}
@@ -221,7 +221,7 @@
           if (!price) continue;
           const d = (price - ref) / ref;
           let tag = td.querySelector('.nt-d');
-          if (!tag) { tag = document.createElement('span'); tag.className = 'nt-d'; tag.style.cssText = 'margin-left:6px;font-size:11.5px'; td.appendChild(tag); }
+          if (!tag) { tag = document.createElement('span'); tag.className = 'nt-d'; tag.style.cssText = 'margin-left:6px;font-size:12px'; td.appendChild(tag); }
           const odd = p?.shop && (price < p.shop * 0.2 || price > p.shop * pc.market.outlier);
           const fake = !odd && a?.fair && price >= a.fair * 2.5;
           tag.textContent = odd ? 'ignored' : fake ? `⚠ ${(price / a.fair).toFixed(1)}× – not real` : `${d <= 0 ? '−' : '+'}${Math.abs(Math.round(d * 100))}%`;
@@ -282,7 +282,7 @@
       const filled = box && box.dataset.orig != null && r.input.value === box.dataset.to;
       const u = self.NT.undercutFor(r.ask, filled ? box.dataset.orig : r.input.value, ucItem(r.row), C.pc());
       let html = '';
-      if (filled) html = `<span style="font-size:11.5px;color:#8fd16f">✓ filled in, press Save all changes</span> <button type="button" data-uc="undo" style="${ucBtn};color:#c9b894;border-color:#6b5c40" title="${esc(`Put your old price back (${G(+box.dataset.orig)})`)}">↺ Undo</button>`;
+      if (filled) html = `<span style="font-size:12px;color:#8fd16f">✓ filled in, press Save all changes</span> <button type="button" data-uc="undo" style="${ucBtn};color:#c9b894;border-color:#6b5c40" title="${esc(`Put your old price back (${G(+box.dataset.orig)})`)}">↺ Undo</button>`;
       else if (!u) html = '';
       // under the merchant price: a red, locked label. One press unlocks a ↓ button (also red) for those who want to undercut anyway
       else if (!u.ok && box?.dataset.unlock !== '1') html = `<button type="button" data-uc="unlock" style="${ucBtn};color:#e07560;border-color:#e07560;background:rgba(224,117,96,.12)" title="${esc(`${G(u.price)} would pay ${G(u.net)} after tax, less than merchants pay (${G(u.merchant)}). Selling to a shop gives more. Press to undercut anyway.`)}">🔒 ✋ merchants pay ${esc(G(u.merchant))}</button>`;

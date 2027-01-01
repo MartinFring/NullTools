@@ -2,6 +2,18 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.64.0 – Less to read, easier to tap
+- **Now shows one thing first.** Next up stays on top with a bigger button. Below it, "Also ready" lists the next two steps, one line each; tap one to see why. The training line no longer repeats what Next up already says (it still shows when bonus focus is about to fade).
+- **Library › Plan starts with one step.** "Do this next" is one large card with its reason. The rest are short rows under "Also ready", each with its kind (Hunt, Mission, Gold…), instead of six cards that all looked equally urgent.
+- **Keep or sell gives one answer per item.** A row says "Sell 1,228 · keep 1" and what that brings, instead of the same item under both Sell and Worth keeping. The empty Keep card is gone.
+- **Library › Items: the "to sell" count makes sense now.** The header says how many you have *spare to sell* and has a **Show them** button (and a **Spare to sell** filter) that lists exactly those items, biggest value first. Before, it counted spare items from every group while the group called "Safe to sell" only held boss trophies; that group is now called **Boss trophies**. Each group shows how many of its items have some to sell, items you sell part of also count as kept, and Sell tags are green like everywhere else.
+- **Millions read "1.5m",** the way the game writes them, not "1475.1k".
+- **Phones: five buttons along the bottom.** Now, Goals, Training, Items and More. More opens the other sections, the Library and Settings, with their counts. If you changed the section order in ✎ Customise, your first four sections stay in the bar.
+- **Easier to read and tap.** No text smaller than 12 px (count badges 11 px). Title bar buttons are bigger (28 px on a computer, 44 px on a phone) and every one has a name for screen readers. The pin and Customise buttons use clear icons instead of emoji, and "Keep all" lost its ✋.
+- **Empty views tell you where to go.** When a view has nothing yet, it says why and has a button to the game page that fills it (Hunting Grounds, Training Hall, Inventory, Deeds, Lodgings, Marketplace).
+- **Calmer for those who want it.** With "reduce motion" turned on in your system, the window, popup and Library don't animate.
+- **The popup uses the window's names:** Plan, Hunting, Gathering, Training, Inventory, Library. The second Library button at the bottom is gone.
+
 ## 0.63.0 – Pin the window beside the game
 - **📌 Pin the window to the side.** A new 📌 button in the window's title bar docks it to the right edge of the page, and the game moves over to make room, so the window never covers it. On a wide screen the game only slides into its empty edge; on a smaller one it gets a little narrower. Press 📌 again to let the window float. Minimise or close the window and the game gets its full width back. Computers only: on a phone the window stays a sheet at the bottom.
 - **Dock left and Dock right work the same way now.** Before, a docked window sat on top of the game's edge. It also no longer covers the page's scrollbar.

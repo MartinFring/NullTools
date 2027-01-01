@@ -74,27 +74,27 @@
   const CSS = `
   .pvm{display:flex;border:1px solid #3d3020;border-radius:8px;overflow:hidden;background:#221a14;font-family:Inter,system-ui,sans-serif;font-size:12px;color:#e9dcc4}
   .pvr{width:46px;flex:none;display:flex;flex-direction:column;gap:2px;padding:5px 3px;border-right:1px solid #3d3020;background:rgba(0,0,0,.2)}
-  .pvr span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0;border-radius:6px;color:#9c8b6c;font-size:15px} .pvr span i{font-style:normal;font-size:9.5px;font-weight:600}
+  .pvr span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0;border-radius:6px;color:#9c8b6c;font-size:15px} .pvr span i{font-style:normal;font-size:12px;font-weight:600}
   .pvr span.on{background:#4a3818;color:#f0d08a;box-shadow:inset 3px 0 0 #d9a441}
   .pvx{flex:1;min-width:0;padding:8px 9px;display:flex;flex-direction:column;gap:6px}
   .pvh{font-family:Cinzel,Georgia,serif;font-variant:small-caps;letter-spacing:.05em;color:#d6aa55;font-size:13.5px}
   .pvn{position:relative;border:1px solid #6b5228;border-radius:8px;background:#2a2017;padding:8px 9px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
   .pvn::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#c0461c,#e3b65c)}
-  .pvn small{color:#ff9d4d;font-size:10.5px;font-weight:650} .pvn b{font-size:12.5px} .pvn span{color:#b9a888;font-size:11px}
-  .pvb{display:inline-block;align-self:flex-start;margin-top:4px;background:#3a2c1c;border:1px solid #6b5432;color:#e3c17a;border-radius:6px;padding:3px 9px;font-size:11.5px}
+  .pvn small{color:#ff9d4d;font-size:12px;font-weight:650} .pvn b{font-size:12.5px} .pvn span{color:#b9a888;font-size:12px}
+  .pvb{display:inline-block;align-self:flex-start;margin-top:4px;background:#3a2c1c;border:1px solid #6b5432;color:#e3c17a;border-radius:6px;padding:3px 9px;font-size:12px}
   .pvb.pr{background:linear-gradient(#c8963e,#a77a2c);color:#1d1712;border-color:#e0b45a;font-weight:650}
   .pvbs{display:flex;gap:5px}
-  .pvsc{display:grid;grid-template-columns:repeat(3,1fr);gap:4px} .pvsc span{border:1px solid #3d3020;border-radius:6px;padding:4px 5px;text-align:center;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pvsc{display:grid;grid-template-columns:repeat(3,1fr);gap:4px} .pvsc span{border:1px solid #3d3020;border-radius:6px;padding:4px 5px;text-align:center;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pvl{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 0;border-bottom:1px dotted #3a2e20;font-size:12px} .pvl small{color:#9c8b6c}
   .pvl b{font-weight:400}
-  .pvc{border:1px solid #3d3020;border-radius:8px;background:rgba(0,0,0,.2);padding:7px 9px;display:flex;flex-direction:column;gap:3px} .pvc small{color:#9c8b6c;font-size:11px}
+  .pvc{border:1px solid #3d3020;border-radius:8px;background:rgba(0,0,0,.2);padding:7px 9px;display:flex;flex-direction:column;gap:3px} .pvc small{color:#9c8b6c;font-size:12px}
   .pvbar{display:block;height:6px;border-radius:3px;background:#1a140f;overflow:hidden} .pvbar i{display:block;height:100%;background:linear-gradient(90deg,#8a6a2a,#e0b45a)}
   .pvtags{display:flex;gap:4px;flex-wrap:wrap}
-  .pvt{flex:none;font-size:10.5px;font-weight:650;border:1px solid;border-radius:9px;padding:0 7px;line-height:17px;white-space:nowrap}
+  .pvt{flex:none;font-size:12px;font-weight:650;border:1px solid;border-radius:9px;padding:0 7px;line-height:17px;white-space:nowrap}
   .pvt.lst{color:#8fd16f;border-color:#4f7a3a} .pvt.mer{color:#c9b894;border-color:#6b5432} .pvt.keep{color:#6fb0f0;border-color:#3d5a7a} .pvt.use{color:#e3b65c;border-color:#8a6a2a}
   .pv-compact .pvn,.pv-compact .pvc{padding:5px 7px} .pv-compact .pvx{gap:4px;padding:6px 7px} .pv-compact .pvl{padding:2px 0}
   .pv-sharp .pvm,.pv-sharp .pvm *{border-radius:2px!important}
-  .pvwhat{display:flex;gap:7px;align-items:flex-start;font-size:11.5px;line-height:1.35;color:#6fb0f0;background:rgba(111,176,240,.08);border:1px solid rgba(111,176,240,.35);border-radius:7px;padding:6px 8px;margin-bottom:8px;min-height:34px}
+  .pvwhat{display:flex;gap:7px;align-items:flex-start;font-size:12px;line-height:1.35;color:#6fb0f0;background:rgba(111,176,240,.08);border:1px solid rgba(111,176,240,.35);border-radius:7px;padding:6px 8px;margin-bottom:8px;min-height:34px}
   .pvwhat b{color:#e9dcc4;font-weight:650}
   [data-hl] [data-pv~="feat"],[data-hl="theme"] .pvm,[data-hl="scale"] .pvm,[data-hl="accent"] [data-pv~="acc"],[data-hl="icons"] [data-pv~="ic"],[data-hl="hfont"] [data-pv~="hf"],
   [data-hl="bfont"] [data-pv~="bf"],[data-hl="density"] [data-pv~="den"],[data-hl="corners"] [data-pv~="cor"]{outline:2px dashed #6fb0f0;outline-offset:2px;border-radius:5px}

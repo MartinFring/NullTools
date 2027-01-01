@@ -62,7 +62,7 @@
         @media (max-width:900px){.cols{grid-template-columns:1fr}}
         button{background:#3a2c1c;border:1px solid #6b5432;color:#e3c17a;border-radius:5px;padding:3px 9px;cursor:pointer;font:inherit;font-size:12px}
         details summary{cursor:pointer;color:#9c8b6c;font-size:12px;margin-top:4px}
-        .empty{color:#7d6f58;font-style:italic}`;
+        .empty{color:#9c8b6c;font-style:italic}`;
       try { const sh = new CSSStyleSheet(); sh.replaceSync(css); sr.adoptedStyleSheets = [sh]; }
       catch (e) { const st = document.createElement('style'); st.textContent = css; sr.appendChild(st); }
       sr.innerHTML = '<div class="card"></div>';
@@ -81,7 +81,7 @@
         <div>${R(groups, { ...opts, only: ['close', 'quick'], limitAll: 10 })}</div>
         <div>${R(groups, { ...opts, only: ['suited'], limitAll: 10 })}${R(groups, { ...opts, only: ['stretch'], limitAll: 6 })}</div></div>
         <details><summary>Later &amp; outgrown (${count('later') + count('outgrown')})</summary>${R(groups, { ...opts, only: ['later', 'outgrown'], limitAll: 99, compact: true })}</details>
-        <div style="color:#8f7f63;font-size:11.5px;margin-top:6px">Win chances come from your Hunting Grounds cards when known, otherwise from monster levels (wiki bestiary). Time estimates use your progress over the last days.</div>`}`;
+        <div style="color:#8f7f63;font-size:12px;margin-top:6px">Win chances come from your Hunting Grounds cards when known, otherwise from monster levels (wiki bestiary). Time estimates use your progress over the last days.</div>`}`;
     const card = host.shadowRoot.querySelector('.card');
     if (card.dataset.h !== html) { card.innerHTML = html; card.dataset.h = html; }
 
@@ -92,7 +92,7 @@
       if (!art || d.done) continue;
       let b = art.querySelector('.nt-deed');
       if (!b) { b = document.createElement('div'); b.className = 'nt-deed'; b.style.cssText = 'margin-top:6px;font-size:12px;display:flex;flex-wrap:wrap;gap:6px'; art.appendChild(b); }
-      const color = { close: '#8fd16f', quick: '#f0c060', suited: '#e3c17a', stretch: '#e0a03a', later: '#9c8b6c', outgrown: '#7d6f58' }[a.group];
+      const color = { close: '#8fd16f', quick: '#f0c060', suited: '#e3c17a', stretch: '#e0a03a', later: '#9c8b6c', outgrown: '#9c8b6c' }[a.group];
       const eta = a.etaDays != null ? self.NT.deeds.fmtEta(a.etaDays) : '';
       const bh = `<span style="padding:1px 8px;border-radius:10px;border:1px solid ${color};color:${color};background:rgba(0,0,0,.25)">${DEED_GROUP_LABEL[a.group]}</span>` +
         (eta ? `<span style="color:#c9b894" title="At your pace over the last days">⏱ ${eta}</span>` : '') +
@@ -148,7 +148,7 @@
 
   function renderDeedsTab() {
     const groups = deedGroups(), all = C.cfg.mods.deeds === false ? [] : DN.list(deedState());
-    if (!groups) return renderDontMiss(all) || '<div class="empty">Open the Deeds page once (or wait for the hourly check) so NullTools can read your deeds.</div>';
+    if (!groups) return renderDontMiss(all) || C.emptyGo('NullTools reads your deeds once an hour, or when you open the Deeds page.', 'deeds', 'Open Deeds');
     return renderDontMiss(all) + self.NT.deeds.renderGroups(groups, { only: ['close', 'quick', 'suited', 'stretch'], limit: { close: 6, quick: 5, suited: 6, stretch: 3 },
       link: (id) => abs('deeds#deed-' + id), icon: abs, compact: true }) + renderDeedTips(all) +
       `<div class="note">Full planner with every deed on the <a class="lnk" href="${abs('deeds')}">Deeds page</a>.</div>`;

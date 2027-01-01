@@ -39,7 +39,7 @@
   function statHtml(g) {
     const G = self.NT.goals, ctx = goalCtx(), S = ctx.stat;
     let h = `<h6><span>Where gold buys the most training</span></h6>`;
-    if (!S) return h + `<div class="empty">Open the Training Hall once so NullTools knows your focus and programme.</div>`;
+    if (!S) return h + C.emptyGo('Open the Training Hall once so NullTools knows your focus and programme.', 'training-hall', 'Open Training Hall');
     if (!S.opts.length) h += `<div class="empty">Nothing to compare yet.</div>`;
     h += S.opts.map((o, i) => `<div class="zr gso${i === 0 ? ' best' : ''}"><span>${i === 0 ? '<b class="gbest">Best value</b> ' : ''}${esc(o.name)}<small>${esc(G.statLine(o))} · ${Number.isFinite(o.per30) ? esc(G.gold(o.per30)) + ' per extra session over 30 days' : '–'}${o.price ? (o.afford ? ' · you can afford it' : '') : ''}</small></span>${o.price ? `<div class="row-btns"><button type="button" data-gsave="${i}" ${g.main?.type === 'gold' && g.main.label === o.name ? 'disabled' : ''}>${g.main?.type === 'gold' && g.main.label === o.name ? 'Your goal' : 'Save for it'}</button></div>` : ''}</div>`).join('');
     const notes = [];
@@ -63,8 +63,8 @@
     const kept = load(KEYS.keepAll, []);
     h += `<h6><span>Items I keep all of</span></h6>`;
     h += kept.length
-      ? kept.map((n) => `<div class="zr"><span>✋ ${esc(n)}</span><div class="row-btns"><button type="button" data-keepall="${esc(n)}" data-on="0">Follow advice</button></div></div>`).join('')
-      : '<div class="empty">None. Press ✋ Keep all on an item (Items › Keep or sell, or the Library) and NullTools stops suggesting to sell it.</div>';
+      ? kept.map((n) => `<div class="zr"><span>${esc(n)}</span><div class="row-btns"><button type="button" data-keepall="${esc(n)}" data-on="0">Follow advice</button></div></div>`).join('')
+      : '<div class="empty">None. Press Keep all on an item (Items › Keep or sell, or the Library) and NullTools stops suggesting to sell it.</div>';
     h += `<div class="mrow" style="margin-top:10px"><button type="button" class="ghost" data-greset>Reset my goals</button></div>`;
     return `<div class="cz">${h}</div>`;
   }

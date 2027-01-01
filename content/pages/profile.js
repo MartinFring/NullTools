@@ -8,7 +8,7 @@
   const KEY = 'nt_myprofile';
   const FRESH = 10 * 60e3;
 
-  const CSS = `.nt-cmp{display:block;font:600 11px/1.2 Inter,system-ui,sans-serif;margin-top:2px;letter-spacing:0;text-transform:none;font-variant:normal;white-space:nowrap}
+  const CSS = `.nt-cmp{display:block;font:600 12px/1.2 Inter,system-ui,sans-serif;margin-top:2px;letter-spacing:0;text-transform:none;font-variant:normal;white-space:nowrap}
     .nt-cmp.inl{display:inline-block;margin:0 0 0 5px;vertical-align:baseline}
     .nt-cmp.up{color:#7fd17f}.nt-cmp.down{color:#e8776b}.nt-cmp.eq{color:#a8987a;font-weight:500}
     .nt-cmp-hint{font:12px/1.4 Inter,system-ui,sans-serif;color:#a8987a;margin:4px 0 8px}.nt-cmp-hint a{color:#d9b56a}`;

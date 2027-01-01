@@ -142,10 +142,10 @@
   .ms-head{display:flex;gap:8px;align-items:stretch;margin-bottom:6px;flex-wrap:wrap}
   .ms-rank{flex:1.6;min-width:120px;background:rgba(0,0,0,.22);border:1px solid #3d3020;border-radius:6px;padding:4px 8px}
   .ms-rank b{font-family:Cinzel,Georgia,serif;color:#e3b65c;font-size:16px;margin-right:6px}
-  .ms-rank small,.ms-stat small{display:block;color:#9c8b6c;font-size:10.5px}
+  .ms-rank small,.ms-stat small{display:block;color:#9c8b6c;font-size:12px}
   .ms-stat{flex:1;min-width:56px;background:rgba(0,0,0,.22);border:1px solid #3d3020;border-radius:6px;padding:4px 7px;text-align:center}
   .ms-stat b{font-size:14px} .ms-stat.ok b{color:#8fd16f}
-  .ms-tips{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:#b9a888;margin:2px 0 6px}
+  .ms-tips{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#b9a888;margin:2px 0 6px}
   .ok{color:#8fd16f} .warn{color:#e0a03a!important}
   .ms-row{display:flex;gap:8px;align-items:center;padding:5px 4px;border-bottom:1px dotted #3a2e20;color:#e9dcc4;text-decoration:none;border-radius:5px}
   .ms-row:hover{background:rgba(217,164,65,.08)}
@@ -154,13 +154,13 @@
   .ms-ic{width:24px;height:24px;flex:none;image-rendering:pixelated;object-fit:contain;text-align:center;font-size:15px;line-height:24px}
   .ms-main{flex:1;min-width:0}
   .ms-main b{font-weight:600;font-size:12.5px}
-  .ms-main small{display:block;color:#b9a888;font-size:11.5px}
+  .ms-main small{display:block;color:#b9a888;font-size:12px}
   .ms-bar{display:block;height:4px;background:#120e0a;border-radius:3px;overflow:hidden;margin-top:3px}
   .ms-bar span{display:block;height:100%;background:linear-gradient(90deg,#8a6a2a,#e0b45a)}
   .ms-rank .ms-bar span{background:linear-gradient(90deg,#6b4fd1,#9c84ff)}
   .ms-r{font-size:12px;color:#e3c17a;white-space:nowrap;text-align:right}
-  .ms-r small{display:block;color:#9c8b6c;font-size:10.5px}
-  .ms-foot{font-size:11.5px;color:#b9a888;margin-top:6px}
+  .ms-r small{display:block;color:#9c8b6c;font-size:12px}
+  .ms-foot{font-size:12px;color:#b9a888;margin-top:6px}
   `;
 
   // weekly goal (wiki adventurers-guild, from 14 Dec 2026): a day counts only when ALL of its missions are handed in

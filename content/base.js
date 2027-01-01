@@ -90,9 +90,11 @@
     `<a class="lnk" href="${esc(href)}" title="${esc(title || '')}">${inner}</a>` +
     (wiki ? ` <a class="wk" href="${esc(wiki)}" target="_blank" title="Open the wiki page">📖</a>` : '');
   const G = (n) => (n == null ? '—' : n >= 100000 ? NT.fmtGold(n) : Math.round(n).toLocaleString('en') + 'g');
+  // an empty view: what to do, and the button that takes you there (v0.64)
+  const emptyGo = (msg, path, label) => `<div class="empty go"><span>${msg}</span><a class="eg" href="${esc(abs(path))}">${esc(label)}</a></div>`;
   // run fn, and shut down quietly if the extension was updated under us
   const safe = (fn) => { if (C.dead) return; try { fn(); } catch (e) { if (isGone(e)) shutdown(); else console.error('[NullTools]', e); } };
 
-  Object.assign(C, { $, $$, FALLBACK, G, cache, every, harvestIcons, ic, itemHref, link, load, msg, normIcons, onBody, path,
+  Object.assign(C, { $, $$, FALLBACK, G, cache, emptyGo, every, harvestIcons, ic, itemHref, link, load, msg, normIcons, onBody, path,
           pushSnapshot, safe, save, ui, wikiRegion });
 })();

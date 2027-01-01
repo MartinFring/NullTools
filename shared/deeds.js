@@ -217,21 +217,21 @@
   const DL_CSS = `
   .dl-grp{margin:0 0 10px}
   .dl-h{font-family:Cinzel,Georgia,serif;font-variant:small-caps;color:#d6aa55;font-size:13.5px;border-bottom:1px solid #3d3020;padding:2px 0 3px;margin-bottom:3px;display:flex;justify-content:space-between}
-  .dl-h span{font-family:Inter,system-ui,sans-serif;font-variant:normal;color:#9c8b6c;font-size:11px}
+  .dl-h span{font-family:Inter,system-ui,sans-serif;font-variant:normal;color:#9c8b6c;font-size:12px}
   .dl-row{display:flex;gap:8px;align-items:center;padding:5px 4px;border-bottom:1px dotted #3a2e20;color:#e9dcc4;text-decoration:none;border-radius:5px}
   .dl-row:hover{background:rgba(217,164,65,.08)}
   .dl-ic{width:24px;height:24px;flex:none;image-rendering:pixelated;object-fit:contain}
   .dl-main{flex:1;min-width:0}
   .dl-main b{font-weight:600}
-  .dl-main small{display:block;color:#b9a888;font-size:11.5px;line-height:1.35}
+  .dl-main small{display:block;color:#b9a888;font-size:12px;line-height:1.35}
   .dl-main small.dl-why{color:#8f7f63;font-style:italic}
-  .dl-boon{font-size:10.5px;color:#f0d08a;border:1px solid #6b5432;border-radius:8px;padding:0 5px;margin-left:2px}
+  .dl-boon{font-size:12px;color:#f0d08a;border:1px solid #6b5432;border-radius:8px;padding:0 5px;margin-left:2px}
   .dl-bar{display:block;height:4px;background:#120e0a;border-radius:3px;overflow:hidden;margin-top:3px}
   .dl-bar span{display:block;height:100%;background:linear-gradient(90deg,#8a6a2a,#e0b45a)}
   .dl-close .dl-bar span{background:linear-gradient(90deg,#3a8f3a,#8fd16f)}
   .dl-r{font-size:12px;color:#e3c17a;white-space:nowrap;text-align:right}
   .dl-later .dl-row,.dl-outgrown .dl-row{opacity:.6}
-  .dl-more{color:#9c8b6c;font-size:11.5px;padding:3px 4px}
+  .dl-more{color:#9c8b6c;font-size:12px;padding:3px 4px}
   `;
 
   NT.deeds = { fightRecord, parseDeeds, kindOf, assess, assessAll, renderGroups, rateOf, pushHist, fmtEta, GROUPS, DL_CSS };

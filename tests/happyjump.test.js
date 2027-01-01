@@ -56,6 +56,8 @@ test('big gold amounts read as "21.8k", never "21.8kg" or "21.8k g"', () => {
   assert.equal(pl.fmtG(NT.fmtNum, 21800), '21.8k');
   assert.equal(NT.fmtGold(670400), '670.4k');
   assert.equal(NT.fmtGold(600), '600g');
+  assert.equal(NT.fmtGold(1475100), '1.5m');
+  assert.equal(NT.fmtGold(999000), '999.0k');
   assert.equal(pl.fmtG(NT.fmtNum, 7400), '7400g');
   const J = pl.jumpPlanner(input, { have, gold: 0, en, fo });
   const html = pl.jumpHtml(J, { esc: NT.esc, fmt: NT.fmtNum }).html + pl.jumpHtml(J, { esc: NT.esc, fmt: NT.fmtNum }).info;

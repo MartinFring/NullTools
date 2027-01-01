@@ -211,7 +211,7 @@
     ['S', 'Always keep', 'Booster ingredients (sweets, ales, tonics – save them for a training burst) and gear materials', '#ff9a2e'],
     ['A', 'Keep for recipes', 'Needed for healing items or Copper Kettle meals you buy at the shops', '#b98cff'],
     ['B', 'Keep a few for missions', 'No recipe – but Guild gathering orders (×10) and collections ask for these', '#f2d14b'],
-    ['C', 'Safe to sell', 'Boss trophies – made to be sold', '#f4efe4'],
+    ['C', 'Boss trophies', 'Made to be sold – no other use', '#f4efe4'],
     ['?', 'No known use', 'NullTools knows no use for it yet. It may get one in a later update, so no advice – your call', '#9c8b6c'],
   ];
 

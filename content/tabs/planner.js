@@ -30,15 +30,17 @@
     if (!body) return '';
     return `<section class="pls" data-cat="${cat}"><h6><span>${title}${sub ? ` <span class="sub">${sub}</span>` : ''}</span><span class="h6b">${info ? self.NT.planner.infoHtml(info) : ''}</span></h6>${body}</section>`;
   };
-  const EMPTY = '<div class="empty">Play a little – open Hunting Grounds, Gathering and your Inventory – and NullTools fills this in.</div>';
+  const EMPTY = C.emptyGo('Play a little – open Hunting Grounds, Gathering and your Inventory – and NullTools fills this in.', 'hunting-grounds', 'Open Hunting Grounds');
   /* Training › Kits (v0.61, ansjo: kits and the Train Planner are one job): today's energy on top, then the Train Planner –
    * pick a kit, see what's missing, set things aside and run the jump step by step (content/tabs/bank.js) */
   function renderKitsTab() {
     const P = C.cfg.mods.planner !== false ? plannerNow() : null, T = P?.train;
     const tx = T ? self.NT.planner.trainHtml(T, { esc, fmt: NT.fmtNum, href: abs('training-hall'), compact: true }) : null;
     const top = tx ? sec('craft', 'Today', '', tx.html, tx.info) : '';
-    const bank = C.cfg.mods.bag !== false && C.renderBankTab ? C.renderBankTab() : '';
-    return top + bank || '<div class="empty">Open the Training Hall once so NullTools knows your energy, focus and programme.</div>';
+    C.todayAbove = !!top;   // v0.64: the kit card then leaves out energy and focus, the Today card shows them
+    let bank = '';
+    try { bank = C.cfg.mods.bag !== false && C.renderBankTab ? C.renderBankTab() : ''; } finally { C.todayAbove = false; }
+    return top + bank || C.emptyGo('Open the Training Hall once so NullTools knows your energy, focus and programme.', 'training-hall', 'Open Training Hall');
   }
 
   /* Training › Gains: the stat that gets you to 95% against your next monsters */
@@ -50,7 +52,7 @@
   /* Goals › Save for: your home and horses (programmes are in Training › Programme, weapons and armour in Items › Upgrades) */
   function renderSaveForTab() {
     return saveForHtml(C.pc(), plannerNow(), sec, (r) => !['prog', 'weapon', 'armour'].includes(r.kind))
-      || '<div class="empty">Nothing to save for yet. Open Lodgings and the Stables once so NullTools knows your home and horses.</div>';
+      || C.emptyGo('Nothing to save for yet. Open Lodgings and the Stables once so NullTools knows your home and horses.', 'lodgings', 'Open Lodgings');
   }
 
   /* Gathering: when it pays off, and the armour you can gather for */
@@ -77,7 +79,7 @@
   /* Hunting › Monsters: where to hunt, best gold per courage first */
   function renderMonstersTab() {
     const P = plannerNow(), hs = [...(P.hunts || [])];
-    if (!hs.length) return '<div class="empty">Open the Hunting Grounds and fight a little: NullTools lists the monsters you have seen here.</div>';
+    if (!hs.length) return C.emptyGo('No monsters yet. Fight once in the Hunting Grounds and NullTools lists your win chance and the gold and XP each monster gives per courage.', 'hunting-grounds', 'Open Hunting Grounds');
     const key = { gold: (x) => x.tpc ?? x.gpc, xp: (x) => x.xpc, win: (x) => x.win }[ui.monSort || 'gold'] || ((x) => x.gpc);
     hs.sort((a, b) => (key(b) || 0) - (key(a) || 0));
     const g = (n) => (n == null ? '–' : n >= 100 ? NT.fmtNum(Math.round(n)) : n.toFixed(1));

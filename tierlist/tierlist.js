@@ -10,6 +10,7 @@ const tierOn = new Set(['S', 'A', 'B', 'C', '?']);
 let shopOn = 'all';
 const stageOn = new Set(['starter', 'early', 'mid', 'late', 'end']);
 let trackedOnly = false;
+let sellOnly = false;   // v0.64: Library › Items shows only what has spare to sell (the header's count)
 let huntSort = 'gold';
 const SORTS = {
   materials: [['tier', 'Tier, most owned first'], ['value', 'Most valuable first'], ['cheap', 'Cheapest first'], ['stage', 'Progression (early → late)'], ['name', 'Name']],
@@ -54,6 +55,7 @@ document.addEventListener('click', (e) => {
   const tq = e.target.closest('[data-tq]'); if (tq) { e.preventDefault(); setTrack(tq.dataset.tq, null, +tq.dataset.d); return; }
   const st = e.target.closest('[data-stage]'); if (st) { const k = st.dataset.stage; stageOn.has(k) ? stageOn.delete(k) : stageOn.add(k); if (!stageOn.size) NT.items.STAGES.forEach((x) => stageOn.add(x[0])); render(); return; }
   if (e.target.closest('[data-tonly]')) { trackedOnly = !trackedOnly; render(); return; }
+  if (e.target.closest('[data-sonly]')) { sellOnly = !sellOnly; render(); return; }
   const a = e.target.closest('[data-open]');
   if (a) { e.preventDefault(); const p = a.dataset.open; if (p === 'tool' || p === 'tierlist') { view = p === 'tool' ? 'tools' : 'materials'; location.hash = 'view=' + view; render(); } else open(p); return; }
   const hs = e.target.closest('[data-hsort]'); if (hs) { huntSort = hs.dataset.hsort; render(); return; }
@@ -165,11 +167,11 @@ function renderMaterials() {
   for (const x of items) {
     if (!x.adv) continue;
     if (x.adv.sell && x.inv.tradable !== false) { kinds++; sellCount += x.adv.sell; const pl = NT.sellPlan(x.p, x.inv, pc, x.adv.sell); x.plan = pl; sellBest += pl.total; if (pl.listQty) listKinds++; }
-    else if (x.adv.keep || x.adv.worth) keepKinds++;
+    if (x.adv.keep || x.adv.worth) keepKinds++;   // v0.64: an item you sell part of and keep part of counts as kept too
   }
   $('#sum').className = 'sum slim';
   $('#sum').innerHTML = inv?.items?.length
-    ? `<span><b>${fmtNum(sellCount)}</b> safe to sell <span class="muted">(${kinds} kinds)</span></span><span><b class="gd">${NT.fmtGold(sellBest)}</b> realistic value${listKinds ? ` <span class="muted">· ${listKinds} worth listing</span>` : ''}</span><span><b>${keepKinds}</b> kinds kept</span>`
+    ? `<button type="button" class="sumb${sellOnly ? ' on' : ''}" data-sonly aria-pressed="${sellOnly}" title="${sellOnly ? 'Show every item again' : 'Show only the items with some to sell'}"><b>${fmtNum(sellCount)}</b> spare to sell <span class="muted">(${kinds} kinds)</span> <span class="sumgo">${sellOnly ? 'Show all' : 'Show them'}</span></button><span><b class="gd">${NT.fmtGold(sellBest)}</b> realistic value${listKinds ? ` <span class="muted">· ${listKinds} worth listing</span>` : ''}</span><span><b>${keepKinds}</b> kinds kept</span>`
     : `<span><b>Inventory not read yet</b> <span class="muted">– open the game's Inventory once to see what you own here</span></span>`;
   // one filter bar: owned, tier, stage, tracked (tier and stage open a small tick list)
   const allT = tierOn.size === NT.items.TIERS.length, allS = stageOn.size === NT.items.STAGES.length;
@@ -182,6 +184,7 @@ function renderMaterials() {
   $('#filters').innerHTML = `<button class="pill${onlyOwn ? ' on' : ''}" data-ownp aria-pressed="${onlyOwn}">I own it</button>`
     + pop('tier', `Tier: ${esc(tierLbl)}`, NT.items.TIERS.map(([t, l, , c]) => `<label><input type="checkbox" data-tier="${t}" ${tierOn.has(t) ? 'checked' : ''}><span class="tl" style="background:${c}">${t}</span>${esc(l)}</label>`).join(''))
     + pop('stage', `Stage: ${esc(stLbl)}`, NT.items.STAGES.map(([k, l, , d, c]) => `<label title="${esc(d)}"><input type="checkbox" data-stage="${k}" ${stageOn.has(k) ? 'checked' : ''}><span class="stg" style="color:${c};border-color:${c}">${esc(l)}</span></label>`).join(''))
+    + `<button class="pill${sellOnly ? ' on' : ''}" data-sonly aria-pressed="${sellOnly}">Spare to sell</button>`
     + `<button class="pill${trackedOnly ? ' on' : ''}" data-tonly aria-pressed="${trackedOnly}">🎯 Tracked</button>`;
   const tn = NT.items.trackedNeeds(pc);
   const val = (x) => (x.p || x.mer != null) ? NT.sellNow(x.p, x.inv, pc) : 0;
@@ -189,19 +192,22 @@ function renderMaterials() {
   let h = '', rows = [];
   // materials and loot sit under their tiers; consumables and special items (no advice) under groups of their own
   const inCat = (x) => iCat === 'all' || x.cat === iCat;
-  for (const [tier, label, desc, color, grp] of [...NT.items.TIERS, ...XGROUPS]) {
-    if (!grp && !tierOn.has(tier)) continue;
-    let list = items.filter((x) => inCat(x) && (grp ? !x.core && x.cat === grp : x.core && x.tier === tier && stageOn.has(matStage(x).key)));
+  // "Spare to sell": one list of everything with some to sell, whatever its tier, biggest value first – the header's count
+  const SELLG = ['$', 'Spare to sell', 'What you can sell and still keep what your next steps need. Each row says how many to sell and keep', '#7fd06a', null, true];
+  for (const [tier, label, desc, color, grp, sg] of sellOnly ? [SELLG] : [...NT.items.TIERS, ...XGROUPS]) {
+    if (!sg && !grp && !tierOn.has(tier)) continue;
+    let list = sg ? items.filter((x) => inCat(x) && x.adv?.sell && x.inv?.tradable !== false)
+      : items.filter((x) => inCat(x) && (grp ? !x.core && x.cat === grp : x.core && x.tier === tier && stageOn.has(matStage(x).key)));
     if (onlyOwn) list = list.filter((x) => x.inv);
     if (trackedOnly) list = list.filter((x) => tn[x.name]);
     if (q) list = list.filter((x) => (x.name + ' ' + x.src.text + ' ' + (NT.items.EFFECTS[NT.items.baseName(x.name)] || '') + ' ' + x.uses.map((u) => u.use + ' ' + (u.effect || '')).join(' ')).toLowerCase().includes(q));
     if (!list.length) continue;
-    list.sort(srt === 'value' ? (a, b) => val(b) - val(a) : srt === 'cheap' ? (a, b) => (val(a) || Infinity) - (val(b) || Infinity)
+    if (sg) list.sort((a, b) => (b.plan?.total || 0) - (a.plan?.total || 0)); else list.sort(srt === 'value' ? (a, b) => val(b) - val(a) : srt === 'cheap' ? (a, b) => (val(a) || Infinity) - (val(b) || Infinity)
       : srt === 'stage' ? (a, b) => (a.src.level ?? 999) - (b.src.level ?? 999) || a.name.localeCompare(b.name)
       : srt === 'name' ? (a, b) => a.name.localeCompare(b.name)
       : (a, b) => (!!b.inv - !!a.inv) || (b.inv?.qty || 0) - (a.inv?.qty || 0) || a.name.localeCompare(b.name));
-    const folded = tFold.has(tier) && !q;
-    h += `<button type="button" class="tierh" data-tfold="${tier}" aria-expanded="${!folded}"><span class="tl" style="background:${color}">${tier}</span><b>${esc(label)}</b><span class="td">${esc(desc)}</span><span class="tn">${list.length}</span><span class="fold">${folded ? '▸' : '▾'}</span></button>`;
+    const folded = tFold.has(tier) && !q && !sg;
+    h += `<button type="button" class="tierh" data-tfold="${tier}" aria-expanded="${!folded}"><span class="tl" style="background:${color}">${tier}</span><b>${esc(label)}</b><span class="td">${esc(desc)}</span>${!sg && list.some((x) => x.adv?.sell) ? `<span class="tsell" title="Items in this group with some to sell">${list.filter((x) => x.adv?.sell).length} to sell</span>` : ''}<span class="tn">${list.length}</span><span class="fold">${folded ? '▸' : '▾'}</span></button>`;
     if (folded) continue;
     for (const x of list) { rows.push(x); h += materialRow(x, val(x), tn[x.name], NT.items.isNew(seen[x.name])); }
   }
@@ -213,7 +219,7 @@ function renderMaterials() {
 }
 function adviceTags(x) {
   const a = x.adv; if (!a) return '';
-  if (a.mine) return `<span class="pill2 keep mine" title="You chose to keep all of these">✋ Keep all</span>`;
+  if (a.mine) return `<span class="pill2 keep mine" title="You chose to keep all of these">Keep all</span>`;
   return `${a.sell ? `<span class="pill2 sell">Sell ${fmtNum(a.sell)}</span>` : ''}${a.keep ? `<span class="pill2 keep">${a.all ? 'Keep all' : 'Keep ' + fmtNum(a.keep)}</span>` : ''}${a.worth ? `<span class="pill2 keep later" title="${esc(a.why.find((w) => /^Worth keeping/.test(w)) || 'Used later')}">Worth keeping ${fmtNum(a.worth)}</span>` : ''}`;
 }
 // the small line under a consumable or special item: what it does, else its kind
@@ -650,7 +656,13 @@ function renderPlanner() {
     <div><i>Energy · Courage</i><b>${b('energy')}</b> <span class="muted">· ${b('courage')}</span></div>
     <div><i>Based on</i><b class="small">${Object.keys(data[KEYS.fights] || {}).length} fights · ${Object.keys(data[KEYS.mons] || {}).length} monsters · ${data[KEYS.inventory]?.items?.length || 0} items</b></div>`;
   const card = (r, big) => { const rp = NT.planner.recParts(r, { noCat: !big }); return `<a class="pr ${big ? 'big' : ''}" href="#" data-open="${esc(r.link || '')}" data-cat="${esc(r.cat)}">${rp.icon}<span class="pm">${rp.title}${rp.why}</span><span class="go">→</span></a>`; };
-  let h = `<section class="pnext"><h3>🧭 Best next things to do <span class="muted small">ranked from your level, bars, gold, inventory, fights, skills, missions and tracked recipes</span></h3><div class="plist">${P.recs.slice(0, 6).map((r) => card(r, true)).join('') || '<div class="empty">Play a little (open Hunting Grounds, Gathering, Inventory) and the planner fills up.</div>'}</div></section>`;
+  // v0.64 (UI review): one thing first – the top step as a large card with its reason – then the rest as short rows
+  const CATN = NT.planner.CAT;
+  const row = (r) => { const rp = NT.planner.recParts(r, { noCat: true }); return `<a class="pr prow" href="#" data-open="${esc(r.link || '')}" data-cat="${esc(r.cat)}">${rp.icon}<span class="pm">${rp.title}</span><span class="pcat">${esc(CATN[r.cat] || '')}</span><span class="go">→</span></a>`; };
+  const lead = P.recs[0], rest = P.recs.slice(1, 6);
+  let h = `<section class="pnext"><h3>🧭 Do this next <span class="muted small">ranked from your level, bars, gold, inventory, fights, skills, missions and tracked recipes</span></h3>${lead
+    ? `<div class="plead">${card(lead, true)}</div>${rest.length ? `<div class="pmore-h">Also ready</div><div class="prows">${rest.map(row).join('')}</div>` : ''}`
+    : '<div class="empty">Play a little (open Hunting Grounds, Gathering, Inventory) and the planner fills up.</div>'}</section>`;
   // training: one section for today's energy, the happy jump and what to buy for them (20 Dec 2026)
   const craftCard = (c) => `<div class="crc" data-cat="craft"><a href="#" data-open="${esc((c.r.path || 'shops') + (c.r.id ? '#nt-item-' + c.r.id : ''))}" class="crh">${img(c.r.icon ? abs(c.r.icon) : iconUrl(c.r.name)) || c.icon}<span><b>${c.qty > 1 ? c.qty + '× ' : ''}${esc(c.r.name)}</b><br><span class="muted small"><b class="fam">${esc(c.famLabel || 'Recipe')}</b> · ${esc(c.why || c.effect)}${c.gold ? ` · ${NT.planner.fmtG(fmtNum, c.gold)}` : ''}</span></span>
         <span class="crs">${c.ready ? `<b class="g">${(c.r.needs || []).length ? 'Ready' : 'Buy'}</b>` : `<b>${c.pct}%</b>`}</span></a>
