@@ -103,7 +103,7 @@
       if (n < 14) add({ id: 'pet-' + cat, deed: d.name, text: `Pet ${Cat} · ${n}/14 today`, action: 'Home', link: 'home', urgency: 1, until: reset });
     }
     // 3. upkeep (own share) due within a day and not enough gold: a missed payment restarts the 14 days
-    const hm = st.home, gd = st.gold, homeDeed = open(byName(st.deeds, 'Homeowner')) || open(byName(st.deeds, 'Home Comforts'));
+    const hm = st.home, gd = st.gold, homeDeed = [byName(st.deeds, 'Homeowner'), byName(st.deeds, 'Home Comforts')].find(open);
     if (homeDeed && hm && hm.upkeepShare > 0 && hm.dueAt > now && hm.dueAt - now <= DAY && gd) {
       const have = (gd.bank || 0) + (gd.carried || 0);
       if (have < hm.upkeepShare) add({ id: 'upkeep', deed: homeDeed.name, text: `Upkeep ${gold(hm.upkeepShare)} due in ${hrs(hm.dueAt - now)} h · you have ${gold(have)}`,

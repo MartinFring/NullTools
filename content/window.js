@@ -246,6 +246,7 @@
   .mrow{display:flex;gap:5px;margin-top:9px} .mrow button{flex:1;background:#3a2c1c;border:1px solid #6b5432;color:#e3c17a;border-radius:5px;padding:4px 0;cursor:pointer;font:inherit;font-size:12.5px}
   .grip{position:absolute;right:1px;bottom:1px;width:14px;height:14px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#7a5f36 50%,#7a5f36 58%,transparent 58%,transparent 70%,#7a5f36 70%,#7a5f36 78%,transparent 78%);border-bottom-right-radius:9px}
   .w.min .grip,.w.dock .grip{display:none}
+  .ib.pin{font-size:11px;filter:grayscale(1);opacity:.7} .ib.pin.on{filter:none;opacity:1} .w.mob .ib.pin{display:none}
   .w.dock{border-radius:0;max-height:none} .w.dock .t{border-radius:0;cursor:default} .w.dockl{border-left:0} .w.dockr{border-right:0}
   .w .b{flex:1;min-height:0}
   /* v0.13 – side rail + dashboard (Superdesign: glanceable dashboard + power-user sidebar) */
@@ -478,6 +479,7 @@
     C.win.className = 'w';
     C.win.innerHTML = `<div class="t" title="Drag to move · double-click to minimise"><b>NullTools</b><span class="ctx"></span>
         <button class="ib rf" data-a="refresh" title="Refresh: read your inventory, market prices, shops and training again" aria-label="Refresh prices and inventory">⟳</button>
+        <button class="ib pin" data-a="pin" aria-pressed="false">📌</button>
         <button class="ib ed" data-a="edit" title="Customise: move or hide sections and cards" aria-label="Customise" aria-pressed="false">✎</button>
         <button class="ib" data-a="min" title="Minimise (Alt+N hides the window)">–</button><button class="ib" data-a="close" title="Close – reopen with the 🧰 button or Alt+N">×</button></div>
       <div class="main"><nav class="tabs" aria-label="Sections">${secs().filter((s) => s[0] !== 'settings').map(([k, i, l]) => `<button data-sec="${k}" aria-label="${l}" title="${esc(SEC_TITLE[k] || l)}"><span class="ti">${i}</span><span class="tl">${l}</span><span class="bd"></span></button>`).join('')}<button type="button" class="setb" data-a="settings" aria-label="Settings" title="Settings: look, window, features, market numbers, backup"><span class="ti">⚙</span><span class="tl">Settings</span></button><button type="button" class="lib" data-a="lib" aria-label="Open the Library" title="Library: items, recipes, tools, market prices"><span class="ti">📚</span><span class="tl">Library</span></button></nav>
@@ -530,6 +532,11 @@
         b.classList.remove('busy'); b.removeAttribute('aria-busy'); b.title = 'Refresh: read your inventory, market prices, shops and training again';
         C.planCache = null; redraw(true); b.textContent = '✓'; setTimeout(() => { b.textContent = '⟳'; }, 2000);
       }
+    });
+    // 📌 pins the window to the side of the page and moves the game over, so the window never covers it
+    C.win.querySelector('[data-a="pin"]').addEventListener('click', () => {
+      if (ui.dock === 'free') { ui.dock = ui.dockSide === 'left' ? 'left' : 'right'; ui.min = false; } else { ui.dockSide = ui.dock; ui.dock = 'free'; }
+      saveUi(); applyVis(); redraw(true);
     });
     C.win.querySelector('[data-a="min"]').addEventListener('click', () => { ui.min = !ui.min; saveUi(); applyVis(); redraw(true); });
     C.win.querySelector('[data-a="close"]').addEventListener('click', () => { ui.closed = true; saveUi(); applyVis(); });
@@ -595,6 +602,10 @@
     C.win.classList.toggle('mob', mob); C.launcher.classList.toggle('mob', mob);
     if (mob) { C.win.style.width = ''; C.win.style.height = ''; C.win.style.maxHeight = ''; C.win.style.opacity = 1; C.win.style.zoom = Math.min(ui.scale, 1.12); C.win.classList.remove('dock', 'dockl', 'dockr'); }
     else { C.win.classList.toggle('dock', ui.dock !== 'free'); C.win.classList.toggle('dockl', ui.dock === 'left'); C.win.classList.toggle('dockr', ui.dock === 'right'); }
+    const pin = C.win.querySelector('[data-a="pin"]');
+    if (pin) { const on = ui.dock !== 'free'; pin.classList.toggle('on', on); pin.setAttribute('aria-pressed', on);
+      pin.title = on ? 'Unpin: let the window float over the page again' : 'Pin to the side: the window sits at the edge of the page and the game moves over, so nothing is covered';
+      pin.setAttribute('aria-label', on ? 'Unpin the window' : 'Pin the window to the side of the page'); }
     place();
   }
   function handleDbl() {
@@ -604,11 +615,13 @@
   function place() {
     if (!C.win) return;
     if (pvEl) queueMicrotask(drawPreview);
+    reserveSide();
     if (C.win.classList.contains('mob')) { for (const k of ['top', 'left', 'right', 'bottom', 'height']) C.win.style[k] = ''; return; }
     if (ui.dock !== 'free') {
-      C.win.style.top = '0px'; C.win.style.height = (innerHeight / ui.scale) + 'px';
-      C.win.style.left = ui.dock === 'left' ? '0px' : ''; C.win.style.right = ui.dock === 'right' ? '0px' : '';
-      if (ui.dock === 'right') C.win.style.left = ((innerWidth / ui.scale) - ui.w) + 'px';
+      // clientWidth leaves out the page's scrollbar, so a window docked right never covers it
+      const vw = document.documentElement.clientWidth || innerWidth;
+      C.win.style.top = '0px'; C.win.style.height = ui.min ? '' : (innerHeight / ui.scale) + 'px';
+      C.win.style.right = ''; C.win.style.left = ui.dock === 'left' ? '0px' : Math.max(0, (vw / ui.scale) - ui.w) + 'px';
       return;
     }
     C.win.style.right = '';
@@ -624,6 +637,17 @@
     const avail = Math.max(160, (innerHeight - y - 8) / ui.scale);
     C.win.style.maxHeight = Math.round(ui.h ? avail : Math.min(avail, innerHeight * 0.78 / ui.scale)) + 'px';
     if (ui.h) C.win.style.height = Math.round(Math.min(ui.h, avail)) + 'px';
+  }
+  /* Docked (or 📌 pinned): the page gets a margin as wide as the window on that side, so the game lays itself out in the
+   * space that is left and the window never covers it. On a wide screen the game only moves over into its empty edge;
+   * on a narrow one it gets narrower. Minimised, closed or on a phone, the page gets all its width back. */
+  function reserveSide() {
+    const on = C.win && !ui.closed && !ui.min && ui.dock !== 'free' && !C.win.classList.contains('mob');
+    let st = document.getElementById('nulltools-dock');
+    if (!on) { st?.remove(); return; }
+    const css = `html{margin-${ui.dock === 'left' ? 'left' : 'right'}:${Math.round(ui.w * ui.scale)}px !important}`;
+    if (!st) { st = document.createElement('style'); st.id = 'nulltools-dock'; (document.head || document.documentElement).appendChild(st); }
+    if (st.textContent !== css) st.textContent = css;
   }
   /* ⚙ Settings, inside the window: Look, Window and which sections/views are shown. The rest (market numbers,
    * features, backup) stays on the full settings page, one click away. */
@@ -641,6 +665,7 @@
       <label>Text size</label>${seg('scale', mobile ? [[0.9, 'A−'], [1, 'A'], [1.12, 'A+']] : [[0.9, 'A−'], [1, 'A'], [1.12, 'A+'], [1.25, 'A++']])}
       ${mobile ? '' : `<label>Opacity</label>${seg('opacity', [[1, '100%'], [0.92, '90%'], [0.8, '80%'], [0.65, '65%']])}
       <label>Position</label>${seg('dock', [['free', 'Floating'], ['left', '⇤ Dock left'], ['right', 'Dock right ⇥']])}
+      <div class="tip">Docked, the window sits beside the game and the game moves over, so nothing is covered. 📌 in the title bar does the same in one press.</div>
       <label class="hk"><input type="checkbox" data-hotkey ${ui.hotkey ? 'checked' : ''}> <b>Alt+N</b> shows / hides the window</label>`}
       <div class="mrow"><button data-reset="window" class="ghost">Reset window</button></div>
       <div class="tip">${mobile ? 'Tip: tap the title bar to fold the sheet, × to close it. The round button brings it back.' : 'Tip: drag the corner ◢ to resize · double-click the title to minimise.'}</div>`;
@@ -741,7 +766,7 @@
     C.win.style.display = ui.closed ? 'none' : '';
     C.launcher.style.display = ui.closed ? '' : 'none';
     C.win.classList.toggle('min', ui.min);
-    applyLook();
+    applyLook(); reserveSide();
     if (!self.NT.ICONS) C.win.querySelector('[data-a="min"]').textContent = ui.min ? '+' : '–';
   }
   /* title-bar context, tab badges and the one-line status shown when minimised */

@@ -183,3 +183,9 @@ test('progress hints with no hurry are tips, not Don\'t miss', () => {
   assert.deepEqual(timed, ['event-stolen-presents', 'pet-daisy']);
   for (const n of l.filter((x) => !x.tip)) assert.ok(n.until || n.urgency >= 2, `${n.id} has a deadline`);
 });
+test('the upkeep warning names the home deed it belongs to', () => {
+  const home = { upkeepShare: 5000, dueAt: NOW + 3 * 3600e3 }, gold = { bank: 0, carried: 0 };
+  const deeds = { 1: { id: 1, name: 'Homeowner', done: true }, 2: { id: 2, name: 'Home Comforts', done: false } };
+  const n = D.list({ deeds, seen: D.emptySeen(), home, gold }, NOW).find((x) => x.id === 'upkeep');
+  assert.equal(n.deed, 'Home Comforts');
+});

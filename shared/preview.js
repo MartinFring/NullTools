@@ -16,7 +16,7 @@
     corners: ['cor', 'Corners rounds or squares the marked cards and buttons.'],
     w: ['win', 'Width changes this window itself: watch it as you pick.'], h: ['win', 'Height changes this window itself.'],
     scale: ['all', 'Text size makes everything in the window bigger or smaller.'], opacity: ['win', 'Opacity lets the game show through this window.'],
-    dock: ['win', 'Position moves this window: floating, or docked to the left or right edge.'],
+    dock: ['win', 'Position: floating over the page, or docked to the left or right edge. Docked, the game moves over so the window never covers it.'],
   };
   const T = (cls, txt) => `<span class="pvt ${cls}" data-pv="acc">${txt}</span>`;
   // the three samples: what Now, Items and Goals look like with your look

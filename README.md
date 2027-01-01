@@ -16,7 +16,7 @@ This extension is for the online text-based game [Nullvald](https://www.nullvald
 ## A quick tour
 
 ### The in-game window
-Floats over every game page. You can drag it, resize it, dock it to an edge, or hide it with <kbd>Alt</kbd>+<kbd>N</kbd>. The side rail shows a badge wherever something needs you.
+Floats over every game page. You can drag it, resize it, pin it beside the game with 📌 (the game moves over so nothing is covered), or hide it with <kbd>Alt</kbd>+<kbd>N</kbd>. The side rail shows a badge wherever something needs you.
 
 <table>
   <tr>
@@ -99,7 +99,7 @@ A full-page companion (opened from the Library button in the window's rail): pla
 
 ## Privacy and the Player API key
 
-NullTools keeps everything it reads in your browser's own extension storage. Nothing is sent anywhere except to nullvald.com.
+NullTools keeps everything it reads in your browser's own extension storage. Nothing is sent to the developer or anyone else: game data only goes to and from nullvald.com. The popup, Settings and Library pages load their fonts from Google Fonts, so Google sees your IP address when they open. Full policy: [PRIVACY.md](PRIVACY.md).
 
 If you're a supporter and add a Player API key (Settings › Player API):
 - the key is stored only on that device, in `chrome.storage.local` (never synced);

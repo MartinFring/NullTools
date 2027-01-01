@@ -2,6 +2,12 @@
 
 All notable changes to NullTools, newest first.
 
+## 0.63.0 – Pin the window beside the game
+- **📌 Pin the window to the side.** A new 📌 button in the window's title bar docks it to the right edge of the page, and the game moves over to make room, so the window never covers it. On a wide screen the game only slides into its empty edge; on a smaller one it gets a little narrower. Press 📌 again to let the window float. Minimise or close the window and the game gets its full width back. Computers only: on a phone the window stays a sheet at the bottom.
+- **Dock left and Dock right work the same way now.** Before, a docked window sat on top of the game's edge. It also no longer covers the page's scrollbar.
+- **Fixed: the home upkeep reminder names the right deed.** Once Homeowner is done, the upkeep nudge in Goals › Deeds points to Home Comforts instead.
+- **A privacy policy.** PRIVACY.md says what NullTools reads, that it all stays in your browser, and what is sent where (only nullvald.com, plus Google Fonts for the fonts on the Settings and Library pages). The README says the same.
+
 ## 0.61.2 – Upgrades say what they mean
 - **Upgrades show what the % is.** Items › Upgrades has a box for your next monster with your chance to win: with what you wear now, and with each weapon or armour in the list. Hover a % to see what it means. The materials the shop wants have their own line, with how many you have; click a material to open it on the Marketplace.
 - **A weapon you can't use yet waits its turn.** When a weapon needs a higher school rank than you have, it is never marked affordable and comes after what you can use now. It shows the school XP you still need (read from the Training Hall) and roughly how many days of hunting that takes, when that is longer than saving up the gold.
